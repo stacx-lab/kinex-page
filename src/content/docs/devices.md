@@ -137,4 +137,4 @@ The agent calls one operation directly with the `device` tool, or several at onc
 {"deviceID": "camera_wrist", "action": "image"}
 ```
 
-A camera read comes back with the image attached. Anything longer than one call, such as perception followed by motion or a feedback loop, goes into a program. See [Control graph](/docs/control-graph/).
+A camera read comes back with the image attached. Anything longer than one call, such as perception followed by motion or a feedback loop, goes into a program. See [Graph](/docs/graph/).

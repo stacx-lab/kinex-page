@@ -1,12 +1,12 @@
 ---
-title: Control graph
-description: How the agent acts — Python programs run with exec that wire device operations and library functions into perception and control.
+title: Graph
+description: How the agent acts — at each step it submits a graph, a Python program run with exec that wires device operations and library functions into perception and control.
 group: Concepts
 order: 30
 sources: ["docs/architecture.md", "docs/tools-and-skills.md", "docs/communication.md", "packages/core/README.md", "packages/core/src/tool/exec.txt", "packages/core/src/tool/lib.txt", "packages/core/src/tool/registry.ts", "packages/core/src/context/robotics.txt", "packages/core/assets/python/kinex/__init__.py"]
 ---
 
-Kinex has no fixed menu of motion commands. For each step of a task, the agent writes a Python **program** and runs it with the `exec` tool. The program wires device operations and library functions together: read a camera, compute a target, command an arm, wait, check what happened. That wiring is the control graph.
+Kinex has no fixed menu of motion commands, and no controller written up front. For each step of a task, the agent submits a **graph**: a Python program it writes and runs with the `exec` tool. The program wires device operations and library functions together: read a camera, compute a target, command an arm, wait, check what happened. That wiring is the graph. The agent reads what came back and submits the next one, so control stays interactive. A sequence that works can be kept as a [program](/docs/programs/) and run again without the model.
 
 You rarely write these programs yourself. This page explains what the agent is doing when it runs one, and what Kinex guarantees while it runs.
 

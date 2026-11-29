@@ -6,7 +6,7 @@ order: 30
 sources: ["docs/communication.md", "docs/tools-and-skills.md", "packages/core/README.md", "packages/core/assets/python/kinex/__init__.py", "packages/core/assets/python/kinex/communication.py", "packages/core/assets/python/kinex/runtime.py", "packages/core/assets/python/kinex/values.py", "packages/core/assets/python/kinex/lib/*.py"]
 ---
 
-This is the API that [programs](/docs/control-graph/) and [library functions](/docs/programs/) use. Everything is imported from `kinex`:
+This is the API that [programs](/docs/graph/) and [library functions](/docs/programs/) use. Everything is imported from `kinex`:
 
 ```python
 from kinex import args, finish, io, lib, runtime, subagent, pose

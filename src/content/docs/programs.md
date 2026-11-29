@@ -7,7 +7,7 @@ label: Programs & library
 sources: ["docs/tools-and-skills.md", "docs/commands.md", "docs/overview.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py", "src/integration/extension.ts"]
 ---
 
-Most [programs](/docs/control-graph/) are written for one moment and thrown away. Some are worth keeping: a pick-and-place that works, a routine that homes both arms. Kinex gives that code two homes in the workspace:
+Most [programs](/docs/graph/) are written for one moment and thrown away. Some are worth keeping: a pick-and-place that works, a routine that homes both arms. Kinex gives that code two homes in the workspace:
 
 ```text
 .kinex/

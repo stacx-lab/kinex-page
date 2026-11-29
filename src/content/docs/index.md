@@ -14,7 +14,7 @@ It works the same way on real hardware and in simulation, and it runs on its own
 | Layer | What it gives the agent | Examples |
 | --- | --- | --- |
 | [Devices](/docs/devices/) | Typed ROS 2 interfaces to hardware, simulators and models | `arm`, `gripper`, `camera_wrist`, `sam3`, `world` |
-| [Control graph](/docs/control-graph/) | Python programs it writes and runs to perceive, compute and control | `exec`, `kinex.lib`, saved programs |
+| [Graph](/docs/graph/) | Python programs it writes and runs to perceive, compute and control | `exec`, `kinex.lib`, saved programs |
 | [Skills](/docs/skills/) | Written procedures it loads when a task calls for them | `setup-device`, `calibrate-camera-extrinsics` |
 
 ## Install
@@ -69,7 +69,7 @@ Connect a model provider with `/login`, pick a model with `/model`, then choose 
 
 | I want to… | Read |
 | --- | --- |
-| Understand the design | [Architecture](/docs/architecture/), then [Devices](/docs/devices/), [Control graph](/docs/control-graph/) and [Skills](/docs/skills/) |
+| Understand the design | [Architecture](/docs/architecture/), then [Devices](/docs/devices/), [Graph](/docs/graph/) and [Skills](/docs/skills/) |
 | Choose a model, set approvals, manage sessions | [Working with the agent](/docs/agent/) |
 | Bring up new hardware and calibrate it | [Onboarding & calibration](/docs/onboarding/) |
 | Keep a program that worked and run it again | [Programs and the library](/docs/programs/) |

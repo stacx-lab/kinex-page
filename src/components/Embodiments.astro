@@ -1,0 +1,215 @@
+---
+// Robot configurations Kinex has run, each a different set of devices for the same agent.
+// Pick one to see it move. The figures are schematic: joints, grippers, wheels, legs and
+// the cameras that watch them, not any particular product.
+import Arm from './rig/Arm.astro';
+import Camera from './rig/Camera.astro';
+const kinds = [
+  { id: 'single', name: 'Single arm', devices: 'arm · gripper · wrist camera · third-person cameras',
+    about: 'One arm on a table. The agent reads every camera it finds, so an overhead and a side view add vantage points without changing the graph.' },
+  { id: 'dual', name: 'Dual arm', devices: '2 arms · 2 grippers · head and wrist cameras',
+    about: 'Two arms the agent commands together or one at a time. When one wrist camera is blocked by what it holds, it looks through the other.' },
+  { id: 'wheeled', name: 'Wheeled dual-arm mobile manipulator', devices: 'base · lift · 2 arms · head and wrist cameras',
+    about: 'A base, a lift and two arms, each its own device. A graph drives to the bench, raises the torso and reaches, then reads back where it ended up.' },
+  { id: 'legged', name: 'Legged mobile manipulator', devices: 'quadruped · arm · gripper · front camera',
+    about: 'A quadruped that walks to the object, picks it up and carries it. Locomotion and manipulation are composed in the same graph.' },
+  { id: 'mobile-arm', name: 'Arm on a mobile base', devices: 'base · arm · gripper · cameras',
+    about: 'A mobile base carrying one arm. The agent moves the base to bring the target into reach before it plans the arm motion.' },
+  { id: 'hands', name: 'Arms with dexterous hands', devices: '2 arms · 2 multi-finger hands · cameras',
+    about: 'Multi-finger hands instead of grippers. Fingers are joints like any other, so the same graph shape commands a grasp.' },
+];
+---
+<div class="emb" data-embodiments>
+  <ul class="list" role="tablist" aria-label="Robot configurations Kinex has run">
+    {kinds.map((kind, i) => (
+      <li>
+        <button type="button" class="pick" role="tab" data-pick={kind.id} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`emb-${kind.id}`}>
+          <b>{kind.name}</b>
+          <span>{kind.devices}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+
+  <div class="stage">
+    {kinds.map((kind, i) => (
+      <figure class="rig" id={`emb-${kind.id}`} data-rig={kind.id} role="tabpanel" hidden={i !== 0}>
+        <svg viewBox="0 0 480 300" aria-label={kind.name}>
+          <line x1="20" y1="250" x2="460" y2="250" class="ground" />
+
+          {kind.id === 'single' && <>
+            <rect x="214" y="216" width="52" height="34" rx="5" class="body" />
+            <rect x="326" y="236" width="16" height="14" rx="2" class="target" />
+            <Camera x={240} y={34} angle={90} sight={60} />
+            <Camera x={62} y={124} angle={28} pole={126} sight={80} />
+            <Camera x={418} y={110} angle={160} pole={140} sight={80} />
+            <Arm x={240} y={216} />
+          </>}
+
+          {kind.id === 'dual' && <>
+            <rect x="84" y="216" width="52" height="34" rx="5" class="body" />
+            <rect x="344" y="216" width="52" height="34" rx="5" class="body" />
+            <rect x="186" y="236" width="16" height="14" rx="2" class="target" />
+            <rect x="278" y="236" width="16" height="14" rx="2" class="target" />
+            <Camera x={240} y={34} angle={90} sight={60} />
+            <Camera x={440} y={120} angle={160} pole={130} sight={80} />
+            <Arm x={110} y={216} scale={0.72} />
+            <Arm x={370} y={216} mirror scale={0.72} delay={2.5} />
+          </>}
+
+          {kind.id === 'wheeled' && <>
+            <rect x="372" y="200" width="74" height="50" rx="4" class="bench" />
+            <rect x="394" y="186" width="16" height="14" rx="2" class="target" />
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="-70 0;40 0;40 0;-70 0" keyTimes="0;.3;.7;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1;.4 0 .2 1" dur="10s" repeatCount="indefinite" />
+              <rect x="180" y="214" width="120" height="26" rx="8" class="body" />
+              {[205, 275].map((cx) => (
+                <g transform={`translate(${cx} 250)`}>
+                  <animateTransform attributeName="transform" type="rotate" values="0;360" dur="2.4s" repeatCount="indefinite" additive="sum" />
+                  <circle r="11" class="wheel" /><path d="M-7 0h14M0 -7v14" class="spoke" />
+                </g>
+              ))}
+              <rect x="233" y="150" width="14" height="66" rx="3" class="lift" />
+              <g>
+                <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -24;0 -24;0 0" keyTimes="0;.3;.42;.72;1" calcMode="spline" keySplines="0 0 1 1;.4 0 .2 1;0 0 1 1;.4 0 .2 1" dur="10s" repeatCount="indefinite" />
+                <rect x="220" y="132" width="40" height="40" rx="7" class="body" />
+                <Camera x={240} y={118} angle={0} sight={60} />
+                <Arm x={222} y={150} mirror scale={0.85} delay={1.2} />
+                <Arm x={258} y={150} scale={0.85} delay={1.6} />
+              </g>
+            </g>
+          </>}
+
+          {kind.id === 'legged' && <>
+            <rect x="400" y="236" width="16" height="14" rx="2" class="target" />
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="-40 0;50 0;50 0;-40 0" keyTimes="0;.35;.7;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1;.4 0 .2 1" dur="9s" repeatCount="indefinite" />
+              <g>
+                <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur=".6s" repeatCount="indefinite" />
+                <rect x="166" y="170" width="150" height="38" rx="14" class="body" />
+                <Camera x={322} y={182} angle={0} sight={50} />
+                <Arm x={290} y={170} scale={0.68} delay={0.3} cam={false} />
+              </g>
+              {[[186, 0], [216, 0.6], [266, 0.6], [296, 0]].map(([hx, d]) => (
+                <g transform={`translate(${hx} 208)`}>
+                  <animateTransform attributeName="transform" type="rotate" values="-16;16;-16" dur="1.2s" begin={`${d}s`} repeatCount="indefinite" additive="sum" />
+                  <line x1="0" y1="0" x2="3" y2="22" class="link" />
+                  <circle r="5" class="joint" />
+                  <g transform="translate(3 22)">
+                    <animateTransform attributeName="transform" type="rotate" values="14;-26;14" dur="1.2s" begin={`${d}s`} repeatCount="indefinite" additive="sum" />
+                    <line x1="0" y1="0" x2="-3" y2="20" class="link" />
+                    <circle r="4" class="joint" />
+                  </g>
+                </g>
+              ))}
+            </g>
+          </>}
+
+          {kind.id === 'mobile-arm' && <>
+            <rect x="366" y="236" width="16" height="14" rx="2" class="target" />
+            <Camera x={62} y={90} angle={30} pole={160} sight={90} />
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="-60 0;30 0;30 0;-60 0" keyTimes="0;.3;.7;1" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1;.4 0 .2 1" dur="10s" repeatCount="indefinite" />
+              <rect x="185" y="214" width="110" height="26" rx="8" class="body" />
+              {[208, 272].map((cx) => (
+                <g transform={`translate(${cx} 250)`}>
+                  <animateTransform attributeName="transform" type="rotate" values="0;360" dur="2.4s" repeatCount="indefinite" additive="sum" />
+                  <circle r="11" class="wheel" /><path d="M-7 0h14M0 -7v14" class="spoke" />
+                </g>
+              ))}
+              <Camera x={300} y={222} angle={0} sight={40} />
+              <Arm x={240} y={214} delay={1.4} />
+            </g>
+          </>}
+
+          {kind.id === 'hands' && <>
+            <rect x="84" y="216" width="52" height="34" rx="5" class="body" />
+            <rect x="344" y="216" width="52" height="34" rx="5" class="body" />
+            <rect x="186" y="236" width="16" height="14" rx="2" class="target" />
+            <rect x="278" y="236" width="16" height="14" rx="2" class="target" />
+            <Camera x={240} y={34} angle={90} sight={60} />
+            <Camera x={40} y={120} angle={20} pole={130} sight={80} />
+            <Arm x={110} y={216} scale={0.72} hand />
+            <Arm x={370} y={216} mirror scale={0.72} hand delay={2.5} />
+          </>}
+        </svg>
+        <figcaption><b>{kind.name}.</b> {kind.about}</figcaption>
+      </figure>
+    ))}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-embodiments]').forEach((root) => {
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const rigs = [...root.querySelectorAll<HTMLElement>('[data-rig]')];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    const sync = () => {
+      rigs.forEach((rig) => {
+        const svg = rig.querySelector('svg') as SVGSVGElement;
+        const run = !rig.hidden && visible && !document.hidden && !motion.matches;
+        if (run) svg.unpauseAnimations(); else svg.pauseAnimations();
+      });
+    };
+    const show = (id: string) => {
+      picks.forEach((pick) => {
+        pick.setAttribute('aria-selected', String(pick.dataset.pick === id));
+        if (pick.dataset.pick === id) pick.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+      rigs.forEach((rig) => { rig.hidden = rig.dataset.rig !== id; });
+      sync();
+    };
+    picks.forEach((pick) => {
+      pick.addEventListener('click', () => show(pick.dataset.pick!));
+      pick.addEventListener('pointerenter', () => show(pick.dataset.pick!));
+    });
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: 0.2 }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+    motion.addEventListener('change', sync);
+    sync();
+  });
+</script>
+
+<style>
+  .emb { display: grid; grid-template-columns: 320px minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .list { list-style: none; margin: 0; padding: 10px; display: grid; gap: 4px; align-content: start; border-right: 1px solid var(--rule); background: var(--bg-2); }
+  .pick {
+    display: grid; gap: 3px; width: 100%; text-align: left; padding: 10px 12px 11px; font: inherit; color: var(--ink-2); cursor: pointer;
+    background: none; border: 1px solid transparent; border-radius: 10px; transition: background .15s, border-color .15s, color .15s;
+  }
+  .pick b { font-family: var(--font-head); font-weight: 600; font-size: 15px; line-height: 1.3; color: var(--ink); }
+  .pick span { font-family: var(--font-mono); letter-spacing: var(--tracking); font-size: 11px; color: var(--ink-3); line-height: 1.45; }
+  .pick:hover { background: var(--panel); }
+  .pick[aria-selected='true'] { background: var(--panel); border-color: color-mix(in srgb, var(--devices) 50%, var(--rule)); box-shadow: var(--shadow); }
+  .pick[aria-selected='true'] span { color: var(--devices); }
+  .stage { display: grid; min-width: 0; }
+  .rig { margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .rig[hidden] { display: none; }
+  svg { display: block; width: 100%; height: auto; max-height: 360px; margin: 0 auto; padding: 8px 12px 0; }
+  figcaption { padding: 10px 18px 16px; font-size: 14px; line-height: 1.6; color: var(--ink-2); border-top: 1px solid var(--rule); }
+  figcaption b { color: var(--ink); font-weight: 700; }
+
+  .ground { stroke: var(--rule-2); stroke-width: 1.5; stroke-linecap: round; }
+  .bench { fill: var(--bg-2); stroke: var(--rule-2); stroke-width: 1.5; }
+  :global(.rig .body) { fill: var(--bg-2); stroke: var(--ink-3); stroke-width: 1.6; }
+  :global(.rig .lift) { fill: var(--panel); stroke: var(--ink-3); stroke-width: 1.6; }
+  :global(.rig .link) { fill: none; stroke: var(--ink-2); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  :global(.rig .joint) { fill: var(--panel); stroke: var(--devices); stroke-width: 2; }
+  :global(.rig .finger) { fill: none; stroke: var(--devices); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  :global(.rig .wheel) { fill: var(--ink-2); }
+  :global(.rig .spoke) { stroke: var(--panel); stroke-width: 1.6; }
+  :global(.rig .cam) { fill: var(--panel); stroke: var(--graph); stroke-width: 1.6; }
+  :global(.rig .lens) { fill: var(--panel); stroke: var(--graph); stroke-width: 1.4; }
+  :global(.rig .lens-dot) { fill: var(--graph); }
+  :global(.rig .pole) { stroke: var(--rule-2); stroke-width: 2; }
+  :global(.rig .sight) { stroke: var(--graph); stroke-width: 1; stroke-dasharray: 3 5; opacity: .55; }
+  .target { fill: color-mix(in srgb, var(--warn) 20%, var(--panel)); stroke: var(--warn); stroke-width: 1.5; }
+
+  @media (max-width: 860px) {
+    .emb { grid-template-columns: minmax(0, 1fr); }
+    .list { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; scrollbar-width: thin; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .pick span { display: none; }
+    .pick b { font-size: 14px; white-space: nowrap; }
+  }
+</style>

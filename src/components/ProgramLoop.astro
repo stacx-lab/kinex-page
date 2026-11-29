@@ -1,6 +1,6 @@
 ---
-// One exec program, annotated: selecting a step lights up the lines that carry it out.
-// The program is the one explained in /docs/control-graph/.
+// One graph, annotated: selecting a step lights up the lines that carry it out.
+// The program is the one explained in /docs/graph/.
 import { Code } from 'astro:components';
 import { url } from '../lib/url';
 
@@ -53,8 +53,8 @@ const steps = [
   <figure class="window">
     <figcaption>
       <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="file"><b>exec</b> move the arm and check arrival</span>
-      <a href={url('/docs/control-graph/#a-program')}>Explained in the docs →</a>
+      <span class="file"><b>exec</b> one graph: move the arm and check arrival</span>
+      <a href={url('/docs/graph/#a-program')}>Explained in the docs →</a>
     </figcaption>
     <div class="source" tabindex="0" aria-label="An exec program">
       <Code code={code} lang="python" themes={{ light: 'min-light', dark: 'min-dark' }} defaultColor={false} />

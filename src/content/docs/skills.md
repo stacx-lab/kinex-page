@@ -10,7 +10,7 @@ A skill is a written procedure: what to do, in what order, what to check and wha
 
 ## How the agent uses skills
 
-The agent always sees every skill's name and one-line description. When a description matches the task, it loads the full instructions with the `skill` tool and then does the work itself, through [programs](/docs/control-graph/) and device calls. A skill runs nothing by being loaded, and it grants no extra permissions.
+The agent always sees every skill's name and one-line description. When a description matches the task, it loads the full instructions with the `skill` tool and then does the work itself, through [programs](/docs/graph/) and device calls. A skill runs nothing by being loaded, and it grants no extra permissions.
 
 You don't usually load skills yourself. [`/onboarding` and `/calibrate`](/docs/onboarding/) pick the ones the current task needs, and the agent loads others as tasks match them.
 

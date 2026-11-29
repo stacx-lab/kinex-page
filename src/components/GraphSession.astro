@@ -1,0 +1,341 @@
+---
+// Two ways the agent acts, in one animation. Interactive: it submits a graph, reads the
+// result and images, then submits the next. Program: the graphs that worked, saved as one
+// script that runs with /exec and no model in the loop. The task is the hero's mug hang.
+type Kind = 'device' | 'lib' | 'ctl';
+type GraphNode = { label: string; kind: Kind; dev?: string };
+const tiles: { n: string; name: string; result: string; nodes: GraphNode[] }[] = [
+  { n: '01', name: 'locate the mug', result: '✓ mug at [0.43, −0.28, 0.81]', nodes: [
+    { label: 'camera_top', kind: 'device', dev: 'camera_top' }, { label: 'lib.images', kind: 'lib' }, { label: 'finish', kind: 'ctl' },
+  ] },
+  { n: '02', name: 'approach and grasp', result: '✓ grasped · error 0.44 mm', nodes: [
+    { label: 'lib.motion', kind: 'lib' }, { label: 'right_arm', kind: 'device', dev: 'right_arm' }, { label: 'right_gripper', kind: 'device', dev: 'right_gripper' },
+  ] },
+  { n: '03', name: 'carry and verify', result: '✓ hanging · 2 images', nodes: [
+    { label: 'right_arm', kind: 'device', dev: 'right_arm' }, { label: 'world.wait', kind: 'device', dev: 'world' }, { label: 'camera_left', kind: 'device', dev: 'camera_left' },
+  ] },
+];
+const devices = ['camera_top', 'camera_left', 'right_arm', 'right_gripper', 'world'];
+const TILE = { y: 196, h: 112, w: 300, xs: [20, 340, 660] };
+const chipW = (text: string) => Math.round(text.length * 6.9 + 20);
+const sign = (n: number) => (n < 0 ? -1 : 1);
+// The agent's two ports: graphs leave at x=460, results come back at x=540.
+const submitPath = (x: number) => { const tx = x + 60, s = sign(tx - 460); return `M460 118V140Q460 152 ${460 + s * 12} 152H${tx - s * 12}Q${tx} 152 ${tx} 164V196`; };
+const returnPath = (x: number) => { const tx = x + 240, s = sign(tx - 540); return `M${tx} 196V184Q${tx} 172 ${tx - s * 12} 172H${540 + s * 12}Q540 172 540 160V118`; };
+const deviceChips = devices.reduce<{ id: string; x: number; w: number }[]>((row, id) => {
+  const last = row.at(-1);
+  return [...row, { id, x: last ? last.x + last.w + 10 : 20, w: chipW(id) }];
+}, []);
+---
+<figure class="gs" data-graph-session data-phase="interactive" aria-label="How the agent controls a robot: interactively, one graph at a time, and through saved programs">
+  <div class="gs-top">
+    <div class="modes" role="tablist" aria-label="Mode">
+      <button type="button" class="mode" data-mode="interactive" role="tab" aria-selected="true"><i></i>Interactive <span>one graph at a time</span></button>
+      <button type="button" class="mode" data-mode="program" role="tab" aria-selected="false"><i></i>Program <span>saved, runs without a model</span></button>
+    </div>
+    <div class="playback" data-gs-controls>
+      <button type="button" data-gs-pause>Pause</button>
+      <button type="button" data-gs-replay aria-label="Replay">↻ Replay</button>
+    </div>
+  </div>
+  <div class="stage">
+  <svg viewBox="0 0 1000 410" role="img" aria-labelledby="gs-t gs-d">
+    <title id="gs-t">Interactive control and saved programs</title>
+    <desc id="gs-d">The agent submits a graph that reads the camera and locates the mug, reads the result, then submits a graph that approaches and grasps, then one that carries and verifies. The three graphs are then saved as one program and run end to end with no agent in the loop.</desc>
+    <defs>
+      <marker id="gs-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9Z" class="head" /></marker>
+    </defs>
+
+    <g class="agent" data-agent>
+      <rect x="380" y="18" width="240" height="100" rx="12" class="agent-box" />
+      <circle cx="600" cy="40" r="3.5" class="agent-dot" />
+      <text x="398" y="46" class="agent-title">Agent</text>
+      <text x="398" y="72" class="agent-activity" data-agent-activity>Looks at the scene</text>
+      <text x="398" y="96" class="agent-sub" data-agent-sub>submits graphs, reads results</text>
+    </g>
+
+    {tiles.map((tile, i) => (
+      <g class="wires" data-wires={i}>
+        <path d={submitPath(TILE.xs[i])} class="wire submit" data-submit={i} />
+        <path d={returnPath(TILE.xs[i])} class="wire return" data-return={i} />
+        <text x={TILE.xs[i] + 60} y={190} text-anchor="middle" class="wire-label submit-label">exec</text>
+      </g>
+    ))}
+
+    <g class="program" data-program>
+      <rect x="8" y="182" width="984" height="138" rx="14" class="bracket" data-bracket />
+      <g class="exec-chip">
+        <rect x="20" y="168" width="246" height="24" rx="12" />
+        <text x="32" y="184"><tspan class="p">/exec</tspan> .kinex/programs/hang_mug.py</text>
+      </g>
+      <text x="980" y="176" text-anchor="end" class="program-note">no model in the loop · one approval</text>
+      {[0, 1].map((i) => <path d={`M${TILE.xs[i] + TILE.w} ${TILE.y + 58}H${TILE.xs[i + 1]}`} class="chain" data-chain={i} />)}
+    </g>
+
+    {tiles.map((tile, i) => {
+      const x = TILE.xs[i], y = TILE.y, n = tile.nodes.length, cy = y + 58;
+      // Node widths follow label length, so long device names keep their full spelling.
+      const avail = TILE.w - 28 - (n - 1) * 14, chars = tile.nodes.reduce((sum, node) => sum + node.label.length + 2, 0);
+      const widths = tile.nodes.map((node) => Math.round(avail * (node.label.length + 2) / chars));
+      const starts = widths.map((_, j) => x + 14 + widths.slice(0, j).reduce((sum, w) => sum + w + 14, 0));
+      return (
+        <g class="tile" data-tile={i}>
+          <rect x={x} y={y} width={TILE.w} height={TILE.h} rx="12" class="tile-box" />
+          <text x={x + 14} y={y + 24} class="tile-name"><tspan class="tile-n">{tile.n}</tspan> {tile.name}</text>
+          <text x={x + TILE.w - 14} y={y + 98} text-anchor="end" class="tile-result" data-result={i}>{tile.result}</text>
+          {tile.nodes.map((node, j) => {
+            const nx = starts[j], nw = widths[j];
+            return (
+              <g class={`node k-${node.kind}`} data-node={`${i}-${j}`} data-dev={node.dev}>
+                {j > 0 && <path d={`M${nx - 13} ${cy}H${nx - 2}`} class="edge" />}
+                <rect x={nx} y={cy - 15} width={nw} height="30" rx="7" />
+                <text x={nx + nw / 2} y={cy + 4} text-anchor="middle">{node.label}</text>
+              </g>
+            );
+          })}
+        </g>
+      );
+    })}
+
+    <g class="devices">
+      <text x="20" y="346" class="devices-label">Devices</text>
+      {deviceChips.map((chip) => (
+        <g class="dev" data-device={chip.id}>
+          <rect x={chip.x} y="356" width={chip.w} height="26" rx="13" />
+          <circle cx={chip.x + 12} cy="369" r="3" class="dev-dot" />
+          <text x={chip.x + 21} y="373">{chip.id}</text>
+        </g>
+      ))}
+      <text x="980" y="373" text-anchor="end" class="devices-note">images, state and results flow back</text>
+    </g>
+
+    <g class="packets" aria-hidden="true">
+      <circle r="4.5" class="packet submit-packet" data-packet="submit" />
+      <circle r="4.5" class="packet return-packet" data-packet="return" />
+      <circle r="5" class="packet run-packet" data-packet="run" />
+    </g>
+  </svg>
+  </div>
+  <figcaption class="caption" data-caption aria-live="polite">The agent submits a graph: a short program that wires device operations and library functions together.</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-graph-session]').forEach((fig) => {
+    const q = <T extends Element>(sel: string) => fig.querySelector<T>(sel)!;
+    const qa = <T extends Element>(sel: string) => [...fig.querySelectorAll<T>(sel)];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const tiles = qa<SVGGElement>('[data-tile]');
+    const nodes = tiles.map((tile) => [...tile.querySelectorAll<SVGGElement>('[data-node]')]);
+    const results = qa<SVGTextElement>('[data-result]');
+    const submits = qa<SVGPathElement>('[data-submit]');
+    const returns = qa<SVGPathElement>('[data-return]');
+    const chains = qa<SVGPathElement>('[data-chain]');
+    const devices = qa<SVGGElement>('[data-device]');
+    const agent = q<SVGGElement>('[data-agent]');
+    const activity = q<SVGTextElement>('[data-agent-activity]');
+    const sub = q<SVGTextElement>('[data-agent-sub]');
+    const program = q<SVGGElement>('[data-program]');
+    const bracket = q<SVGRectElement>('[data-bracket]');
+    const caption = q<HTMLElement>('[data-caption]');
+    const pause = q<HTMLButtonElement>('[data-gs-pause]');
+    const replay = q<HTMLButtonElement>('[data-gs-replay]');
+    const modes = qa<HTMLButtonElement>('[data-mode]');
+    const packet = { submit: q<SVGCircleElement>('[data-packet="submit"]'), return: q<SVGCircleElement>('[data-packet="return"]'), run: q<SVGCircleElement>('[data-packet="run"]') };
+    const lengths = { submit: submits.map((p) => p.getTotalLength()), return: returns.map((p) => p.getTotalLength()) };
+    const bracketLength = bracket.getTotalLength();
+
+    // Timeline, in seconds.
+    const STEP = 4.4, NODE = 0.42, T_SAVE = 0.6 + tiles.length * STEP, T_PROG = T_SAVE + 1.4, RUN_NODE = 0.3;
+    const runNodes = nodes.flat().length;
+    const T_RUN = T_PROG + 1.0, T_RUN_END = T_RUN + runNodes * RUN_NODE, LOOP = T_RUN_END + 3.2;
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    const ease = (n: number) => { const x = clamp(n); return x * x * (3 - 2 * x); };
+    const place = (dot: SVGCircleElement, path: SVGPathElement, length: number, t: number) => {
+      const shown = t >= 0 && t <= 1;
+      dot.style.opacity = shown ? '1' : '0';
+      if (!shown) return;
+      const p = path.getPointAtLength(ease(t) * length);
+      dot.setAttribute('cx', String(p.x)); dot.setAttribute('cy', String(p.y));
+    };
+    const nodeCenter = (g: SVGGElement) => { const r = g.querySelector('rect')!; return { x: +r.getAttribute('x')! + +r.getAttribute('width')! / 2, y: +r.getAttribute('y')! + 15 }; };
+    let elapsed = 0, paused = false, visible = false, frame = 0, lastTime = 0, lastKey = '';
+    const say = (key: string, a: string, s: string, c: string, phase: 'interactive' | 'program') => {
+      if (key === lastKey) return;
+      lastKey = key; activity.textContent = a; sub.textContent = s; caption.textContent = c; fig.dataset.phase = phase;
+      modes.forEach((m) => m.setAttribute('aria-selected', String(m.dataset.mode === phase)));
+    };
+
+    const draw = (seconds: number) => {
+      const t = seconds % LOOP;
+      const litDevices = new Set<string>();
+      let runIndex = -1;
+      packet.submit.style.opacity = packet.return.style.opacity = packet.run.style.opacity = '0';
+      const inProgram = t >= T_PROG;
+      program.classList.toggle('on', inProgram);
+      agent.classList.toggle('idle', inProgram);
+      bracket.style.strokeDashoffset = String(bracketLength * (1 - ease((t - T_PROG) / 0.8)));
+      chains.forEach((c) => c.classList.remove('on'));
+
+      tiles.forEach((tile, i) => {
+        const t0 = 0.6 + i * STEP, local = t - t0;
+        const shown = inProgram || local >= 0.25;
+        tile.classList.toggle('shown', shown);
+        tile.classList.toggle('active', !inProgram && local >= 0 && local < STEP);
+        submits[i].classList.toggle('on', !inProgram && local >= 0 && local < 2.3);
+        returns[i].classList.toggle('on', !inProgram && local >= 2.2 && local < STEP);
+        if (!inProgram) {
+          place(packet.submit, submits[i], lengths.submit[i], local / 0.6);
+          place(packet.return, returns[i], lengths.return[i], (local - 2.3) / 0.6);
+        }
+        const done = inProgram ? t >= T_RUN + (nodes.slice(0, i + 1).flat().length) * RUN_NODE : local >= 2.15;
+        results[i].classList.toggle('on', done);
+        nodes[i].forEach((node, j) => {
+          const at = inProgram ? T_RUN + (nodes.slice(0, i).flat().length + j) * RUN_NODE : t0 + 0.8 + j * NODE;
+          const reached = t >= at;
+          const current = reached && t < at + (inProgram ? RUN_NODE : NODE);
+          node.classList.toggle('on', reached);
+          node.classList.toggle('current', current);
+          if (current && node.dataset.dev) litDevices.add(node.dataset.dev);
+          if (inProgram && t >= at && t < at + RUN_NODE) runIndex = nodes.slice(0, i).flat().length + j;
+        });
+      });
+      // Program run: a bead that hops node to node across the whole chain.
+      if (inProgram && runIndex >= 0 && runIndex < runNodes - 1) {
+        const flat = nodes.flat();
+        const a = nodeCenter(flat[runIndex]), b = nodeCenter(flat[runIndex + 1]);
+        const f = ease((t - (T_RUN + runIndex * RUN_NODE)) / RUN_NODE);
+        packet.run.style.opacity = '1';
+        packet.run.setAttribute('cx', String(a.x + (b.x - a.x) * f)); packet.run.setAttribute('cy', String(a.y + (b.y - a.y) * f));
+      }
+      if (inProgram) chains.forEach((c, i) => c.classList.toggle('on', t >= T_RUN + nodes.slice(0, i + 1).flat().length * RUN_NODE - RUN_NODE * 0.5));
+      devices.forEach((d) => d.classList.toggle('on', litDevices.has(d.dataset.device!)));
+
+      // Narration.
+      if (t < T_SAVE) {
+        const i = Math.max(0, Math.min(tiles.length - 1, Math.floor((t - 0.6) / STEP))), local = t - (0.6 + i * STEP);
+        const name = tiles[i].querySelector('.tile-name')!.textContent!.replace(/^\d+\s*/, '');
+        if (local < 0) say('start', 'Looks at the scene', 'camera_top · image', 'The agent reads the cameras and decides what to do first.', 'interactive');
+        else if (local < 2.2) say(`submit${i}`, `Submits graph ${tiles[i].querySelector('.tile-n')!.textContent}`, name, `exec: ${name}. One graph wires a few device operations and library functions, runs, and ends with a small result.`, 'interactive');
+        else if (local < 2.9) say(`result${i}`, 'Reads the result', 'JSON + images', 'The result and the images come back. A sent command is not an arrival, so each graph checks fresh sensor data.', 'interactive');
+        else say(`think${i}`, i < tiles.length - 1 ? 'Decides the next step' : 'That worked', i < tiles.length - 1 ? `next: ${tiles[i + 1].querySelector('.tile-name')!.textContent!.replace(/^\d+\s*/, '')}` : 'three graphs, one task', i < tiles.length - 1 ? 'Interactive control: the agent stays in the loop and chooses the next graph from what it saw, not from a plan made in advance.' : 'The sequence worked. The agent writes it down as one program.', 'interactive');
+      } else if (t < T_PROG) {
+        say('save', 'Saves it as a program', '.kinex/programs/hang_mug.py', 'Graphs that worked become a closed-form program: a complete script with arguments, saved in the workspace.', 'program');
+      } else if (t < T_RUN_END) {
+        say('run', 'Not in the loop', 'the program runs on its own', 'Program: /exec runs the whole script with no model involved. It fails safe, stopping every device it commanded.', 'program');
+      } else {
+        say('done', 'Reads the final result', 'ready for the next task', 'Both ways use the same devices and the same library. The agent picks whichever the moment needs.', 'program');
+      }
+    };
+
+    const tick = (now: number) => {
+      if (lastTime) elapsed += Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now; draw(elapsed); frame = requestAnimationFrame(tick);
+    };
+    const update = () => {
+      cancelAnimationFrame(frame); lastTime = 0;
+      const running = !paused && visible && !document.hidden && !motion.matches;
+      pause.textContent = paused ? 'Play' : 'Pause';
+      q<HTMLElement>('[data-gs-controls]').hidden = motion.matches;
+      if (running) frame = requestAnimationFrame(tick);
+    };
+    pause.addEventListener('click', () => { paused = !paused; update(); });
+    replay.addEventListener('click', () => { elapsed = 0; paused = false; draw(0); update(); });
+    modes.forEach((m) => m.addEventListener('click', () => {
+      elapsed = m.dataset.mode === 'program' ? T_SAVE + 0.2 : 0; lastKey = ''; paused = false; draw(elapsed); update();
+    }));
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }, { threshold: 0.2 }).observe(fig);
+    document.addEventListener('visibilitychange', update);
+    motion.addEventListener('change', () => { draw(motion.matches ? T_RUN_END + 0.5 : elapsed); update(); });
+    draw(motion.matches ? T_RUN_END + 0.5 : 0); update();
+  });
+</script>
+
+<style>
+  .gs { margin: 0; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--panel); overflow: hidden; box-shadow: var(--shadow); }
+  .gs-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; border-bottom: 1px solid var(--rule); background: var(--bg-2); }
+  .modes { display: flex; gap: 6px; }
+  .mode {
+    display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px; font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ink-2); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .mode span { font-weight: 400; color: var(--ink-3); }
+  .mode i { width: 8px; height: 8px; border-radius: 50%; background: var(--rule-2); }
+  .mode:hover { border-color: var(--rule-2); color: var(--ink); }
+  .mode[aria-selected='true'] { color: var(--ink); border-color: color-mix(in srgb, var(--graph) 55%, var(--rule)); }
+  .mode[aria-selected='true'] i { background: var(--graph); box-shadow: 0 0 0 3px color-mix(in srgb, var(--graph) 22%, transparent); }
+  [data-phase='program'] .mode[aria-selected='true'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
+  [data-phase='program'] .mode[aria-selected='true'] i { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .playback { display: flex; gap: 6px; margin-left: auto; }
+  .playback button { border: 1px solid var(--rule); border-radius: 6px; padding: 4px 9px; background: var(--panel); color: var(--ink-2); font: 12px var(--font-body); cursor: pointer; }
+  .playback button:hover { color: var(--ink); border-color: var(--rule-2); }
+  [hidden] { display: none !important; }
+  svg { display: block; width: 100%; height: auto; }
+  text { font-family: var(--font-mono); letter-spacing: var(--tracking); }
+  .head { fill: var(--ink-3); }
+
+  .agent-box { fill: var(--bg); stroke: var(--rule-2); stroke-width: 1.5; transition: stroke .25s, fill .25s; }
+  .agent-dot { fill: var(--graph); animation: gs-blink 1.6s ease-in-out infinite; }
+  .agent.idle .agent-dot { animation: none; fill: var(--rule-2); }
+  .agent.idle .agent-box { stroke-dasharray: 5 5; }
+  .agent.idle text { opacity: .55; }
+  .agent-title { font-family: var(--font-head); font-size: 19px; font-weight: 600; fill: var(--ink); }
+  .agent-activity { font-family: var(--font-body); font-size: 13.5px; fill: var(--ink); }
+  .agent-sub { font-size: 11px; fill: var(--ink-3); }
+  @keyframes gs-blink { 50% { opacity: .35; } }
+
+  .wire { fill: none; stroke: var(--rule-2); stroke-width: 1.4; opacity: 0; transition: opacity .25s; }
+  .wire.on { opacity: 1; marker-end: url(#gs-head); }
+  .wire.submit.on { stroke: var(--graph); }
+  .wire.return.on { stroke: var(--devices); stroke-dasharray: 4 4; animation: gs-dash 1s linear infinite; }
+  .wire-label { font-size: 10.5px; fill: var(--graph); opacity: 0; transition: opacity .25s; }
+  .wires:has(.submit.on) .wire-label { opacity: 1; }
+  @keyframes gs-dash { to { stroke-dashoffset: -16; } }
+
+  .tile { opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .4s; }
+  .tile.shown { opacity: 1; transform: none; }
+  .tile-box { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; transition: stroke .25s; }
+  .tile.active .tile-box { stroke: color-mix(in srgb, var(--graph) 60%, var(--rule)); }
+  .tile-name { font-size: 11.5px; fill: var(--ink-2); }
+  .tile-n { fill: var(--ink-3); }
+  .tile-result { font-size: 11px; fill: var(--devices); opacity: 0; transition: opacity .3s; }
+  .tile-result.on { opacity: 1; }
+  .node rect { fill: var(--bg-2); stroke: var(--rule); stroke-width: 1.2; transition: fill .2s, stroke .2s; }
+  .node text { font-size: 11px; fill: var(--ink-3); transition: fill .2s; }
+  .node .edge { fill: none; stroke: var(--rule-2); stroke-width: 1.4; transition: stroke .2s; }
+  .k-device { --c: var(--devices); } .k-lib { --c: var(--graph); } .k-ctl { --c: var(--accent); }
+  .node.on rect { stroke: var(--c); fill: color-mix(in srgb, var(--c) 9%, var(--panel)); }
+  .node.on text { fill: var(--ink); }
+  .node.on .edge { stroke: var(--c); }
+  .node.current rect { fill: color-mix(in srgb, var(--c) 24%, var(--panel)); stroke-width: 2; }
+
+  .program { opacity: 0; transition: opacity .35s; }
+  .program.on { opacity: 1; }
+  .bracket { fill: color-mix(in srgb, var(--accent) 4%, transparent); stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 2600; }
+  .exec-chip rect { fill: var(--accent-bg); stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .exec-chip text { font-size: 11.5px; fill: var(--ink); }
+  .exec-chip .p { fill: var(--accent-ink); font-weight: 700; }
+  .program-note { font-size: 10.5px; fill: var(--accent-ink); }
+  .chain { fill: none; stroke: var(--rule-2); stroke-width: 1.6; marker-end: url(#gs-head); transition: stroke .2s; }
+  .chain.on { stroke: var(--accent); }
+
+  .devices-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; fill: var(--ink-3); }
+  .devices-note { font-size: 10.5px; fill: var(--ink-3); }
+  .dev rect { fill: var(--bg-2); stroke: var(--rule); transition: stroke .2s, fill .2s; }
+  .dev text { font-size: 11px; fill: var(--ink-2); }
+  .dev-dot { fill: var(--rule-2); transition: fill .2s; }
+  .dev.on rect { stroke: var(--devices); fill: color-mix(in srgb, var(--devices) 12%, var(--panel)); }
+  .dev.on .dev-dot { fill: var(--devices); }
+
+  .packet { opacity: 0; }
+  .submit-packet { fill: var(--graph); }
+  .return-packet { fill: var(--devices); }
+  .run-packet { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); }
+
+  .caption { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--rule); font-size: 13.5px; line-height: 1.55; color: var(--ink-2); min-height: 3.1em; }
+  [data-phase='program'] .caption { background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+  @media (max-width: 760px) {
+    .mode span { display: none; }
+    svg { min-width: 640px; }
+    .stage { overflow-x: auto; scrollbar-width: thin; }
+  }
+</style>

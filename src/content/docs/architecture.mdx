@@ -15,7 +15,7 @@ A coding agent already knows how to work: read what is there, write a program, r
 | Layer | Answers | What it is |
 | --- | --- | --- |
 | [Devices](/docs/devices/) | *What can the robot do?* | Typed ROS 2 interfaces to hardware, simulators and models, each described by a profile |
-| [Control graph](/docs/control-graph/) | *How does the agent do it?* | Python programs the agent writes and runs with `exec`, built from device operations and library functions |
+| [Graph](/docs/graph/) | *How does the agent do it?* | Python programs the agent writes and runs with `exec`, built from device operations and library functions |
 | [Skills](/docs/skills/) | *How should it approach the task?* | Written procedures the agent loads when a task calls for them |
 
 Each layer changes without touching the others. A new robot needs new devices. A new task needs a new program. New know-how needs a new skill.
@@ -37,7 +37,7 @@ The agent works in closed loop: it ends a program wherever its next move depends
 | Layer | In a coding agent | In Kinex |
 | --- | --- | --- |
 | Devices | Disks and GPUs behind OS and driver interfaces | Cameras, arms and models behind ROS 2 device nodes |
-| Control graph | A script run with `bash` that chains programs together | A Python program run with `exec` that chains device operations together |
+| Graph | A script run with `bash` that chains programs together | A Python program run with `exec` that chains device operations together |
 | Skills | "Reproduce, inspect, fix, test" | "Sample, solve, verify" for a calibration |
 
 ## Design principles

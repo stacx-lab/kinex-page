@@ -25,5 +25,5 @@ export const archive = {
   version: '1.0.0',
   base: '/docs/v1.0/',
   groups: ['Get started', 'Concepts', 'Guides', 'Reference'] as const,
-  moved: { runtime: 'control-graph', 'tools-and-skills': 'control-graph', ros2: 'real-robots', 'custom-tools': 'programs', vision: 'models', vla: 'models' } as Record<string, string>,
+  moved: { runtime: 'graph', 'tools-and-skills': 'graph', ros2: 'real-robots', 'custom-tools': 'programs', vision: 'models', vla: 'models' } as Record<string, string>,
 };
