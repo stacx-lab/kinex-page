@@ -1,0 +1,47 @@
+---
+// A two-link arm that reaches, grips and returns, in a loop. The shoulder sits at (x, y);
+// `mirror` flips it to reach the other way. `hand` ends in four curling fingers instead of
+// a parallel gripper. Timing is SMIL, so the figure animates with no script.
+interface Props { x: number; y: number; mirror?: boolean; delay?: number; scale?: number; hand?: boolean; cam?: boolean; dur?: number }
+const { x, y, mirror = false, delay = 0, scale = 1, hand = false, cam = true, dur = 5 } = Astro.props;
+const begin = `${delay}s`;
+const spline = '.4 0 .2 1; 0 0 1 1; .4 0 .2 1';
+---
+<g class="arm" transform={`translate(${x} ${y}) scale(${mirror ? -scale : scale} ${scale})`}>
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-12;32;32;-12" keyTimes="0;.4;.65;1" calcMode="spline" keySplines={spline} dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+    <line x1="0" y1="0" x2="0" y2="-90" class="link" />
+    <g transform="translate(0 -90)">
+      <animateTransform attributeName="transform" type="rotate" values="25;-48;-48;25" keyTimes="0;.4;.65;1" calcMode="spline" keySplines={spline} dur={`${dur}s`} begin={begin} repeatCount="indefinite" additive="sum" />
+      <line x1="0" y1="0" x2="78" y2="0" class="link" />
+      <circle cx="0" cy="0" r="6" class="joint" />
+      <g transform="translate(78 0)">
+        {cam && <rect x="-14" y="-15" width="14" height="9" rx="2" class="cam" />}
+        {hand ? (
+          <>
+            <rect x="0" y="-10" width="16" height="20" rx="4" class="body" />
+            {[-6, -2, 2, 6].map((fy, i) => (
+              <g transform={`translate(16 ${fy})`}>
+                <animateTransform attributeName="transform" type="rotate" values="0;0;-65;-65;0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={`${delay + i * 0.05}s`} repeatCount="indefinite" additive="sum" />
+                <path d="M0 0h10l6 2" class="finger" />
+              </g>
+            ))}
+          </>
+        ) : (
+          <>
+            <rect x="0" y="-9" width="14" height="18" rx="3" class="body" />
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 5;0 5;0 0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+              <path d="M14 -8h12v6" class="finger" />
+            </g>
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -5;0 -5;0 0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+              <path d="M14 8h12v-6" class="finger" />
+            </g>
+          </>
+        )}
+      </g>
+    </g>
+    <circle cx="0" cy="0" r="7" class="joint" />
+  </g>
+</g>

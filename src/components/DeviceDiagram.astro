@@ -30,7 +30,7 @@ const feedback = [
     <div class="flow-view">
       <svg viewBox="0 0 660 430" role="img" aria-labelledby="device-flow-title device-flow-description">
         <title id="device-flow-title">Camera observations become coordinated robot actions</title>
-        <desc id="device-flow-description">Cameras send observations to the agent, which computes a target position and runs a Kinex control graph that sends an arm motion command. The arm reaches the object and the gripper closes. Images, state, and execution results from the devices return to the agent. The animation illustrates one continuous control loop.</desc>
+        <desc id="device-flow-description">Cameras send observations to the agent, which computes a target position and runs a Kinex graph that sends an arm motion command. The arm reaches the object and the gripper closes. Images, state, and execution results from the devices return to the agent. The animation illustrates one continuous control loop.</desc>
         <defs>
           <marker id="device-feedback-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="feedback-arrow" /></marker>
           <marker id="device-command-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="command-arrow" /></marker>
@@ -52,7 +52,7 @@ const feedback = [
           <text x="42" y="218" class="agent-activity" data-agent-activity>Reads camera observations</text>
           <path d="M24 239H214" class="agent-divider" />
           <text x="42" y="259" class="kinex-label">Kinex</text>
-          <text x="42" y="276" class="agent-subtitle">Writes &amp; runs control code</text>
+          <text x="42" y="276" class="agent-subtitle">Submits graphs, reads results</text>
           <circle cx="193" cy="191" r="3" class="agent-indicator" />
         </g>
         <g transform="translate(300 0) scale(.77)">
@@ -176,7 +176,7 @@ const feedback = [
         const labels: Record<string, [string, string]> = {
           observe: ['Reads camera observations', 'Cameras send images and depth to the agent.'],
           compute: ['Computes target position', 'The agent estimates the target position and plans the approach.'],
-          move: ['Runs arm motion code', 'The control graph sends the motion command; the arm moves toward the target.'],
+          move: ['Submits a motion graph', 'The graph sends the motion command; the arm moves toward the target.'],
           grasp: ['Commands the grasp', 'The gripper closes after the arm reaches the target.'],
           feedback: ['Checks device feedback', 'Images, measured state, and execution results return to the agent.'],
           reset: ['Ready for the next action', 'The agent uses the feedback to decide what to do next.'],

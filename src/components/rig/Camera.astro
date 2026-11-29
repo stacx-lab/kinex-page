@@ -1,0 +1,15 @@
+---
+// A camera glyph at (x, y), turned by `angle` degrees, with a faint sight line. `pole`
+// draws a stand down to the ground for a third-person camera.
+interface Props { x: number; y: number; angle?: number; pole?: number; sight?: number }
+const { x, y, angle = 0, pole = 0, sight = 70 } = Astro.props;
+---
+<g transform={`translate(${x} ${y})`} class="camera">
+  {pole > 0 && <line x1="0" y1="7" x2="0" y2={pole} class="pole" />}
+  <g transform={`rotate(${angle})`}>
+    <line x1="12" y1="0" x2={12 + sight} y2="0" class="sight" />
+    <rect x="-12" y="-7" width="22" height="14" rx="3" class="cam" />
+    <circle cx="8" cy="0" r="4.5" class="lens" />
+    <circle cx="8" cy="0" r="1.6" class="lens-dot" />
+  </g>
+</g>
