@@ -2,7 +2,7 @@
 title: Write custom skills
 description: Provide human procedural guidance for your lab — what goes in SKILL.md, where it lives and how to refine it.
 group: Guides
-order: 40
+order: 50
 label: Write custom skills
 sources: ["docs/architecture.md", "docs/overview.md", "packages/core/src/skill/index.ts", "packages/core/src/tool/skill.txt"]
 ---

@@ -2,7 +2,7 @@
 title: Integrate neural models as devices
 description: Serve perception foundation models, VLA policies and world-action models as ROS 2 model devices and call them from programs.
 group: Guides
-order: 60
+order: 30
 label: Integrate neural models
 sources: ["docs/devices.md", "docs/communication.md", "packages/core/assets/builtin/device/templates/model/DEVICE.md", "packages/core/assets/builtin/device/sam3/DEVICE.md", "packages/core/assets/builtin/device/grounding-dino/DEVICE.md", "packages/core/assets/builtin/device/fastwam/DEVICE.md", "packages/core/assets/python/kinex/lib/images.py", "packages/core/assets/python/kinex/lib/frames.py"]
 ---

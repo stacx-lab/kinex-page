@@ -2,7 +2,7 @@
 title: Save programs and reusable tools
 description: Save standalone task programs, build reusable async tools in kinex.lib, call a subagent mid-program and inspect control flow.
 group: Guides
-order: 30
+order: 40
 label: Save programs & tools
 sources: ["docs/tools-and-skills.md", "docs/commands.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py"]
 ---
