@@ -109,4 +109,4 @@ finish({"topics": sorted(types), "joint_states": len(positions), "last": positio
 - **Diagnosing failures.** Point the agent at past recordings to inspect trajectories, camera views and timing around a missed step.
 - **Training policies.** Synchronized MP4 views, proprioception, commanded targets and outcome labels convert cleanly into episodes for [model devices](/docs/models/#run-a-policy).
 
-To export only the chat transcript, use `/export` (see [Working with the agent](/docs/agent/)).
+To export only the chat transcript, use `/export` (see [Work with the agent](/docs/agent/)).

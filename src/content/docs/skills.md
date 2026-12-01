@@ -43,5 +43,5 @@ To add your own, write `.kinex/device/<name>/DEVICE.md` for one device or `.kine
 ## Your own skills
 
 - **Drop in and override.** A `SKILL.md` under `.kinex/skills/` (or `~/.config/kinex/skills/` everywhere) is picked up at the agent's next step, and replaces any bundled skill of the same name.
-- **Author or distill.** Write skills by hand to teach your lab's procedures (see [Writing skills](/docs/writing-skills/)), or distill them alongside `.kinex/lib/` utilities across simulation practice with [`/code-as-skill`](/docs/self-improvement/).
+- **Author or distill.** Write skills by hand to teach your lab's procedures (see [Write custom skills](/docs/writing-skills/)), or distill them alongside `.kinex/lib/` utilities across simulation practice with [`/code-as-skill`](/docs/self-improvement/).
 - **Portable across hosts.** The same skills work in standalone Kinex and inside Pi, Claude Code and Codex via [plugins](/docs/plugins/).

@@ -65,7 +65,7 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 | `--record "<specs>"` | Record devices or operations during a `-p` run (`<device>=<Hz>` or `<device>.<op>=<Hz>[:video\|:bag]`) |
 | `--enable-recording` | Let the agent start and stop recordings itself |
 
-See [Recording](/docs/recording/) for per-operation rates and video vs MCAP bag storage.
+See [Record data](/docs/recording/) for per-operation rates and video vs MCAP bag storage.
 
 ### Other
 
