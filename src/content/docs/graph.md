@@ -106,4 +106,4 @@ The agent also keeps its coding tools: `read`, `write`, `edit`, `bash`, `grep`, 
 
 ## From one-off to reusable
 
-A program that worked is worth keeping. Saved under `.kinex/programs/`, it runs again with `/exec`, without the agent. Functions that several programs share move into `.kinex/lib/`. See [Compose programs & tools](/docs/programs/).
+A program that worked is worth keeping. Saved under `.kinex/programs/`, it runs again with `/exec`, without the agent. Functions that several programs share move into `.kinex/lib/`. See [Save programs & tools](/docs/programs/).

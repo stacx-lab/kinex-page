@@ -30,7 +30,7 @@ To restart a device after editing its profile or node, run `/unload` and then `/
 | `/lib [module[.function]]` | Browse the function library: modules, a module's functions or one signature |
 | `/visualize <file.py[:function]\|module.function> [output.html]` | Render a program or library function as an HTML flow chart |
 
-While the agent is idle, Escape cancels a running `/exec`. See [Compose programs & tools](/docs/programs/).
+While the agent is idle, Escape cancels a running `/exec`. See [Save programs & tools](/docs/programs/).
 
 ## Recording
 
@@ -41,7 +41,7 @@ While the agent is idle, Escape cancels a running `/exec`. See [Compose programs
 | `/record status` | Show the active recording and summaries of recent ones |
 | `/record stop [success\|failure\|partial] [note]` | Stop and save with an optional outcome |
 
-Add `--verbose` after the action, as in `/record status --verbose`, to include empty fields. See [Record runs & data](/docs/recording/).
+Add `--verbose` after the action, as in `/record status --verbose`, to include empty fields. See [Record data](/docs/recording/).
 
 ## Setup
 

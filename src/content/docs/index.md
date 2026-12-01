@@ -72,11 +72,11 @@ Connect a model provider with `/login`, select a model with `/model`, then choos
 | Understand the design | [Architecture](/docs/architecture/), then [Devices](/docs/devices/), [Graph](/docs/graph/) and [Skills](/docs/skills/) |
 | Choose a model, set approvals, manage sessions | [Work with the agent](/docs/agent/) |
 | Bring up new hardware and calibrate it | [Onboard & calibrate](/docs/onboarding/) |
-| Save a task program and build reusable tools | [Compose programs & tools](/docs/programs/) |
+| Save a task program and build reusable tools | [Save programs & tools](/docs/programs/) |
 | Teach the agent my lab's way of doing a task | [Write custom skills](/docs/writing-skills/) |
 | Distill task programs, tools and skills in simulation | [Run self-improvement](/docs/self-improvement/) |
-| Register a detector, a segmenter or a VLA policy | [Use vision & VLA models](/docs/models/) |
-| Record what the robot saw and did | [Record runs & data](/docs/recording/) |
+| Serve perception, VLA or world-action models as devices | [Integrate neural models](/docs/models/) |
+| Record what the robot saw and did | [Record data](/docs/recording/) |
 | Look something up | [CLI](/docs/cli/), [slash commands](/docs/slash-commands/), [Python API](/docs/python-api/), [workspace](/docs/workspace/), [kinex-sim](/docs/kinex-sim/) and [troubleshooting](/docs/troubleshooting/) |
 
 ## About this version

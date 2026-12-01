@@ -1,9 +1,9 @@
 ---
-title: Record runs and sensor data
-description: Capture camera video, compressed MCAP bags and session traces, inspect what was recorded and read recordings in Python.
+title: Record robot data
+description: Capture camera video, compressed MCAP bags, snapshots and session traces, inspect what was recorded and read recordings in Python.
 group: Guides
 order: 70
-label: Record runs & data
+label: Record data
 sources: ["docs/agent-integration.md", "docs/commands.md", "packages/core/src/commands.ts", "packages/core/src/record/spec.ts", "packages/core/src/tool/record.txt", "packages/core/src/record/layout.ts", "packages/core/src/record/schema.ts"]
 ---
 

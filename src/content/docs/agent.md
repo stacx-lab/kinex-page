@@ -93,4 +93,4 @@ Inside Kinex, `/new` starts a fresh session, `/resume` switches to another, and 
 
 Long sessions compact with `/compact [instructions]`. Kinex preserves device names, calibration state and unverified motion in the summary and restores its robotics context afterwards; the agent still reads fresh sensor data whenever current state matters.
 
-Save a conversation with `/export [path]` or `kinex --export session.jsonl [out.html]`. To record sensor streams and commands rather than the chat, use [Record runs & data](/docs/recording/).
+Save a conversation with `/export [path]` or `kinex --export session.jsonl [out.html]`. To record sensor streams and commands rather than the chat, use [Record data](/docs/recording/).

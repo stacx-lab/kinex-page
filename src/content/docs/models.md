@@ -1,13 +1,13 @@
 ---
-title: Use vision and VLA models
-description: Register segmentation, detection and VLA or world-action policy models as ROS 2 model devices and call them from programs.
+title: Integrate neural models as devices
+description: Serve perception foundation models, VLA policies and world-action models as ROS 2 model devices and call them from programs.
 group: Guides
 order: 60
-label: Use vision & VLA models
+label: Integrate neural models
 sources: ["docs/devices.md", "docs/communication.md", "packages/core/assets/builtin/device/templates/model/DEVICE.md", "packages/core/assets/builtin/device/sam3/DEVICE.md", "packages/core/assets/builtin/device/grounding-dino/DEVICE.md", "packages/core/assets/builtin/device/fastwam/DEVICE.md", "packages/core/assets/python/kinex/lib/images.py", "packages/core/assets/python/kinex/lib/frames.py"]
 ---
 
-The agent reasons about the task. For *"where is the red mug?"* or *"what action chunk would a trained policy predict?"*, it calls a specialist: a vision model or a vision-language-action policy (VLA). In Kinex these run as [model devices](/docs/devices/#model-devices) that a program calls like any other device, while the program decides how to act on the output.
+The agent reasons about the task; for specialist inference — perception foundation models, vision-language-action (VLA) policies, world-action models (WAMs) or whole-body controllers — Kinex serves neural models as first-class ROS 2 [model devices](/docs/devices/#model-devices). A program calls them like any other device and decides how to act on their output.
 
 | Bundled model | Kind | Operations |
 | --- | --- | --- |

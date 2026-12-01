@@ -49,7 +49,7 @@ A stepped simulator's `now` can also report its episode budget (`used_s` and `ma
 A detector, a segmenter or a VLA policy is a `model` device. Loading places its weights on CPU or GPU; unloading frees the memory.
 
 - **Decoupled from control.** Each model keeps its own dependencies, environment and compute placement (`cpu`, `cuda`, `mps` or remote).
-- **JSON over ROS 2.** Model operations take and return JSON, with images passed as file paths. The model only computes; what to do with its output is the program's decision. See [Use vision & VLA models](/docs/models/).
+- **JSON over ROS 2.** Model operations take and return JSON, with images passed as file paths. The model only computes; what to do with its output is the program's decision. See [Integrate neural models](/docs/models/).
 
 Existing ROS 2 packages such as MoveIt 2 or Nav2 connect as devices the same way.
 
