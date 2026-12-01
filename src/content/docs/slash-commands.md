@@ -1,8 +1,9 @@
 ---
-title: Slash commands
+title: Kinex slash commands
 description: The commands you type inside a Kinex session and the keys that go with them.
 group: Reference
 order: 20
+label: Kinex slash commands
 sources: ["docs/commands.md", "packages/core/src/commands.ts", "packages/setup/src/integration.ts", "packages/self-improve/src/integration.ts", "src/integration/commands.ts", "src/integration/extension.ts"]
 ---
 
