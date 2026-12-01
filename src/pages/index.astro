@@ -68,7 +68,7 @@ const paths = [
 
     <section class="wrap sec" id="graph" aria-labelledby="graph-heading">
       <SectionHead n="03" label="Graph" title="Interactive control, one graph at a time. Programs, when it works." id="graph-heading">
-        Kinex has no fixed menu of motion commands and no controller written up front. At each step the agent <strong>submits a graph</strong>: a short program that wires device operations and library functions together, runs with <code>exec</code> and returns a result and images. The agent reads them and submits the next one. A sequence that works is saved as a <strong>closed-form program</strong> and runs again with <a href={url('/docs/programs/')}><code>/exec</code></a>, no model needed.
+        Kinex has no fixed menu of motion commands and no controller written up front. At each step the agent <strong>submits a graph</strong>: a short program that wires device operations and library functions together, runs with <code>exec</code> and returns a result and images. The agent reads them and submits the next one. A sequence that works is saved as a <strong>standalone task program</strong> and runs again with <a href={url('/docs/programs/')}><code>/exec</code></a>, no model needed.
       </SectionHead>
       <GraphSession />
 

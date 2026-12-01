@@ -14,8 +14,8 @@ const layers = [
 ];
 const environments = [
   { name: 'Hardware', lines: ['Arms, grippers, bases,', 'cameras and sensors'], y: 84 },
-  { name: 'Simulators', lines: ['kinex-sim worlds on', 'the same contract'], y: 236 },
-  { name: 'Model services', lines: ['Vision and policy', 'models as devices'], y: 388 },
+  { name: 'Simulators', lines: ['Kinex-Sim worlds on', 'the same contract'], y: 236 },
+  { name: 'Neural models', lines: ['Vision, VLA and WAM', 'models as devices'], y: 388 },
 ];
 const hosts = [
   { name: 'Kinex', x: 40, y: 420, w: 62 }, { name: 'Pi', x: 110, y: 420, w: 40 },
@@ -32,7 +32,7 @@ const chipRow = (chips: string[], x: number) => chips.reduce<{ text: string; x: 
   <div class="figure" tabindex={0} role="group" aria-label="Kinex architecture diagram">
     <svg viewBox="0 0 1000 560" role="img" aria-labelledby="arch-t arch-d">
       <title id="arch-t">Kinex: skills, graph and devices</title>
-      <desc id="arch-d">A coding agent loads skills, runs graph programs through exec and calls devices directly; both return results. Programs operate devices and receive their observations. Device nodes exchange commands and feedback with hardware, simulators and model services.</desc>
+      <desc id="arch-d">A coding agent loads skills, runs graph programs through exec and calls devices directly; both return results. Programs operate devices and receive their observations. Device nodes exchange commands and feedback with hardware, simulators and neural models.</desc>
       <defs>
         <marker id="arch-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9Z" class="head" /></marker>
         <marker id="arch-head-back" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9Z" class="head back" /></marker>

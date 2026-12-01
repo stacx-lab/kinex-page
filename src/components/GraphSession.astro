@@ -219,7 +219,7 @@ const deviceChips = devices.reduce<{ id: string; x: number; w: number }[]>((row,
         else if (local < 2.9) say(`result${i}`, 'Reads the result', 'JSON + images', 'The result and the images come back. A sent command is not an arrival, so each graph checks fresh sensor data.', 'interactive');
         else say(`think${i}`, i < tiles.length - 1 ? 'Decides the next step' : 'That worked', i < tiles.length - 1 ? `next: ${tiles[i + 1].querySelector('.tile-name')!.textContent!.replace(/^\d+\s*/, '')}` : 'three graphs, one task', i < tiles.length - 1 ? 'Interactive control: the agent stays in the loop and chooses the next graph from what it saw, not from a plan made in advance.' : 'The sequence worked. The agent writes it down as one program.', 'interactive');
       } else if (t < T_PROG) {
-        say('save', 'Saves it as a program', '.kinex/programs/hang_mug.py', 'Graphs that worked become a closed-form program: a complete script with arguments, saved in the workspace.', 'program');
+        say('save', 'Saves it as a program', '.kinex/programs/hang_mug.py', 'Graphs that worked become a standalone task program: a complete script with arguments, saved in the workspace.', 'program');
       } else if (t < T_RUN_END) {
         say('run', 'Not in the loop', 'the program runs on its own', 'Program: /exec runs the whole script with no model involved. It fails safe, stopping every device it commanded.', 'program');
       } else {

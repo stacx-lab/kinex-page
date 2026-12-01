@@ -58,14 +58,14 @@ const comparisons = [
     <figcaption>
       <span class="eyebrow">Rerun with the learned library</span>
       <h4><strong>+{gain}<span> pp</span></strong> first-episode success</h4>
-      <p>Empty library (V0) → final library (V7)</p>
+      <p>Empty library (L0) → final library (L7)</p>
     </figcaption>
     <div class="comparisons">
       {comparisons.map((comparison) => <div class="comparison">
         <h5>{comparison.label}</h5>
         {[
-          { label: 'V0', count: comparison.before, final: false },
-          { label: 'V7', count: comparison.after, final: true },
+          { label: 'L0', count: comparison.before, final: false },
+          { label: 'L7', count: comparison.after, final: true },
         ].map((row) => <div class:list={['bar-row', { learned: row.final }]}>
           <span class="version">{row.label}</span>
           <div class="bar-track" aria-hidden="true"><span style={`width: ${percent(row.count)}%`}></span></div>
