@@ -42,7 +42,7 @@ Connect a model provider with `/login`, select a model with `/model`, then choos
   <a class="doc-path" href="/docs/simulators/">
     <span class="doc-path-copy">
       <strong>Try it in simulation</strong>
-      <span>Launch one of 890+ tasks across eight simulators with kinex-sim and let the agent solve it.</span>
+      <span>Launch one of 892 tasks across eight simulators with kinex-sim and let the agent solve it.</span>
     </span>
     <span class="doc-path-arrow" aria-hidden="true">→</span>
     <span class="doc-path-destination">Simulators</span>
@@ -89,6 +89,6 @@ These pages describe **Kinex 1.1.4**, which bundles the Pi coding agent 1.6.0 an
 - **Self-improvement.** [`/code-as-policy` and `/code-as-skill`](/docs/self-improvement/) run parallel sandboxed waves in simulation to synthesize task programs or distill versioned skills and `kinex.lib` functions.
 - **Programs, subagents and flow charts.** Reusable async code lives in `kinex.lib`, saved programs run without a model via `/exec`, `subagent()` handles mid-program visual judgments and `/visualize` renders control flow as HTML.
 - **Video and MCAP recording.** [`/record`](/docs/recording/) writes fragmented H.264 `.mp4` streams for RGB cameras alongside Zstd-compressed MCAP `rosbag2` archives at per-operation rates.
-- **Eight-benchmark `kinex-sim` and stateful calibration.** [`kinex-sim`](/docs/kinex-sim/) runs 890+ tasks across eight simulators as native ROS 2 graphs, and `kinex.lib.calibration` logs verified solver receipts under `.kinex/calib/`.
+- **Eight-benchmark `kinex-sim` and stateful calibration.** [`kinex-sim`](/docs/kinex-sim/) runs 892 tasks across eight simulators (14 robot embodiments, 8–58 DoF) as native ROS 2 graphs, and `kinex.lib.calibration` logs verified solver receipts under `.kinex/calib/`.
 
 Documentation for Kinex 1.0 remains archived at [v1.0.0 docs](/docs/v1.0/). Kinex is licensed under the [Apache License 2.0](https://github.com/stacx-lab/kinex/blob/main/LICENSE), with bundled component licenses listed in [third-party notices](https://github.com/stacx-lab/kinex/blob/main/THIRD_PARTY_NOTICES.txt).

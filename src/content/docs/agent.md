@@ -66,12 +66,12 @@ Before the agent reads a device, runs a graph or runs a shell command, Kinex che
 | Mode | The agent's tool calls | The agent's questions to you |
 | --- | --- | --- |
 | `ask` (default) | Follow your [permission rules](/docs/workspace/#permissions), prompting when required | You answer them |
-| `auto` | All allowed | You answer them |
+| `auto` | Ordinary calls allowed; `unattended` asks once | You answer them |
 | `yolo` | All allowed | Answered automatically with "keep going" |
 
 Switch with `/mode` (or `kinex --auto` / `kinex --yolo`). When prompted, you can **allow once**, **allow for the session** or **deny** (which halts the rest of that turn).
 
-- **Unattended runs.** Background workflows such as [self-improvement](/docs/self-improvement/) ask once for `unattended` permission, moving an `ask` session to `auto` so background trials can proceed without interactive prompts.
+- **Unattended runs.** Background workflows such as [self-improvement](/docs/self-improvement/) ask once for `unattended` permission in both `ask` and `auto` modes, moving an `ask` session to `auto` once approved.
 - **Headless scripts.** Without a terminal, `ask` denies any call that would prompt; configure explicit rules in `kinex.json` or pass `--auto` / `--yolo`.
 
 ## Sessions

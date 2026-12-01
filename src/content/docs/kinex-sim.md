@@ -7,7 +7,7 @@ label: Kinex-Sim CLI
 sources: ["kinex-sim: src/kinex_sim/cli/main.py", "kinex-sim: docs/README.md", "kinex-sim: simulators/*/simulator.toml"]
 ---
 
-[kinex-sim](https://github.com/stacx-lab/kinex-sim) exposes eight public robotics benchmarks as managed ROS 2 graphs with isolated RoboStack/Pixi environments, native device endpoints and a unified `world` clock. For the step-by-step setup walkthrough, see [Run in simulation](/docs/simulators/).
+[kinex-sim](https://github.com/stacx-lab/kinex-sim) exposes eight public robotics benchmarks — 14 robot embodiments (8–58 DoF) and 892 base tasks — as managed ROS 2 graphs with isolated RoboStack/Pixi environments, native device endpoints and a unified `world` clock. For the step-by-step setup walkthrough, see [Run in simulation](/docs/simulators/).
 
 ## Commands
 
@@ -65,14 +65,14 @@ Pass the same `--config` flag to both `kinex-sim setup` and `kinex-sim launch` s
 
 | Simulator | Engine | Robot rig | Tasks | Default control & sensing | `--config` & scene flags |
 | --- | --- | --- | --- | --- | --- |
-| `abc` | MuJoCo | Dual YAM arms + grippers | 33 | Joint trajectories, `0..1` grip, RGB cameras | — |
+| `abc` | MuJoCo | Dual YAM arms + grippers | 33 | Joint trajectories, `0..1` grip, 3× RGB-D | — |
 | `libero` | MuJoCo / robosuite | Franka Panda + gripper | 130 | Joint trajectories, finger metres, 2× RGB | `--config osc`: `OSC_POSE` flange `pose_target` |
 | `robotwin` | SAPIEN | Dual ALOHA AgileX arms + grippers | 50 | Joint trajectories, `0..1` grip, 3× RGB-D | — |
-| `robodojo` | Isaac Sim 5.1 | Dual ARX X5 arms + grippers | 54 | cuRobo `move` / `grasp` / `release` actions, 3× RGB + `.kinex/lib/perception.py` | `--config depth`: 3× RGB-D; `--config basic`: topic joint & grip targets |
+| `robodojo` | Isaac Sim 5.1 | Dual ARX X5 arms + grippers | 42 (+12 random) | cuRobo `move` / `grasp` / `release` actions, 3× RGB + `.kinex/lib/perception.py` | `--config depth`: 3× RGB-D; `--config basic`: topic joint & grip targets |
 | `robocasa` | MuJoCo / robosuite | PandaOmron (`base`, `torso`, `arm`, `gripper`) | 365 | `OSC_POSE` `arm/pose_target`, body `Twist`, 3× RGB | `--config basic`: `arm/joint_target` + 3× RGB-D; `--split`, `--layout-id`, `--style-id` |
-| `behavior` | Isaac Sim 5.1 / OmniGibson | Galaxea R1Pro mobile bimanual | 100 | `Twist` base, joint trajectories, `-1..1` grip, RGB-D | — |
-| `handson` | Isaac Sim 5.1 / Isaac Lab | Dual ROKAE AR5 arms + 20-DoF Wuji hands | 66 | Arm `pose_target`, hand `joint_target`, lensed `head_camera` (`geometry` / `unproject` / `project`) | — |
-| `bidex` | MuJoCo | Dual Franka FR3v2 or Astribot S1 + Sharpa hands | 212 (106 ID + 106 OOD) | Arm & hand `joint_target`, multi-view RGB (per-seed mounts on OOD) | Pass matching `--seed` to `setup` on OOD tasks |
+| `behavior` | Isaac Sim 5.1 / OmniGibson | Galaxea R1Pro mobile bimanual | 100 | `Twist` base, joint trajectories, `-1..1` grip, 3× RGB-D | — |
+| `handson` | Isaac Sim 5.1 / Isaac Lab | Dual ROKAE AR5 arms + 20-DoF Wuji hands | 66 | Arm `pose_target`, hand `joint_target`, 3× RGB (lensed `head_camera` `project` / `unproject`) | Pass matching `--seed` to `setup` |
+| `bidex` | MuJoCo | Dual Franka FR3v2 or Astribot S1 + Sharpa hands | 106 (×2 ID/OOD) | Arm & hand `joint_target`, 3× RGB-D (per-seed mounts on OOD) | Pass matching `--seed` to `setup` on OOD tasks |
 
 ## Environment variables
 

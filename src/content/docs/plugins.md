@@ -10,7 +10,7 @@ sources: ["README.md", "src/cli.ts", "src/packages.ts", "src/integration/default
 Plugins work in two directions:
 
 - **Into Kinex.** Built on [Pi](https://pi.dev), Kinex runs packages from [pi.dev/packages](https://pi.dev/packages): extensions, skills, prompt templates and themes.
-- **Out of Kinex.** Kinex's robotics runtime is packaged as plugins so you can drive devices, graphs and skills from Pi, Claude Code or Codex.
+- **Out of Kinex.** Kinex's robotics runtime is packaged as plugins and Model Context Protocol (MCP) adapters so you can drive devices, graphs and skills from Pi, Claude Code or Codex.
 
 ## Installing Pi packages
 

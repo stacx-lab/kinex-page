@@ -20,7 +20,7 @@ sources: ["README.md", "docs/setup.md", "kinex-sim: README.md", "kinex-sim: docs
 | [HandsOn](https://github.com/stacx-lab/kinex-sim/blob/main/docs/handson.md) | Dual ROKAE AR5 arms with Wuji hands | 66 | `handson/t24-place-ball-in-bowl` |
 | [BiDex-100](https://github.com/stacx-lab/kinex-sim/blob/main/docs/bidex.md) | Dual Franka FR3v2 or Astribot S1 with Sharpa hands | 106 | `bidex/make-espresso` |
 
-RoboDojo also ships 12 `*_random` generalization layouts, and BiDex-100 exports both ID and OOD camera splits per task. This walkthrough uses LIBERO; install Kinex first ([Install](/docs/#install)).
+RoboDojo also ships 12 `*_random` generalization layouts, and BiDex-100 exports both ID and OOD splits (with per-seed camera mounts on HandsOn and BiDex-100 OOD). This walkthrough uses LIBERO; install Kinex first ([Install](/docs/#install)).
 
 ## 1. Install kinex-sim
 

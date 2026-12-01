@@ -58,7 +58,7 @@ See [Onboard & calibrate](/docs/onboarding/).
 | Command | Does |
 | --- | --- |
 | `/code-as-skill <what to practise>` | Plan and run multi-task waves that distill reusable skills and `kinex.lib` code |
-| `/code-as-skill install <version> [run]` | Install a distilled version (`v1`, `v2`, ...) into this workspace |
+| `/code-as-skill install <version> [run]` | Install a distilled version (`L1`, `L2`, ...) into this workspace |
 | `/code-as-policy <task to practise>` | Plan and run single-task trials across seeds and layouts to synthesize one program |
 | `/<strategy> status [run]` | Show wave, trial and distillation progress for `/code-as-skill` or `/code-as-policy` |
 | `/<strategy> resume [run]` | Resume a stopped or interrupted run from completed waves and trials |

@@ -61,7 +61,7 @@ Everything the agent builds stays in `.kinex/` as ordinary files: saved [program
 
 Kinex builds on ROS 2 instead of a protocol of its own because it brings:
 
-- **A flexible communication stack.** Topics carry streams and commands, services carry requests and actions carry goals that take time, across processes or machines.
+- **A flexible communication stack.** Topics carry streams and commands, services carry requests and actions carry goals that take time — peer to peer over DDS across processes, local machines or remote GPU servers without bottlenecking through the agent.
 - **Typed messages.** Standard types such as `JointState`, `JointTrajectory`, `Image` and `Twist` make every interface explicit, alongside four small `custom_interfaces` definitions for JSON calls and world time.
 - **An ecosystem.** Vendor drivers and packages work as they are, and so do `tf2` for frames and `rosbag2` for [recording](/docs/recording/), inside an isolated [Kinex Python](/docs/workspace/#kinex-python) environment that leaves your system ROS untouched.
 
@@ -73,7 +73,7 @@ Kinex builds on ROS 2 instead of a protocol of its own because it brings:
 | `@kinex/setup` | Hardware onboarding and calibration on top of core |
 | `@kinex/self-improve` | Sandboxed simulation trials and distillation (`/code-as-skill`, `/code-as-policy`) |
 | `kinex` | The standalone app, combining the packages above with the [Pi](https://pi.dev) coding agent |
-| [kinex-plugins](https://github.com/stacx-lab/kinex-plugins) | The same runtime inside Pi, Claude Code and Codex |
+| [kinex-plugins](https://github.com/stacx-lab/kinex-plugins) | MCP and plugin adapters exposing the same runtime inside Pi, Claude Code and Codex |
 | [kinex-sim](https://github.com/stacx-lab/kinex-sim) | Public robotics benchmarks served as native Kinex devices |
 
 For the contracts behind these principles, see the [design documents](https://github.com/stacx-lab/kinex/blob/main/docs/README.md) in the Kinex repository.
