@@ -1,9 +1,9 @@
 ---
-title: Onboarding & calibration
+title: Onboard and calibrate hardware
 description: How Kinex brings up new hardware and measures the physical facts a task depends on.
 group: Guides
 order: 20
-label: Onboarding & calibration
+label: Onboard & calibrate
 sources: ["docs/setup.md", "packages/setup/README.md", "packages/setup/src/workflows/onboarding.txt", "packages/setup/src/workflows/calibrate.txt", "packages/core/assets/builtin/skill/setup-device/SKILL.md", "packages/setup/assets/lib/calibration/__init__.py"]
 ---
 
@@ -55,7 +55,7 @@ Sampling and numerical solving run directly inside `exec` programs through `kine
 | Sensor bias & base checks | Static IMU or force/torque zero bias, and mobile-base motion and stop response |
 | World geometry | Workspace bounds and support surfaces |
 
-For a custom procedure of your own, see [Writing skills](/docs/writing-skills/).
+For a custom procedure of your own, see [Write custom skills](/docs/writing-skills/).
 
 ### Where the evidence goes
 

@@ -1,9 +1,9 @@
 ---
-title: Using models
-description: Add a detector, a segmenter or a vision-language-action policy as a model device, and call it from a program that turns its output into motion.
+title: Use vision and VLA models
+description: Register segmentation, detection and VLA or world-action policy models as ROS 2 model devices and call them from programs.
 group: Guides
 order: 60
-label: Using models
+label: Use vision & VLA models
 sources: ["docs/devices.md", "docs/communication.md", "packages/core/assets/builtin/device/templates/model/DEVICE.md", "packages/core/assets/builtin/device/sam3/DEVICE.md", "packages/core/assets/builtin/device/grounding-dino/DEVICE.md", "packages/core/assets/builtin/device/fastwam/DEVICE.md", "packages/core/assets/python/kinex/lib/images.py", "packages/core/assets/python/kinex/lib/frames.py"]
 ---
 

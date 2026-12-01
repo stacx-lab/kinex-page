@@ -39,7 +39,7 @@ Share any vendor SDKs, ROS packages, manuals or URDFs you have; the agent inspec
 2. writes each device's `profile.yaml` and node, leaving unmeasured physical facts explicitly marked `"???"` rather than guessing;
 3. loads each device, verifies its outputs and `stop` service, and records which calibrations the task needs.
 
-See [Onboarding & calibration](/docs/onboarding/) for how interviews and plans work.
+See [Onboard & calibrate](/docs/onboarding/) for how interviews and plans work.
 
 ## 3. Calibrate what the task needs
 

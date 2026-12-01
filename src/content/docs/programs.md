@@ -1,9 +1,9 @@
 ---
-title: Programs and the library
-description: Keep a program that worked, run it again without the agent, share async utilities through kinex.lib, call a model mid-program, and inspect control flow as a chart.
+title: Compose programs and tools
+description: Save standalone task programs, build reusable async tools in kinex.lib, call a subagent mid-program and inspect control flow.
 group: Guides
 order: 30
-label: Programs & library
+label: Compose programs & tools
 sources: ["docs/tools-and-skills.md", "docs/commands.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py"]
 ---
 
@@ -11,11 +11,11 @@ Most [graphs](/docs/graph/) are written for one moment and thrown away. Code wor
 
 ```text
 .kinex/
-├── programs/        # complete scripts, run by path
-└── lib/             # reusable modules that programs import
+├── programs/        # standalone task programs, run by path
+└── lib/             # reusable tool library modules that programs import
 ```
 
-A **program** is an entry point. A **library function** is a building block inside one.
+A **task program** is a complete entry point; a **tool** in `kinex.lib` is a reusable building block inside one.
 
 ## Save a program and run it again
 

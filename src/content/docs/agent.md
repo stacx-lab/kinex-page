@@ -1,9 +1,9 @@
 ---
-title: Working with the agent
-description: Choose a model, steer the agent while it works, set how much it asks before acting, and manage sessions and context.
+title: Work with the agent
+description: Choose a model, steer the agent while it works, set how much it asks before acting and manage sessions and context.
 group: Guides
 order: 10
-label: Working with the agent
+label: Work with the agent
 sources: ["README.md", "docs/agent-integration.md", "src/application.ts", "src/auth.ts", "src/arguments.ts", "src/sessions.ts", "src/integration/interaction.ts", "src/integration/extension.ts", "src/integration/compaction.txt", "src/integration/default-extensions.ts"]
 ---
 
@@ -57,7 +57,7 @@ While the agent is working, you can steer or interrupt it:
 | **Escape** | Interrupt the agent's response (use `/stop` to stop the robot too) |
 | **Ctrl+O** | Expand tool calls to inspect source, output and returned images |
 
-Kinex bundles three Pi extensions: [pi-web-search](https://www.npmjs.com/package/pi-web-search) for web search, [pi-btw](https://www.npmjs.com/package/pi-btw) for side questions without touching devices, and [pi-subagents](https://www.npmjs.com/package/pi-subagents) for background workers in [self-improvement](/docs/self-improvement/) (kept hidden until a run starts, or opened with `KINEX_SUBAGENTS=on`). See [Plugins](/docs/plugins/) to add more.
+Kinex bundles three Pi extensions: [pi-web-search](https://www.npmjs.com/package/pi-web-search) for web search, [pi-btw](https://www.npmjs.com/package/pi-btw) for side questions without touching devices, and [pi-subagents](https://www.npmjs.com/package/pi-subagents) for background workers in [self-improvement](/docs/self-improvement/) (kept hidden until a run starts, or opened with `KINEX_SUBAGENTS=on`). See [Extend with plugins](/docs/plugins/) to add more.
 
 ## Approval modes
 
@@ -93,4 +93,4 @@ Inside Kinex, `/new` starts a fresh session, `/resume` switches to another, and 
 
 Long sessions compact with `/compact [instructions]`. Kinex preserves device names, calibration state and unverified motion in the summary and restores its robotics context afterwards; the agent still reads fresh sensor data whenever current state matters.
 
-Save a conversation with `/export [path]` or `kinex --export session.jsonl [out.html]`. To record sensor streams and commands rather than the chat, use [Recording](/docs/recording/).
+Save a conversation with `/export [path]` or `kinex --export session.jsonl [out.html]`. To record sensor streams and commands rather than the chat, use [Record runs & data](/docs/recording/).

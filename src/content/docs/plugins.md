@@ -1,9 +1,9 @@
 ---
-title: Plugins
-description: Add Pi packages to Kinex, or use Kinex itself as a plugin inside Pi, Claude Code or Codex.
+title: Extend Kinex and connect external agents
+description: Install Pi packages into Kinex, or run Kinex inside external coding agents such as Pi, Claude Code and Codex.
 group: Guides
 order: 80
-label: Plugins
+label: Extend with plugins
 sources: ["README.md", "src/cli.ts", "src/packages.ts", "src/integration/default-extensions.ts", "packages/setup/README.md", "docs/overview.md", "docs/distribution.md"]
 ---
 

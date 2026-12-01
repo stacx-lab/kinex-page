@@ -30,7 +30,7 @@ To restart a device after editing its profile or node, run `/unload` and then `/
 | `/lib [module[.function]]` | Browse the function library: modules, a module's functions or one signature |
 | `/visualize <file.py[:function]\|module.function> [output.html]` | Render a program or library function as an HTML flow chart |
 
-While the agent is idle, Escape cancels a running `/exec`. See [Programs and the library](/docs/programs/).
+While the agent is idle, Escape cancels a running `/exec`. See [Compose programs & tools](/docs/programs/).
 
 ## Recording
 
@@ -41,7 +41,7 @@ While the agent is idle, Escape cancels a running `/exec`. See [Programs and the
 | `/record status` | Show the active recording and summaries of recent ones |
 | `/record stop [success\|failure\|partial] [note]` | Stop and save with an optional outcome |
 
-Add `--verbose` after the action, as in `/record status --verbose`, to include empty fields. See [Recording](/docs/recording/).
+Add `--verbose` after the action, as in `/record status --verbose`, to include empty fields. See [Record runs & data](/docs/recording/).
 
 ## Setup
 
@@ -50,7 +50,7 @@ Add `--verbose` after the action, as in `/record status --verbose`, to include e
 | `/onboarding [description]` | Set the robot up for a task: devices, checks and required calibration |
 | `/calibrate [scope]` | Calibrate what you describe or continue the current calibration plan |
 
-See [Onboarding & calibration](/docs/onboarding/).
+See [Onboard & calibrate](/docs/onboarding/).
 
 ## Self-improvement
 
@@ -63,11 +63,11 @@ See [Onboarding & calibration](/docs/onboarding/).
 | `/<strategy> resume [run]` | Resume a stopped or interrupted run from completed waves and trials |
 | `/<strategy> stop` | Stop active trial jobs and unschedule the current run |
 
-Runs require `unattended` permission once before background execution starts. See [Self-improvement](/docs/self-improvement/).
+Runs require `unattended` permission once before background execution starts. See [Run self-improvement](/docs/self-improvement/).
 
 ## Agent and sessions
 
-`/mode` is Kinex's own; the rest come from Pi. See [Working with the agent](/docs/agent/).
+`/mode` is Kinex's own; the rest come from Pi. See [Work with the agent](/docs/agent/).
 
 | Command | Does |
 | --- | --- |

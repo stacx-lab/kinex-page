@@ -1,8 +1,9 @@
 ---
-title: Writing skills
-description: Teach the agent how your lab approaches a task — what goes in a skill, where it lives and how to refine it from runs.
+title: Write custom skills
+description: Provide human procedural guidance for your lab — what goes in SKILL.md, where it lives and how to refine it.
 group: Guides
 order: 40
+label: Write custom skills
 sources: ["docs/architecture.md", "docs/overview.md", "packages/core/src/skill/index.ts", "packages/core/src/tool/skill.txt"]
 ---
 
