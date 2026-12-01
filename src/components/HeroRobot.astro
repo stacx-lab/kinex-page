@@ -1,0 +1,1934 @@
+---
+import { heroRobots } from '../data/hero-robots';
+---
+
+<figure class="cad-hero" data-cad-hero aria-label="Interactive multi-robot 3D schematic and ROS 2 device inspector">
+  <div class="cad-viewport">
+    <canvas class="cad-canvas" data-cad-canvas aria-label="Four 3D robots with clickable ROS 2 devices"></canvas>
+
+    <!-- Active Robot's Device Callout Pills -->
+    {heroRobots.map((robot, rIdx) => (
+      <div class:list={['cad-pins', { 'is-hidden': rIdx !== 0 }]} data-robot-pins={robot.id}>
+        {robot.devices.map((d) => (
+          <button
+            type="button"
+            class={`cad-pin tone-${d.tone}`}
+            data-cad-pin={d.id}
+            data-pin-robot={robot.id}
+            aria-label={`Inspect ${d.label} (${d.type}) on ${robot.name}`}
+          >
+            <i aria-hidden="true"></i>
+            <span class="p-name">{d.label}</span>
+            <small class="p-type">{d.type}</small>
+          </button>
+        ))}
+      </div>
+    ))}
+
+    <!-- Miniature Peripheral Robot Nameplates -->
+    <div class="mini-labels" data-mini-labels aria-label="Switch active robot embodiment">
+      {heroRobots.map((robot, rIdx) => (
+        <button
+          type="button"
+          class="mini-tag"
+          data-mini-btn={rIdx}
+          hidden={rIdx === 0}
+          aria-label={`Bring ${robot.name} (${robot.shortTag}) to center stage`}
+        >
+          <strong>{robot.name}</strong>
+          <span>{robot.dof}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Dynamically Positioned Left/Right ROS 2 Inspector Panel -->
+    <aside class="ros-panel" data-ros-panel data-side="right" aria-live="polite" hidden>
+      <div class="rp-topbar">
+        <span class="kicker" data-rp-robot-name>Wheeled Bimanual</span>
+        <button type="button" class="rp-back" data-cad-reset aria-label="Back to robot overview">
+          ← Robot <kbd>Esc</kbd>
+        </button>
+      </div>
+
+      {heroRobots.flatMap((robot) =>
+        robot.devices.map((d) => (
+          <div
+            class={`rp-body tone-${d.tone}`}
+            data-node-card={`${robot.id}:${d.id}`}
+            hidden
+          >
+            <header class="rp-head">
+              <div class="rp-title">
+                <span class="rp-dot"></span>
+                <strong>device('{d.label}')</strong>
+                <span class="rp-chip">{d.type}</span>
+                <span class="rp-hz">{d.hz}</span>
+              </div>
+              <div class="rp-meta-row">
+                <code>{d.node}</code>
+                <span class="sep">·</span>
+                <code class="tf-txt">tf2: {d.frame}</code>
+              </div>
+            </header>
+
+            <!-- Upgraded Fancy Multi-Channel Live Waveform Scope -->
+            <div class="rp-scope">
+              <div class="rp-scope-bar">
+                <span class="scope-live"><i></i>LIVE STREAM</span>
+                <code data-telemetry-txt={`${robot.id}:${d.id}`} data-fmt={d.telemetryFmt}>{d.telemetryFmt}</code>
+              </div>
+              <canvas
+                class="scope-cv"
+                width="316"
+                height="48"
+                data-scope-cv={`${robot.id}:${d.id}`}
+                data-wave-kind={d.waveKind}
+                data-tone={d.tone}
+              ></canvas>
+            </div>
+
+            <!-- Concrete Kinex Operation <-> ROS 2 Endpoint Mapping -->
+            <div class="map-block">
+              <div class="map-head">
+                <span>Kinex API</span>
+                <span>ROS 2 endpoint &amp; interface</span>
+              </div>
+              <ul class="ep-rows">
+                {d.mappings.map((m) => (
+                  <li>
+                    <code class="op-call">{m.op}</code>
+                    <span class={`dir dir-${m.dir.toLowerCase()}`}>{m.dir}</span>
+                    <div class="ep-col">
+                      <code>{m.endpoint}</code>
+                      <small>{m.rosType}</small>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <!-- Inline Code + profile.yaml Switcher -->
+            <div class="code-box" data-code-box>
+              <div class="code-bar">
+                <button type="button" class="cb-tab active" data-code-tab="py">exec Python</button>
+                <button type="button" class="cb-tab" data-code-tab="yaml">profile.yaml</button>
+              </div>
+              <pre class="rp-code" data-code-pane="py"><code>{d.python}</code></pre>
+              <pre class="rp-code" data-code-pane="yaml" hidden><code>{d.yaml}</code></pre>
+            </div>
+          </div>
+        ))
+      )}
+
+      {heroRobots.map((robot, rIdx) => (
+        <footer class="rp-dock" data-robot-dock={robot.id} hidden={rIdx !== 0} aria-label="Switch device on this robot">
+          {robot.devices.map((d) => (
+            <button type="button" class={`dock-chip tone-${d.tone}`} data-dock-jump={d.id} data-dock-robot={robot.id}>
+              <i></i><span>{d.label}</span>
+            </button>
+          ))}
+        </footer>
+      ))}
+    </aside>
+  </div>
+
+  <figcaption class="cad-caption" data-cad-caption>
+    <span>Drag to orbit · Click a device to inspect ROS 2 · Click any side robot to switch embodiment</span>
+  </figcaption>
+</figure>
+
+<script>
+  import { heroRobots, type ToneKey } from '../data/hero-robots';
+
+  type Vec3 = [number, number, number];
+  type Mat4 = Float64Array;
+  type RenderTone = ToneKey | 'neutral';
+
+  interface Face3D {
+    pts: Vec3[];
+    dev: string;
+    tone: RenderTone;
+    darkVisor?: boolean;
+  }
+  interface Line3D {
+    pts: Vec3[];
+    dev: string;
+    tone: RenderTone;
+    kind: 'wire' | 'accent' | 'dashed' | 'fov';
+  }
+
+  // 4x4 column-major matrix helpers
+  const ident = (): Mat4 => {
+    const m = new Float64Array(16);
+    m[0] = m[5] = m[10] = m[15] = 1;
+    return m;
+  };
+  const mul = (a: Mat4, b: Mat4): Mat4 => {
+    const o = new Float64Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        o[c * 4 + r] =
+          a[r] * b[c * 4] +
+          a[4 + r] * b[c * 4 + 1] +
+          a[8 + r] * b[c * 4 + 2] +
+          a[12 + r] * b[c * 4 + 3];
+      }
+    }
+    return o;
+  };
+  const tr = (m: Mat4, x: number, y: number, z: number): Mat4 => {
+    const t = ident();
+    t[12] = x; t[13] = y; t[14] = z;
+    return mul(m, t);
+  };
+  const rx = (m: Mat4, a: number): Mat4 => {
+    const t = ident(), c = Math.cos(a), s = Math.sin(a);
+    t[5] = c; t[6] = s; t[9] = -s; t[10] = c;
+    return mul(m, t);
+  };
+  const ry = (m: Mat4, a: number): Mat4 => {
+    const t = ident(), c = Math.cos(a), s = Math.sin(a);
+    t[0] = c; t[2] = -s; t[8] = s; t[10] = c;
+    return mul(m, t);
+  };
+  const rz = (m: Mat4, a: number): Mat4 => {
+    const t = ident(), c = Math.cos(a), s = Math.sin(a);
+    t[0] = c; t[1] = s; t[4] = -s; t[5] = c;
+    return mul(m, t);
+  };
+  const xf = (m: Mat4, x: number, y: number, z: number): Vec3 => [
+    m[0] * x + m[4] * y + m[8] * z + m[12],
+    m[1] * x + m[5] * y + m[9] * z + m[13],
+    m[2] * x + m[6] * y + m[10] * z + m[14],
+  ];
+
+  const parseRGB = (str: string): [number, number, number] => {
+    const s = str.trim();
+    if (s.startsWith('#')) {
+      const hex = s.length === 4 ? s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : s.slice(1, 7);
+      const n = parseInt(hex, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const m = s.match(/(\d+)\D+(\d+)\D+(\d+)/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [247, 246, 242];
+  };
+  const mixRGB = (a: [number, number, number], b: [number, number, number], t: number, alpha = 1): string => {
+    const r = Math.round(a[0] + (b[0] - a[0]) * t);
+    const g = Math.round(a[1] + (b[1] - a[1]) * t);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+    return alpha >= 0.999 ? `rgb(${r} ${g} ${bl})` : `rgb(${r} ${g} ${bl} / ${alpha.toFixed(3)})`;
+  };
+
+  // ── 3D Procedural Builders for All 4 Distinct Robot Embodiments ──────
+  const createMeshCollector = (lowPoly: boolean) => {
+    const faces: Face3D[] = [];
+    const lines: Line3D[] = [];
+    const anchors: Record<string, Vec3> = {};
+    const cylSegs = (n: number) => (lowPoly ? Math.max(6, Math.round(n * 0.65)) : n);
+
+    const octPrism = (m: Mat4, rxw: number, rzw: number, h: number, bev: number, dev: string, tone: RenderTone, darkVisor = false) => {
+      const x0 = rxw, x1 = rxw * (1 - bev), z0 = rzw, z1 = rzw * (1 - bev), y = h / 2;
+      const ring = (yy: number): Vec3[] => [
+        xf(m, x1, yy, z0), xf(m, x0, yy, z1), xf(m, x0, yy, -z1), xf(m, x1, yy, -z0),
+        xf(m, -x1, yy, -z0), xf(m, -x0, yy, -z1), xf(m, -x0, yy, z1), xf(m, -x1, yy, z0),
+      ];
+      const top = ring(y), bot = ring(-y);
+      faces.push({ pts: top, dev, tone, darkVisor });
+      faces.push({ pts: [...bot].reverse(), dev, tone, darkVisor });
+      for (let i = 0; i < 8; i++) {
+        const n = (i + 1) % 8;
+        faces.push({ pts: [bot[i], bot[n], top[n], top[i]], dev, tone, darkVisor });
+      }
+    };
+
+    const box = (m: Mat4, sx: number, sy: number, sz: number, dev: string, tone: RenderTone, darkVisor = false) => {
+      const x = sx / 2, y = sy / 2, z = sz / 2;
+      const v: Vec3[] = [
+        xf(m, -x, -y, z), xf(m, x, -y, z), xf(m, x, y, z), xf(m, -x, y, z),
+        xf(m, -x, -y, -z), xf(m, x, -y, -z), xf(m, x, y, -z), xf(m, -x, y, -z),
+      ];
+      const idx = [[0,1,2,3],[5,4,7,6],[4,0,3,7],[1,5,6,2],[3,2,6,7],[4,5,1,0]];
+      for (const q of idx) faces.push({ pts: [v[q[0]], v[q[1]], v[q[2]], v[q[3]]], dev, tone, darkVisor });
+    };
+
+    const cyl = (m: Mat4, rTop: number, rBot: number, len: number, segsIn: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, accentRing = false, darkVisor = false) => {
+      const segs = cylSegs(segsIn);
+      const pt = (ang: number, r: number, pos: number): Vec3 => {
+        const c = Math.cos(ang) * r, s = Math.sin(ang) * r;
+        return axis === 'y' ? xf(m, c, pos, s) : axis === 'x' ? xf(m, pos, c, s) : xf(m, c, s, pos);
+      };
+      const top: Vec3[] = [], bot: Vec3[] = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        top.push(pt(a, rTop, len / 2));
+        bot.push(pt(a, rBot, -len / 2));
+      }
+      faces.push({ pts: axis === 'x' ? [...top].reverse() : top, dev, tone, darkVisor });
+      faces.push({ pts: axis === 'x' ? bot : [...bot].reverse(), dev, tone, darkVisor });
+      for (let i = 0; i < segs; i++) {
+        const n = (i + 1) % segs;
+        faces.push({
+          pts: axis === 'x' ? [top[i], top[n], bot[n], bot[i]] : [bot[i], bot[n], top[n], top[i]],
+          dev, tone, darkVisor,
+        });
+      }
+      if (accentRing && !lowPoly) {
+        lines.push({ pts: [...top, top[0]], dev, tone, kind: 'accent' });
+        lines.push({ pts: [...bot, bot[0]], dev, tone, kind: 'accent' });
+      }
+    };
+
+    const ring = (m: Mat4, r: number, segsIn: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, kind: Line3D['kind'] = 'wire') => {
+      const segs = lowPoly ? Math.max(14, Math.round(segsIn * 0.5)) : segsIn;
+      const pts: Vec3[] = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const c = Math.cos(a) * r, s = Math.sin(a) * r;
+        pts.push(axis === 'y' ? xf(m, c, 0, s) : axis === 'x' ? xf(m, 0, c, s) : xf(m, c, s, 0));
+      }
+      lines.push({ pts, dev, tone, kind });
+    };
+
+    const addTurntable = (yFloor: number, radius: number) => {
+      const fm = tr(ident(), 0, yFloor, 0);
+      ring(fm, radius, 40, 'y', 'env_floor', 'neutral', 'dashed');
+      if (!lowPoly) {
+        ring(fm, radius * 0.66, 32, 'y', 'env_floor', 'neutral', 'wire');
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          lines.push({
+            pts: [xf(fm, Math.cos(a) * radius * 0.62, 0, Math.sin(a) * radius * 0.62), xf(fm, Math.cos(a) * radius * 1.04, 0, Math.sin(a) * radius * 1.04)],
+            dev: 'env_floor', tone: 'neutral', kind: 'wire',
+          });
+        }
+      }
+    };
+
+    return { faces, lines, anchors, octPrism, box, cyl, ring, addTurntable };
+  };
+
+  // 1) WHEELED BIMANUAL (TeleAvatar · 17 DoF + Pocket Cube)
+  const buildWheeled = (t: number, ms: number, lowPoly: boolean) => {
+    const g = createMeshCollector(lowPoly);
+    const root = ident();
+    g.addTurntable(-1.02, 1.04);
+
+    const baseM = tr(root, 0, -0.86, 0);
+    g.anchors.omni_base = xf(baseM, 0, -0.02, 0.14);
+    g.octPrism(baseM, 0.46, 0.40, 0.15, 0.28, 'omni_base', 'env');
+    g.octPrism(tr(baseM, 0, 0.10, -0.03), 0.35, 0.31, 0.07, 0.26, 'omni_base', 'env');
+    for (const [wx, wz] of [[-0.43, 0.24], [0.43, 0.24], [-0.43, -0.24], [0.43, -0.24]] as [number, number][]) {
+      const wm = rx(tr(baseM, wx, -0.04, wz), t * 1.8 * ms);
+      g.cyl(wm, 0.11, 0.11, 0.10, 10, 'x', 'omni_base', 'env', true, true);
+    }
+    const lidarM = tr(baseM, 0, 0.16, 0.24);
+    g.cyl(lidarM, 0.075, 0.08, 0.06, 10, 'y', 'omni_base', 'env', true, true);
+
+    const liftY = Math.sin(t * 1.35) * 0.04 * ms;
+    g.octPrism(tr(root, 0, -0.64, -0.02), 0.18, 0.15, 0.22, 0.25, 'torso_lift', 'graph');
+    g.cyl(tr(root, -0.095, -0.28, -0.02), 0.024, 0.024, 0.70, 8, 'y', 'torso_lift', 'graph');
+    g.cyl(tr(root, 0.095, -0.28, -0.02), 0.024, 0.024, 0.70, 8, 'y', 'torso_lift', 'graph');
+    g.cyl(tr(root, 0, -0.28, -0.02), 0.016, 0.016, 0.68, 8, 'y', 'torso_lift', 'graph');
+
+    const chestM = tr(root, 0, 0.15 + liftY, 0);
+    g.anchors.torso_lift = xf(chestM, 0, -0.04, 0.12);
+    g.octPrism(tr(chestM, 0, -0.17, -0.01), 0.20, 0.15, 0.19, 0.28, 'torso_lift', 'graph');
+    g.octPrism(tr(chestM, 0, 0.08, 0.01), 0.28, 0.18, 0.33, 0.30, 'torso_lift', 'graph');
+    g.box(tr(chestM, 0, 0.09, 0.165), 0.14, 0.18, 0.04, 'torso_lift', 'graph', true);
+    g.cyl(tr(chestM, -0.30, 0.16, 0.01), 0.072, 0.072, 0.10, 10, 'x', 'torso_lift', 'graph', true);
+    g.cyl(tr(chestM, 0.30, 0.16, 0.01), 0.072, 0.072, 0.10, 10, 'x', 'torso_lift', 'graph', true);
+
+    const neckM = tr(chestM, 0, 0.30, 0.02);
+    g.cyl(neckM, 0.05, 0.06, 0.11, 8, 'y', 'head_camera', 'devices');
+    const headM = rx(ry(tr(neckM, 0, 0.13, 0.02), Math.sin(t * 0.95) * 0.12 * ms), 0.25);
+    g.anchors.head_camera = xf(headM, 0, 0.01, 0.08);
+    g.octPrism(headM, 0.20, 0.12, 0.16, 0.32, 'head_camera', 'devices');
+    g.box(tr(headM, 0, 0, 0.11), 0.30, 0.10, 0.03, 'head_camera', 'devices', true);
+    g.cyl(tr(headM, -0.09, 0, 0.135), 0.036, 0.04, 0.038, 10, 'z', 'head_camera', 'devices', true, true);
+    g.cyl(tr(headM, 0.09, 0, 0.135), 0.036, 0.04, 0.038, 10, 'z', 'head_camera', 'devices', true, true);
+    if (!lowPoly) {
+      const orig = xf(headM, 0, 0, 0.14);
+      const fc: Vec3[] = [xf(headM, -0.22, -0.15, 0.52), xf(headM, 0.22, -0.15, 0.52), xf(headM, 0.22, 0.13, 0.52), xf(headM, -0.22, 0.13, 0.52)];
+      for (const c of fc) g.lines.push({ pts: [orig, c], dev: 'head_camera', tone: 'devices', kind: 'fov' });
+    }
+
+    const cubeC: Vec3 = [0, -0.05 + liftY * 0.6, 0.52];
+    const cubeM = rz(ry(rx(tr(root, cubeC[0], cubeC[1], cubeC[2]), 0.35 + t * 0.45 * ms), t * 0.65 * ms), 0.2);
+    const tones: RenderTone[] = ['devices', 'graph', 'skills', 'env'];
+    let ci = 0;
+    for (const cx of [-0.03, 0.03]) for (const cy of [-0.03, 0.03]) for (const cz of [-0.03, 0.03]) {
+      g.box(tr(cubeM, cx, cy, cz), 0.052, 0.052, 0.052, 'prop_cube', tones[ci++ % 4]);
+    }
+
+    for (const side of [-1, 1] as (-1 | 1)[]) {
+      const isR = side === -1;
+      const armDev = isR ? 'right_arm' : 'left_arm';
+      const handDev = isR ? 'right_hand' : 'left_arm';
+      const hTone: RenderTone = isR ? 'skills' : 'graph';
+      const w = Math.sin(t * 1.5 + (isR ? 0 : Math.PI)) * ms;
+      let m = rx(rz(tr(chestM, side * 0.34, 0.16, 0.01), side * (-0.28)), -0.52 + w * 0.1);
+      g.cyl(m, 0.068, 0.068, 0.10, 10, 'x', armDev, 'graph', true);
+      const uaMid = tr(m, side * 0.02, -0.165, 0);
+      if (isR) g.anchors.right_arm = xf(uaMid, -0.03, -0.03, 0.03);
+      else g.anchors.left_arm = xf(uaMid, 0.03, -0.03, 0.03);
+      g.cyl(uaMid, 0.044, 0.038, 0.29, 8, 'y', armDev, 'graph');
+      g.box(tr(uaMid, 0, 0, 0.048), 0.02, 0.27, 0.016, armDev, 'graph');
+      g.box(tr(uaMid, 0, 0, -0.048), 0.02, 0.27, 0.016, armDev, 'graph');
+
+      m = rx(tr(m, side * 0.02, -0.33, 0), -1.12 - w * 0.11);
+      g.cyl(m, 0.06, 0.06, 0.095, 10, 'x', armDev, 'graph', true);
+      g.cyl(tr(m, 0, -0.15, 0), 0.048, 0.038, 0.27, 8, 'y', armDev, 'graph');
+      m = rz(rx(tr(m, 0, -0.30, 0), 0.38 + w * 0.08), side * 0.42);
+      g.cyl(m, 0.042, 0.042, 0.06, 8, 'z', armDev, 'graph', true);
+
+      if (isR) {
+        const wcM = rx(tr(m, -0.042, -0.01, 0.055), 0.32);
+        g.anchors.wrist_camera = xf(wcM, 0, 0, 0.02);
+        g.octPrism(wcM, 0.045, 0.04, 0.05, 0.25, 'wrist_camera', 'devices');
+        g.cyl(tr(wcM, 0, -0.026, 0.014), 0.02, 0.024, 0.028, 8, 'y', 'wrist_camera', 'devices', true, true);
+      }
+
+      const palmM = tr(m, 0, -0.065, 0);
+      if (isR) g.anchors.right_hand = xf(palmM, 0, -0.035, 0.02);
+      g.octPrism(palmM, 0.046, 0.025, 0.064, 0.25, handDev, hTone);
+      const curl = 0.5 + 0.2 * (0.5 + 0.5 * Math.sin(t * 2.2 + (isR ? 0 : 1.4))) * ms;
+      for (const fz of [-0.024, 0, 0.024]) {
+        let fm = rz(tr(palmM, 0, -0.034, fz), -side * curl * 0.75);
+        g.box(tr(fm, 0, -0.022, 0), 0.015, 0.042, 0.015, handDev, hTone);
+        fm = rz(tr(fm, 0, -0.042, 0), -side * curl * 0.9);
+        g.box(tr(fm, 0, -0.018, 0), 0.012, 0.034, 0.013, handDev, hTone, true);
+      }
+    }
+    return g;
+  };
+
+  // 2) QUADRUPED + DORSAL ARM (Unitree Go2 + D1 · 18 DoF)
+  const buildLegged = (t: number, ms: number, lowPoly: boolean) => {
+    const g = createMeshCollector(lowPoly);
+    const root = ident();
+    g.addTurntable(-0.98, 1.06);
+
+    const bob = Math.abs(Math.sin(t * 2.6)) * 0.03 * ms;
+    const pitch = Math.sin(t * 1.3) * 0.035 * ms;
+    const bodyM = rx(tr(root, 0, -0.32 + bob, -0.04), pitch);
+    g.anchors.go2_legs = xf(bodyM, -0.14, -0.18, 0.1);
+
+    // Sculpted Quadruped Trunk + Battery Ribs
+    g.octPrism(bodyM, 0.20, 0.44, 0.19, 0.28, 'go2_legs', 'env');
+    g.octPrism(tr(bodyM, 0, 0.03, -0.04), 0.22, 0.28, 0.16, 0.3, 'go2_legs', 'env');
+
+    // Angled Sensor Snout (front_rgbd) + Hemisphere 4D LiDAR (dome_lidar)
+    const snoutM = rx(tr(bodyM, 0, 0.02, 0.46), 0.22);
+    g.anchors.front_rgbd = xf(snoutM, 0.04, 0, 0.06);
+    g.octPrism(snoutM, 0.14, 0.10, 0.13, 0.32, 'front_rgbd', 'devices');
+    g.box(tr(snoutM, 0, 0.01, 0.095), 0.21, 0.075, 0.025, 'front_rgbd', 'devices', true);
+    g.cyl(tr(snoutM, -0.055, 0.01, 0.11), 0.026, 0.028, 0.03, 8, 'z', 'front_rgbd', 'devices', true, true);
+    g.cyl(tr(snoutM, 0.055, 0.01, 0.11), 0.026, 0.028, 0.03, 8, 'z', 'front_rgbd', 'devices', true, true);
+
+    const lidarM = rx(tr(bodyM, 0, 0.12, 0.36), 0.35);
+    g.anchors.dome_lidar = xf(lidarM, 0, 0.04, 0.02);
+    g.cyl(lidarM, 0.055, 0.072, 0.08, 10, 'y', 'dome_lidar', 'devices', true, true);
+    if (!lowPoly) {
+      g.ring(tr(lidarM, 0, 0.02, 0), 0.09, 16, 'y', 'dome_lidar', 'devices', 'dashed');
+    }
+
+    // 4 Articulated 3-Joint Quadruped Legs (diagonal trot phase)
+    const legSpecs: [number, number, number][] = [
+      [-0.22, 0.28, 0],
+      [0.22, 0.28, Math.PI],
+      [-0.22, -0.28, Math.PI],
+      [0.22, -0.28, 0],
+    ];
+    for (const [lx, lz, ph] of legSpecs) {
+      const swing = Math.sin(t * 2.6 + ph) * 0.18 * ms;
+      let lm = tr(bodyM, lx, -0.03, lz);
+      g.cyl(lm, 0.058, 0.058, 0.09, 10, 'x', 'go2_legs', 'env', true);
+      lm = rx(lm, 0.48 + swing);
+      g.octPrism(tr(lm, lx > 0 ? 0.03 : -0.03, -0.16, 0), 0.038, 0.052, 0.30, 0.25, 'go2_legs', 'env');
+      lm = tr(lm, lx > 0 ? 0.03 : -0.03, -0.31, 0);
+      g.cyl(lm, 0.046, 0.046, 0.075, 8, 'x', 'go2_legs', 'env', true);
+      lm = rx(lm, -0.92 - swing * 0.85);
+      g.cyl(tr(lm, 0, -0.16, 0), 0.030, 0.022, 0.31, 8, 'y', 'go2_legs', 'env');
+      // Foot pad
+      g.octPrism(tr(lm, 0, -0.32, 0.01), 0.034, 0.038, 0.036, 0.35, 'go2_legs', 'env', true);
+    }
+
+    // Dorsal 6-DoF D1 Manipulator Arm + Gripper
+    const reach = Math.sin(t * 1.45) * 0.12 * ms;
+    let armM = ry(tr(bodyM, 0, 0.13, 0.10), Math.cos(t * 1.1) * 0.14 * ms);
+    g.cyl(armM, 0.082, 0.092, 0.08, 10, 'y', 'd1_arm', 'graph', true);
+    armM = rx(tr(armM, 0, 0.06, 0), 0.58 + reach);
+    g.cyl(armM, 0.056, 0.056, 0.10, 10, 'x', 'd1_arm', 'graph', true);
+    const link1 = tr(armM, 0, 0.20, 0);
+    g.anchors.d1_arm = xf(link1, -0.02, 0.04, 0.02);
+    g.octPrism(link1, 0.042, 0.048, 0.36, 0.25, 'd1_arm', 'graph');
+
+    armM = rx(tr(armM, 0, 0.38, 0), 1.18 - reach * 0.8);
+    g.cyl(armM, 0.050, 0.050, 0.09, 10, 'x', 'd1_arm', 'graph', true);
+    g.cyl(tr(armM, 0, 0.16, 0), 0.038, 0.032, 0.30, 8, 'y', 'd1_arm', 'graph');
+
+    const eeM = rx(tr(armM, 0, 0.33, 0), 0.35);
+    g.anchors.d1_gripper = xf(eeM, 0, 0.06, 0.02);
+    g.octPrism(tr(eeM, 0, 0.03, 0), 0.048, 0.032, 0.055, 0.25, 'd1_gripper', 'skills');
+    const jaw = 0.024 + (0.5 + 0.5 * Math.sin(t * 2.4)) * 0.015 * ms;
+    g.box(tr(eeM, -jaw, 0.09, 0), 0.014, 0.068, 0.022, 'd1_gripper', 'skills', true);
+    g.box(tr(eeM, jaw, 0.09, 0), 0.014, 0.068, 0.022, 'd1_gripper', 'skills', true);
+
+    // Target object on floor in front of Go2
+    g.cyl(tr(root, 0.04, -0.91, 0.66), 0.048, 0.048, 0.12, 8, 'y', 'prop_target', 'skills');
+    return g;
+  };
+
+  // 3) DEXTEROUS BIPEDAL HUMANOID (52 DoF)
+  const buildHumanoid = (t: number, ms: number, lowPoly: boolean) => {
+    const g = createMeshCollector(lowPoly);
+    const root = ident();
+    g.addTurntable(-1.08, 0.98);
+
+    const sway = Math.sin(t * 1.2) * 0.025 * ms;
+    const pelvisM = tr(root, sway, -0.18, 0);
+    g.octPrism(pelvisM, 0.20, 0.14, 0.14, 0.3, 'biped_legs', 'env');
+    g.anchors.biped_legs = xf(pelvisM, 0.14, -0.34, 0.06);
+
+    // Dual Athletic Bipedal Legs
+    for (const side of [-1, 1] as (-1 | 1)[]) {
+      let lm = tr(pelvisM, side * 0.13, -0.07, 0);
+      g.cyl(lm, 0.064, 0.064, 0.09, 10, 'x', 'biped_legs', 'env', true);
+      lm = rx(lm, -0.18);
+      g.octPrism(tr(lm, 0, -0.20, 0), 0.065, 0.072, 0.36, 0.3, 'biped_legs', 'env');
+      lm = rx(tr(lm, 0, -0.39, 0), 0.36);
+      g.cyl(lm, 0.058, 0.058, 0.085, 10, 'x', 'biped_legs', 'env', true);
+      g.cyl(tr(lm, -0.022, -0.20, 0), 0.024, 0.020, 0.36, 8, 'y', 'biped_legs', 'env');
+      g.cyl(tr(lm, 0.022, -0.20, 0), 0.024, 0.020, 0.36, 8, 'y', 'biped_legs', 'env');
+      const footM = rx(tr(lm, 0, -0.40, 0.045), -0.18);
+      g.octPrism(footM, 0.068, 0.13, 0.05, 0.28, 'biped_legs', 'env', true);
+    }
+
+    // 3-DoF Waist + V-Tapered Humanoid Torso
+    const waistYaw = Math.sin(t * 1.1) * 0.1 * ms;
+    const waistM = ry(rx(tr(pelvisM, 0, 0.13, 0), 0.05), waistYaw);
+    g.cyl(waistM, 0.095, 0.11, 0.14, 10, 'y', 'waist_3d', 'graph', true);
+    const chestM = tr(waistM, 0, 0.28, 0);
+    g.anchors.waist_3d = xf(chestM, 0.1, -0.1, 0.12);
+    g.octPrism(chestM, 0.27, 0.17, 0.38, 0.32, 'waist_3d', 'graph');
+    g.box(tr(chestM, 0, 0.04, 0.16), 0.12, 0.22, 0.035, 'waist_3d', 'graph', true);
+
+    // Panoramic Humanoid Helmet Visor Head
+    const neckM = tr(chestM, 0, 0.24, 0.01);
+    g.cyl(neckM, 0.05, 0.058, 0.10, 8, 'y', 'head_stereo', 'devices');
+    const headM = rx(ry(tr(neckM, 0, 0.14, 0.01), -waistYaw * 0.6 + Math.sin(t * 0.9) * 0.1 * ms), 0.14);
+    g.anchors.head_stereo = xf(headM, 0, 0.02, 0.1);
+    g.octPrism(headM, 0.14, 0.15, 0.22, 0.38, 'head_stereo', 'devices');
+    g.octPrism(tr(headM, 0, 0.01, 0.045), 0.135, 0.12, 0.11, 0.36, 'head_stereo', 'devices', true);
+    g.cyl(tr(headM, -0.055, 0.01, 0.155), 0.024, 0.024, 0.02, 8, 'z', 'head_stereo', 'devices', true, true);
+    g.cyl(tr(headM, 0.055, 0.01, 0.155), 0.024, 0.024, 0.02, 8, 'z', 'head_stereo', 'devices', true, true);
+
+    // Dual 7-DoF Anthropomorphic Arms + 5-Finger 22-DoF Dexterous Hands
+    for (const side of [-1, 1] as (-1 | 1)[]) {
+      const isR = side === -1;
+      const armDev = isR ? 'arm_right_7d' : 'arm_left_7d';
+      const handDev = isR ? 'dex_hand_22d' : 'arm_left_7d';
+      const hTone: RenderTone = isR ? 'skills' : 'graph';
+      const w = Math.sin(t * 1.45 + (isR ? 0 : 2.1)) * ms;
+
+      let m = rx(rz(tr(chestM, side * 0.31, 0.13, 0), side * (-0.22)), -0.48 + w * 0.12);
+      g.cyl(m, 0.062, 0.062, 0.09, 10, 'x', armDev, 'graph', true);
+      const ua = tr(m, 0, -0.16, 0);
+      if (isR) g.anchors.arm_right_7d = xf(ua, -0.04, -0.02, 0.04);
+      else g.anchors.arm_left_7d = xf(ua, 0.04, -0.02, 0.04);
+      g.cyl(ua, 0.048, 0.040, 0.28, 8, 'y', armDev, 'graph');
+
+      m = rx(tr(m, 0, -0.31, 0), -1.08 - w * 0.14);
+      g.cyl(m, 0.052, 0.052, 0.08, 10, 'x', armDev, 'graph', true);
+      g.cyl(tr(m, 0, -0.14, 0), 0.042, 0.034, 0.25, 8, 'y', armDev, 'graph');
+
+      const palmM = rz(rx(tr(m, 0, -0.30, 0), 0.25), side * 0.3);
+      if (isR) g.anchors.dex_hand_22d = xf(palmM, 0, -0.04, 0.03);
+      g.octPrism(palmM, 0.044, 0.022, 0.072, 0.25, handDev, hTone);
+      // 4 fingers + thumb!
+      const curl = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.3 + (isR ? 0 : 1))) * ms;
+      for (const fx of [-0.027, -0.009, 0.009, 0.027]) {
+        let fm = rx(tr(palmM, fx, -0.038, 0), -curl);
+        g.box(tr(fm, 0, -0.022, 0), 0.012, 0.040, 0.012, handDev, hTone);
+        fm = rx(tr(fm, 0, -0.040, 0), -curl * 0.9);
+        g.box(tr(fm, 0, -0.016, 0), 0.010, 0.030, 0.010, handDev, hTone, true);
+      }
+      const tm = rz(rx(tr(palmM, -side * 0.042, -0.01, 0.015), -curl * 0.6), side * 0.6);
+      g.box(tr(tm, 0, -0.024, 0), 0.013, 0.042, 0.013, handDev, hTone, true);
+    }
+    return g;
+  };
+
+  // 4) TABLETOP COBOT + OVERHEAD GANTRY + SAM3 GPU MODEL CELL
+  const buildTabletop = (t: number, ms: number, lowPoly: boolean) => {
+    const g = createMeshCollector(lowPoly);
+    const root = ident();
+
+    // Precision Workcell Table Base
+    const tableM = tr(root, 0, -0.82, 0);
+    g.octPrism(tableM, 0.84, 0.64, 0.08, 0.14, 'env_floor', 'neutral');
+    if (!lowPoly) g.addTurntable(-0.77, 0.68);
+
+    // 3 Tabletop Manipulation Blocks
+    g.box(tr(tableM, 0.16, 0.09, 0.24), 0.09, 0.09, 0.09, 'prop_blocks', 'skills');
+    g.cyl(tr(tableM, -0.14, 0.10, 0.28), 0.045, 0.045, 0.11, 8, 'y', 'prop_blocks', 'devices');
+    g.octPrism(tr(tableM, 0.02, 0.08, 0.38), 0.055, 0.055, 0.07, 0.25, 'prop_blocks', 'env');
+
+    // SAM3 GPU Vision Model Appliance Box on Right Side of Cell
+    const gpuM = ry(tr(tableM, 0.54, 0.16, -0.14), -0.35);
+    g.anchors.sam3_vision = xf(gpuM, 0, 0.04, 0.06);
+    g.octPrism(gpuM, 0.17, 0.14, 0.22, 0.24, 'sam3_vision', 'skills', true);
+    g.ring(tr(gpuM, 0, 0.13, 0), 0.11, 16, 'y', 'sam3_vision', 'skills', 'accent');
+    if (!lowPoly) g.ring(tr(gpuM, 0, 0.17, 0), 0.07, 14, 'y', 'sam3_vision', 'skills', 'dashed');
+
+    // Overhead Gantry Arch + Third-Person RGB-D Camera
+    g.cyl(tr(tableM, -0.58, 0.72, -0.28), 0.028, 0.032, 1.36, 8, 'y', 'env_gantry', 'neutral');
+    g.box(tr(tableM, -0.24, 1.38, -0.12), 0.72, 0.04, 0.04, 'env_gantry', 'neutral');
+    const oCamM = rx(ry(tr(tableM, 0.06, 1.30, -0.02), -0.12), 1.15);
+    g.anchors.overhead_cam = xf(oCamM, 0, 0, 0.04);
+    g.octPrism(oCamM, 0.12, 0.08, 0.09, 0.26, 'overhead_cam', 'devices');
+    g.cyl(tr(oCamM, -0.05, 0, 0.06), 0.024, 0.026, 0.03, 8, 'z', 'overhead_cam', 'devices', true, true);
+    g.cyl(tr(oCamM, 0.05, 0, 0.06), 0.024, 0.026, 0.03, 8, 'z', 'overhead_cam', 'devices', true, true);
+    if (!lowPoly) {
+      const oOrig = xf(oCamM, 0, 0, 0.07);
+      for (const [cx, cz] of [[-0.28, 0.05], [0.32, 0.05], [0.32, 0.46], [-0.28, 0.46]]) {
+        g.lines.push({ pts: [oOrig, xf(tableM, cx, 0.06, cz)], dev: 'overhead_cam', tone: 'devices', kind: 'fov' });
+      }
+    }
+
+    // 7-DoF Redundant Franka FR3 Cobot Arm
+    const sweep = Math.sin(t * 1.35) * 0.22 * ms;
+    let m = ry(tr(tableM, -0.16, 0.12, -0.14), 0.25 + sweep);
+    g.cyl(m, 0.095, 0.11, 0.16, 12, 'y', 'fr3_arm', 'graph', true);
+    m = rx(tr(m, 0, 0.14, 0), 0.42 + Math.cos(t * 1.35) * 0.08 * ms);
+    g.cyl(m, 0.078, 0.078, 0.13, 10, 'x', 'fr3_arm', 'graph', true);
+    const l1 = tr(m, 0, 0.24, 0);
+    g.anchors.fr3_arm = xf(l1, -0.04, 0.04, 0.04);
+    g.cyl(l1, 0.064, 0.072, 0.40, 10, 'y', 'fr3_arm', 'graph');
+
+    m = rx(tr(m, 0.04, 0.46, 0), 1.36 - Math.cos(t * 1.35) * 0.1 * ms);
+    g.cyl(m, 0.068, 0.068, 0.12, 10, 'x', 'fr3_arm', 'graph', true);
+    g.cyl(tr(m, -0.02, 0.22, 0), 0.052, 0.060, 0.38, 10, 'y', 'fr3_arm', 'graph');
+
+    // Wrist Flange + Wrist RGB-D + Parallel Force Gripper pointing down at table
+    const flangeM = rx(tr(m, -0.02, 0.43, 0), 1.32);
+    g.cyl(flangeM, 0.048, 0.048, 0.06, 10, 'y', 'fr3_arm', 'graph', true);
+
+    const wCamM = tr(flangeM, 0.068, 0.02, 0.03);
+    g.anchors.wrist_rgbd = xf(wCamM, 0.02, 0, 0.02);
+    g.octPrism(wCamM, 0.042, 0.038, 0.048, 0.25, 'wrist_rgbd', 'devices');
+    g.cyl(tr(wCamM, 0, 0.03, 0), 0.02, 0.022, 0.025, 8, 'y', 'wrist_rgbd', 'devices', true, true);
+
+    const gripM = tr(flangeM, 0, 0.065, 0);
+    g.anchors.force_gripper = xf(gripM, 0, 0.06, 0.02);
+    g.octPrism(gripM, 0.062, 0.034, 0.055, 0.24, 'force_gripper', 'skills');
+    const gap = 0.028 + (0.5 + 0.5 * Math.sin(t * 2.5)) * 0.018 * ms;
+    g.box(tr(gripM, -gap, 0.068, 0), 0.015, 0.072, 0.024, 'force_gripper', 'skills', true);
+    g.box(tr(gripM, gap, 0.068, 0), 0.015, 0.072, 0.024, 'force_gripper', 'skills', true);
+
+    return g;
+  };
+
+  const builders = [buildWheeled, buildLegged, buildHumanoid, buildTabletop];
+
+  // ── Interactive Stage Controller ──────────────────────────────────────
+  document.querySelectorAll<HTMLElement>('[data-cad-hero]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-cad-canvas]')!;
+    const ctx = canvas.getContext('2d')!;
+    const pinGroups = Array.from(root.querySelectorAll<HTMLElement>('[data-robot-pins]'));
+    const allPinBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cad-pin]'));
+    const miniLabelsWrap = root.querySelector<HTMLElement>('[data-mini-labels]')!;
+    const miniBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mini-btn]'));
+    const panel = root.querySelector<HTMLElement>('[data-ros-panel]')!;
+    const panelRobotName = root.querySelector<HTMLElement>('[data-rp-robot-name]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-cad-reset]')!;
+    const caption = root.querySelector<HTMLElement>('[data-cad-caption]')!;
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-node-card]'));
+    const docks = Array.from(root.querySelectorAll<HTMLElement>('[data-robot-dock]'));
+    const dockBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-dock-jump]'));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const narrowMedia = window.matchMedia('(max-width: 620px)');
+
+    let palette = {
+      panel: [251, 250, 247] as [number, number, number],
+      bg2: [239, 237, 231] as [number, number, number],
+      ink: [23, 23, 28] as [number, number, number],
+      ink3: [138, 138, 150] as [number, number, number],
+      rule: [220, 217, 208] as [number, number, number],
+      rule2: [201, 197, 186] as [number, number, number],
+      devices: [17, 132, 98] as [number, number, number],
+      graph: [31, 119, 189] as [number, number, number],
+      skills: [97, 89, 214] as [number, number, number],
+      env: [176, 106, 12] as [number, number, number],
+      dark: false,
+    };
+
+    const readTheme = () => {
+      const cs = getComputedStyle(document.documentElement);
+      palette = {
+        panel: parseRGB(cs.getPropertyValue('--panel')),
+        bg2: parseRGB(cs.getPropertyValue('--bg-2')),
+        ink: parseRGB(cs.getPropertyValue('--ink')),
+        ink3: parseRGB(cs.getPropertyValue('--ink-3')),
+        rule: parseRGB(cs.getPropertyValue('--rule')),
+        rule2: parseRGB(cs.getPropertyValue('--rule-2')),
+        devices: parseRGB(cs.getPropertyValue('--devices')),
+        graph: parseRGB(cs.getPropertyValue('--graph')),
+        skills: parseRGB(cs.getPropertyValue('--skills')),
+        env: parseRGB(cs.getPropertyValue('--env')),
+        dark: document.documentElement.dataset.theme === 'dark',
+      };
+    };
+    readTheme();
+    new MutationObserver(readTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    const toneRGB = (t: RenderTone): [number, number, number] =>
+      t === 'devices' ? palette.devices :
+      t === 'graph' ? palette.graph :
+      t === 'skills' ? palette.skills :
+      t === 'env' ? palette.env : palette.ink3;
+
+    let activeRobotIdx = 0;
+    let selectedDevId: string | null = null;
+    let panelSide: 'left' | 'right' = 'right';
+    let hoveredDevId: string | null = null;
+    let hoveredMiniIdx: number | null = null;
+    let userInteracted = false;
+    let spotlightIdx = 0;
+
+    let dragActive = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let userYawOffset = 0;
+    let userPitchOffset = 0;
+
+    // Per-robot spring state so robots physically fly between center stage and peripheral pedestals!
+    const slotCoords: [number, number][] = [
+      [0.18, 0.84],
+      [0.50, 0.865],
+      [0.82, 0.84],
+    ];
+    const rStates = heroRobots.map((r, i) => {
+      const sIdx = i === 0 ? -1 : i - 1;
+      return {
+        u: i === 0 ? 0.5 : slotCoords[sIdx][0],
+        v: i === 0 ? 0.39 : slotCoords[sIdx][1],
+        scale: i === 0 ? 0.86 : 0.25,
+        alpha: i === 0 ? 1 : 0.78,
+        yaw: r.defaultYaw,
+        pitch: r.defaultPitch,
+        dist: r.defaultDist,
+        lx: 0, ly: -0.1, lz: 0.04,
+        vel: { u: 0, v: 0, scale: 0, alpha: 0, yaw: 0, pitch: 0, dist: 0, lx: 0, ly: 0, lz: 0 },
+      };
+    });
+
+    let viewW = 580;
+    let viewH = 545;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      viewW = r.width;
+      viewH = r.height;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+
+    let devHitBounds: Record<string, { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number; z: number }> = {};
+    let miniHitCenters: { idx: number; x: number; y: number; r: number }[] = [];
+
+    const syncUI = () => {
+      const activeRobot = heroRobots[activeRobotIdx];
+      const devList = activeRobot.devices;
+      const spotId = selectedDevId || hoveredDevId || (!userInteracted ? devList[spotlightIdx % devList.length].id : null);
+
+      pinGroups.forEach((grp) => {
+        grp.classList.toggle('is-hidden', Boolean(selectedDevId) || grp.dataset.robotPins !== activeRobot.id);
+      });
+      allPinBtns.forEach((b) => {
+        b.classList.toggle('is-spot', !selectedDevId && b.dataset.pinRobot === activeRobot.id && b.dataset.cadPin === spotId);
+      });
+
+      miniLabelsWrap.classList.toggle('is-hidden', Boolean(selectedDevId));
+      miniBtns.forEach((b, idx) => {
+        b.hidden = idx === activeRobotIdx;
+        b.classList.toggle('is-hover', hoveredMiniIdx === idx);
+      });
+
+      caption.classList.toggle('is-hidden', Boolean(selectedDevId));
+      panel.hidden = !selectedDevId;
+      panel.dataset.side = panelSide;
+      panelRobotName.textContent = activeRobot.name;
+
+      docks.forEach((d) => { d.hidden = d.dataset.robotDock !== activeRobot.id; });
+      dockBtns.forEach((b) => {
+        b.classList.toggle('active', b.dataset.dockRobot === activeRobot.id && b.dataset.dockJump === selectedDevId);
+      });
+
+      if (selectedDevId) {
+        const key = `${activeRobot.id}:${selectedDevId}`;
+        cards.forEach((c) => { c.hidden = c.dataset.nodeCard !== key; });
+      }
+    };
+
+    // Compute exact 3D bounding box & vertices of a device on a robot mesh
+    const getDeviceBounds3D = (faces: Face3D[], devId: string) => {
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      let minZ = Infinity, maxZ = -Infinity;
+      const verts: Vec3[] = [];
+      for (const f of faces) {
+        if (f.dev !== devId) continue;
+        for (const p of f.pts) {
+          verts.push(p);
+          if (p[0] < minX) minX = p[0];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[1] > maxY) maxY = p[1];
+          if (p[2] < minZ) minZ = p[2];
+          if (p[2] > maxZ) maxZ = p[2];
+        }
+      }
+      if (!verts.length) return null;
+      const center: Vec3 = [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5];
+      return { center, verts };
+    };
+
+    // Determine left/right panel placement from the part's 3D position on the robot so panel NEVER occludes it!
+    const choosePanelSide = (devId: string): 'left' | 'right' => {
+      const activeRobot = heroRobots[activeRobotIdx];
+      const spec = activeRobot.devices.find((d) => d.id === devId);
+      const sampleMesh = builders[activeRobotIdx](simTime + activeRobotIdx * 1.7, 0.2, true);
+      const b3 = getDeviceBounds3D(sampleMesh.faces, devId);
+      if (b3) {
+        const refYaw = activeRobot.defaultYaw + (selectedDevId ? 0 : userYawOffset);
+        const horiz = b3.center[0] * Math.cos(refYaw) - b3.center[2] * Math.sin(refYaw);
+        if (Math.abs(horiz) > 0.045) {
+          return horiz < 0 ? 'right' : 'left';
+        }
+      }
+      return spec?.side === 'right' ? 'left' : 'right';
+    };
+
+    const selectDevice = (devId: string | null, explicitSide?: 'left' | 'right') => {
+      userInteracted = true;
+      if (devId) {
+        panelSide = explicitSide || choosePanelSide(devId);
+      }
+      selectedDevId = devId;
+      userYawOffset = 0;
+      userPitchOffset = 0;
+      syncUI();
+    };
+
+    const switchRobot = (idx: number) => {
+      if (idx === activeRobotIdx || idx < 0 || idx >= heroRobots.length) return;
+      userInteracted = true;
+      selectedDevId = null;
+      hoveredDevId = null;
+      hoveredMiniIdx = null;
+      userYawOffset = 0;
+      userPitchOffset = 0;
+      activeRobotIdx = idx;
+      syncUI();
+    };
+
+    // Code/YAML toggle inside each card
+    root.querySelectorAll<HTMLElement>('[data-code-box]').forEach((box) => {
+      const tabs = Array.from(box.querySelectorAll<HTMLButtonElement>('[data-code-tab]'));
+      const panes = Array.from(box.querySelectorAll<HTMLElement>('[data-code-pane]'));
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.codeTab!;
+          tabs.forEach((t) => t.classList.toggle('active', t === tab));
+          panes.forEach((p) => { p.hidden = p.dataset.codePane !== target; });
+        });
+      });
+    });
+
+    allPinBtns.forEach((btn) => {
+      const id = btn.dataset.cadPin!;
+      btn.addEventListener('mouseenter', () => { userInteracted = true; hoveredDevId = id; syncUI(); });
+      btn.addEventListener('mouseleave', () => { if (hoveredDevId === id) hoveredDevId = null; syncUI(); });
+      btn.addEventListener('click', () => selectDevice(id));
+    });
+
+    miniBtns.forEach((btn) => {
+      const idx = Number(btn.dataset.miniBtn);
+      btn.addEventListener('mouseenter', () => { hoveredMiniIdx = idx; syncUI(); });
+      btn.addEventListener('mouseleave', () => { if (hoveredMiniIdx === idx) hoveredMiniIdx = null; syncUI(); });
+      btn.addEventListener('click', () => switchRobot(idx));
+    });
+
+    dockBtns.forEach((btn) => {
+      btn.addEventListener('click', () => selectDevice(btn.dataset.dockJump!));
+    });
+
+    resetBtn.addEventListener('click', () => selectDevice(null));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selectedDevId) selectDevice(null); });
+
+    window.setInterval(() => {
+      if (userInteracted || selectedDevId || document.hidden) return;
+      spotlightIdx++;
+      syncUI();
+    }, 2400);
+
+    const pickMiniAt = (px: number, py: number): number | null => {
+      if (selectedDevId) return null;
+      for (const m of miniHitCenters) {
+        if (Math.hypot(px - m.x, py - m.y) <= m.r) return m.idx;
+      }
+      return null;
+    };
+
+    const pickDeviceAt = (px: number, py: number): string | null => {
+      const devList = heroRobots[activeRobotIdx].devices;
+      let best: string | null = null;
+      let bestScore = Infinity;
+      for (const d of devList) {
+        const b = devHitBounds[d.id];
+        if (!b) continue;
+        const pad = 8;
+        if (px >= b.minX - pad && px <= b.maxX + pad && py >= b.minY - pad && py <= b.maxY + pad) {
+          const area = (b.maxX - b.minX) * (b.maxY - b.minY);
+          const dist2 = (px - b.cx) ** 2 + (py - b.cy) ** 2;
+          const score = area * 0.24 + dist2 + b.z * 160;
+          if (score < bestScore) {
+            bestScore = score;
+            best = d.id;
+          }
+        }
+      }
+      return best;
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragActive = true;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      if (dragActive) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 4) {
+          dragMoved = true;
+          userInteracted = true;
+        }
+        userYawOffset -= dx * 0.0075;
+        userPitchOffset = Math.max(-0.35, Math.min(0.45, userPitchOffset + dy * 0.0055));
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      const miniHit = pickMiniAt(lx, ly);
+      if (miniHit !== hoveredMiniIdx) {
+        hoveredMiniIdx = miniHit;
+        if (miniHit !== null) hoveredDevId = null;
+        syncUI();
+      }
+      if (miniHit !== null) {
+        canvas.style.cursor = 'pointer';
+        return;
+      }
+
+      const devHit = pickDeviceAt(lx, ly);
+      if (devHit !== hoveredDevId) {
+        if (devHit) userInteracted = true;
+        hoveredDevId = devHit;
+        syncUI();
+      }
+      canvas.style.cursor = devHit ? 'pointer' : 'grab';
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!dragActive) return;
+      dragActive = false;
+      canvas.releasePointerCapture(e.pointerId);
+      if (!dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+        const miniHit = pickMiniAt(lx, ly);
+        if (miniHit !== null) {
+          switchRobot(miniHit);
+          return;
+        }
+        const devHit = pickDeviceAt(lx, ly);
+        if (devHit) selectDevice(devHit);
+        else if (selectedDevId) selectDevice(null);
+      }
+      canvas.style.cursor = (hoveredDevId || hoveredMiniIdx !== null) ? 'pointer' : 'grab';
+    });
+    canvas.addEventListener('pointerleave', () => {
+      if (!dragActive && (hoveredDevId || hoveredMiniIdx !== null)) {
+        hoveredDevId = null;
+        hoveredMiniIdx = null;
+        syncUI();
+      }
+    });
+
+    // ── Upgraded Fancy Multi-Channel Live Waveform & Live Numbers ─────
+    let lastNumTick = 0;
+    const drawLiveScope = (t: number) => {
+      if (!selectedDevId) return;
+      const key = `${heroRobots[activeRobotIdx].id}:${selectedDevId}`;
+      const activeCard = cards.find((c) => c.dataset.nodeCard === key);
+      if (!activeCard) return;
+
+      // Update live ticking telemetry readout at ~10 Hz
+      if (t - lastNumTick > 0.1) {
+        lastNumTick = t;
+        const tel = activeCard.querySelector<HTMLElement>('[data-telemetry-txt]');
+        if (tel && tel.dataset.fmt) {
+          const v1 = (0.42 + Math.sin(t * 1.9) * 0.06).toFixed(2);
+          const v2 = (14.2 + Math.cos(t * 2.4) * 1.8).toFixed(1);
+          tel.textContent = tel.dataset.fmt.replace('{v1}', v1).replace('{v2}', v2);
+        }
+      }
+
+      const scv = activeCard.querySelector<HTMLCanvasElement>('[data-scope-cv]');
+      if (!scv) return;
+      const sctx = scv.getContext('2d')!;
+      const w = scv.width, h = scv.height;
+      sctx.clearRect(0, 0, w, h);
+
+      // Oscilloscope graticule grid
+      sctx.strokeStyle = mixRGB(palette.rule2, palette.ink3, 0.2, 0.35);
+      sctx.lineWidth = 1;
+      sctx.beginPath();
+      sctx.moveTo(0, h * 0.5);
+      sctx.lineTo(w, h * 0.5);
+      for (let gx = 64; gx < w; gx += 64) {
+        sctx.moveTo(gx, 0);
+        sctx.lineTo(gx, h);
+      }
+      sctx.stroke();
+
+      const tone = (scv.dataset.tone || 'devices') as ToneKey;
+      const col = toneRGB(tone);
+      const kind = scv.dataset.waveKind;
+      const endX = w - 8;
+
+      const evalY = (x: number, amp: number, freq: number, ph: number) => {
+        const u = x / endX;
+        return h * 0.5 + Math.sin(u * freq + t * 3.8 + ph) * amp + Math.cos(u * freq * 2.15 - t * 2.2) * (amp * 0.34);
+      };
+
+      if (kind === 'rgbd' || kind === 'rgb' || kind === 'model') {
+        for (let i = 0; i < 34; i++) {
+          const bx = i * 9 + 2;
+          if (bx > endX) break;
+          const bh = 6 + 24 * (0.5 + 0.5 * Math.sin(i * 0.45 + t * 4.2) * Math.cos(i * 0.22 - t * 1.8));
+          sctx.fillStyle = mixRGB(col, col, 0, 0.2);
+          sctx.fillRect(bx, h - bh - 2, 5.5, bh);
+        }
+      }
+
+      // Secondary harmonic trace
+      sctx.strokeStyle = mixRGB(col, palette.ink3, 0.3, 0.42);
+      sctx.lineWidth = 1.25;
+      sctx.beginPath();
+      for (let x = 0; x <= endX; x += 3) {
+        const y = evalY(x, 8, 5.8, 1.9);
+        if (x === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+
+      // Primary trace + area gradient fill + live playhead bead
+      const grad = sctx.createLinearGradient(0, 4, 0, h);
+      grad.addColorStop(0, mixRGB(col, col, 0, 0.28));
+      grad.addColorStop(1, mixRGB(col, col, 0, 0.0));
+
+      sctx.beginPath();
+      let tipY = h * 0.5;
+      for (let x = 0; x <= endX; x += 3) {
+        const y = kind === 'gripper'
+          ? (() => {
+              const cyc = ((x / endX) * 1.8 + t * 0.6) % 1;
+              const val = cyc < 0.45 ? Math.sin((cyc * Math.PI) / 0.45) : 0.72 + 0.05 * Math.sin(x * 0.25 + t * 8);
+              return h - 6 - val * (h - 13);
+            })()
+          : evalY(x, 12.5, 8.4, 0);
+        if (x === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        tipY = y;
+      }
+      sctx.strokeStyle = mixRGB(col, col, 0, 0.96);
+      sctx.lineWidth = 1.85;
+      sctx.stroke();
+
+      sctx.lineTo(endX, h);
+      sctx.lineTo(0, h);
+      sctx.closePath();
+      sctx.fillStyle = grad;
+      sctx.fill();
+
+      // Glowing live tip bead
+      sctx.fillStyle = mixRGB(col, col, 0, 0.26);
+      sctx.beginPath();
+      sctx.arc(endX, tipY, 6.5, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = mixRGB(col, col, 0, 1);
+      sctx.beginPath();
+      sctx.arc(endX, tipY, 2.8, 0, Math.PI * 2);
+      sctx.fill();
+    };
+
+    // Render a single 3D robot instance at its spring-interpolated viewport position & scale
+    const drawRobotInstance = (rIdx: number, simTime: number) => {
+      const st = rStates[rIdx];
+      if (st.alpha < 0.02) return null;
+
+      const isCenter = rIdx === activeRobotIdx;
+      const mesh = builders[rIdx](simTime + rIdx * 1.7, isCenter && selectedDevId ? 0.2 : 1.0, !isCenter);
+
+      const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
+      const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      const camPos: Vec3 = [
+        st.lx + sy * cp * st.dist,
+        st.ly + sp * st.dist,
+        st.lz + cy * cp * st.dist,
+      ];
+      const fwd: Vec3 = [-sy * cp, -sp, -cy * cp];
+      const right: Vec3 = [cy, 0, -sy];
+      const up: Vec3 = [-sy * sp, cp, -cy * sp];
+
+      const focal = Math.min(viewW, viewH) * 0.96 * st.scale;
+      const cxScr = viewW * st.u;
+      const cyScr = viewH * st.v;
+
+      const project = (p: Vec3): [number, number, number] => {
+        const dx = p[0] - camPos[0], dy = p[1] - camPos[1], dz = p[2] - camPos[2];
+        const z = Math.max(0.25, dx * fwd[0] + dy * fwd[1] + dz * fwd[2]);
+        const x = (dx * right[0] + dy * right[1] + dz * right[2]) * (focal / z) + cxScr;
+        const y = -(dx * up[0] + dy * up[1] + dz * up[2]) * (focal / z) + cyScr;
+        return [x, y, z];
+      };
+
+      const devList = heroRobots[rIdx].devices;
+      const spotId = isCenter
+        ? (selectedDevId || hoveredDevId || (!userInteracted ? devList[spotlightIdx % devList.length].id : null))
+        : null;
+
+      const localBounds: typeof devHitBounds = {};
+      const recordHit = (dev: string, sx: number, sy: number, sz: number) => {
+        if (!isCenter) return;
+        const b = localBounds[dev];
+        if (!b) localBounds[dev] = { minX: sx, maxX: sx, minY: sy, maxY: sy, cx: sx, cy: sy, z: sz };
+        else {
+          if (sx < b.minX) b.minX = sx;
+          if (sx > b.maxX) b.maxX = sx;
+          if (sy < b.minY) b.minY = sy;
+          if (sy > b.maxY) b.maxY = sy;
+          b.cx = (b.minX + b.maxX) * 0.5;
+          b.cy = (b.minY + b.maxY) * 0.5;
+          if (sz < b.z) b.z = sz;
+        }
+      };
+
+      const lightDir: Vec3 = [0.42, 0.78, 0.46];
+      const drawList: { z: number; pts2: [number, number][]; dev: string; tone: RenderTone; lit: number; darkVisor?: boolean }[] = [];
+
+      for (const f of mesh.faces) {
+        const p0 = f.pts[0], p1 = f.pts[1], p2 = f.pts[2];
+        const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+        const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        if (nx * (camPos[0] - p0[0]) + ny * (camPos[1] - p0[1]) + nz * (camPos[2] - p0[2]) <= 0) continue;
+
+        let zSum = 0;
+        const pts2: [number, number][] = [];
+        for (const p of f.pts) {
+          const [sx, sy, sz] = project(p);
+          pts2.push([sx, sy]);
+          zSum += sz;
+          recordHit(f.dev, sx, sy, sz);
+        }
+        const lit = Math.max(0, Math.min(1, (nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) * 0.5 + 0.5));
+        drawList.push({ z: zSum / f.pts.length, pts2, dev: f.dev, tone: f.tone, lit, darkVisor: f.darkVisor });
+      }
+      drawList.sort((a, b) => b.z - a.z);
+
+      // Floor lines
+      const miniHover = !isCenter && hoveredMiniIdx === rIdx;
+      for (const ln of mesh.lines) {
+        if (ln.dev !== 'env_floor') continue;
+        const flAlpha = st.alpha * (isCenter && selectedDevId ? 0.14 : miniHover ? 0.75 : 0.45);
+        ctx.strokeStyle = mixRGB(palette.rule2, miniHover ? palette.skills : palette.ink3, miniHover ? 0.65 : 0.2, flAlpha);
+        ctx.lineWidth = miniHover ? 1.3 : 1;
+        ctx.setLineDash(ln.kind === 'dashed' ? [4, 5] : []);
+        ctx.beginPath();
+        ln.pts.forEach((p, i) => {
+          const [sx, sy] = project(p);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Solid CAD faces
+      for (const item of drawList) {
+        const isActive = isCenter && item.dev === spotId;
+        const isDimmed = isCenter && ((selectedDevId && item.dev !== selectedDevId) || (!selectedDevId && hoveredDevId && item.dev !== hoveredDevId));
+        const alpha = st.alpha * (selectedDevId && isDimmed ? 0.13 : isDimmed ? 0.45 : 1);
+        const acc = toneRGB(item.tone);
+
+        let fill: string;
+        let stroke: string;
+        if (item.darkVisor) {
+          const vb: [number, number, number] = palette.dark ? [14, 15, 20] : [34, 36, 46];
+          fill = mixRGB(vb, acc, isActive ? 0.28 : 0.08, alpha);
+          stroke = mixRGB(palette.ink3, acc, isActive ? 0.85 : 0.35, alpha);
+        } else {
+          const paperRGB = parseRGB(mixRGB(palette.bg2, palette.panel, item.lit));
+          fill = isActive || miniHover
+            ? mixRGB(paperRGB, acc, palette.dark ? 0.22 : 0.13, alpha)
+            : mixRGB(paperRGB, acc, 0.03, alpha);
+          stroke = isActive || miniHover
+            ? mixRGB(palette.rule2, acc, 0.8, alpha)
+            : mixRGB(palette.rule2, palette.ink3, 0.32, alpha * 0.9);
+        }
+
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = isCenter ? (isActive ? 1.35 : 0.95) : 0.75;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        item.pts2.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Technical lines & FOV cones
+      if (isCenter) {
+        for (const ln of mesh.lines) {
+          if (ln.dev === 'env_floor') continue;
+          const isActive = ln.dev === spotId;
+          const isDimmed = (selectedDevId && ln.dev !== selectedDevId) || (!selectedDevId && hoveredDevId && ln.dev !== hoveredDevId);
+          if (ln.kind === 'fov' && isDimmed) continue;
+          const acc = toneRGB(ln.tone);
+          const baseA = ln.kind === 'fov' ? (isActive ? 0.55 : 0.2) : (isActive ? 0.9 : 0.55);
+          ctx.strokeStyle = mixRGB(palette.ink3, acc, ln.kind === 'wire' && !isActive ? 0.35 : 0.9, st.alpha * (isDimmed ? baseA * 0.2 : baseA));
+          ctx.lineWidth = ln.kind === 'accent' && isActive ? 1.45 : 1.0;
+          ctx.setLineDash(ln.kind === 'dashed' || ln.kind === 'fov' ? [3, 4] : []);
+          ctx.beginPath();
+          ln.pts.forEach((p, i) => {
+            const [sx, sy] = project(p);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      return { mesh, project, localBounds, cxScr, cyScr, spotId };
+    };
+
+    let visible = true;
+    let lastNow = 0;
+    let simTime = 0;
+
+    const renderFrame = (now: number) => {
+      const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      if (!reducedMotion.matches) simTime += dt;
+
+      const narrow = narrowMedia.matches;
+      const activeSpec = heroRobots[activeRobotIdx];
+
+      // Sample active robot anchors for fly-to target
+      const activePreview = builders[activeRobotIdx](simTime + activeRobotIdx * 1.7, selectedDevId ? 0.2 : 1.0, true);
+
+      // Update spring goals for all 4 robots
+      let slotCounter = 0;
+      heroRobots.forEach((r, idx) => {
+        const st = rStates[idx];
+        let goal: Omit<typeof st, 'vel'>;
+
+        if (idx === activeRobotIdx) {
+          const idleSway = selectedDevId ? 0 : Math.sin(simTime * 0.55) * 0.2;
+          goal = {
+            u: 0.5,
+            v: 0.39,
+            scale: 0.86,
+            alpha: 1,
+            yaw: r.defaultYaw + idleSway + userYawOffset,
+            pitch: r.defaultPitch + userPitchOffset,
+            dist: r.defaultDist,
+            lx: 0, ly: -0.1, lz: 0.04,
+          };
+
+          if (selectedDevId) {
+            const dSpec = r.devices.find((d) => d.id === selectedDevId);
+            const b3 = getDeviceBounds3D(activePreview.faces, selectedDevId);
+            if (dSpec && b3) {
+              const targetYaw = dSpec.yaw + userYawOffset;
+              const targetPitch = dSpec.pitch + userPitchOffset;
+              const targetScale = 0.94;
+              const focal = Math.min(viewW, viewH) * 0.96 * targetScale;
+
+              // Exact unobstructed screen rectangle outside .ros-panel (reads live DOM width)
+              const panelW = panel.offsetWidth || Math.min(viewW * 0.47, 304);
+              const openLeft = narrow ? 18 : (panelSide === 'left' ? panelW + 26 : 14);
+              const openRight = narrow ? viewW - 18 : (panelSide === 'right' ? viewW - panelW - 26 : viewW - 14);
+              const openTop = narrow ? 16 : 24;
+              const openBottom = narrow ? viewH * 0.43 - 16 : viewH - 24;
+
+              const zoomU = ((openLeft + openRight) * 0.5) / viewW;
+              const zoomV = ((openTop + openBottom) * 0.5) / viewH;
+              const safeHalfW = Math.max(36, (openRight - openLeft) * 0.5 * 0.78);
+              const safeHalfH = Math.max(36, (openBottom - openTop) * 0.5 * 0.78);
+
+              // Solve minimum camera distance so EVERY 3D vertex of selectedDevId stays strictly inside safeHalfW/H
+              const cyw = Math.cos(targetYaw), syw = Math.sin(targetYaw);
+              const cpt = Math.cos(targetPitch), spt = Math.sin(targetPitch);
+              const fwd: Vec3 = [-syw * cpt, -spt, -cyw * cpt];
+              const right: Vec3 = [cyw, 0, -syw];
+              const up: Vec3 = [-syw * spt, cpt, -cyw * spt];
+
+              let fitDist = Math.max(1.22, dSpec.dist * 0.92);
+              const [cx, cy, cz] = b3.center;
+              for (const p of b3.verts) {
+                const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz;
+                const rxAbs = Math.abs(dx * right[0] + dy * right[1] + dz * right[2]);
+                const uyAbs = Math.abs(dx * up[0] + dy * up[1] + dz * up[2]);
+                const fz = dx * fwd[0] + dy * fwd[1] + dz * fwd[2];
+                const reqW = rxAbs * (focal / safeHalfW) - fz;
+                const reqH = uyAbs * (focal / safeHalfH) - fz;
+                if (reqW > fitDist) fitDist = reqW;
+                if (reqH > fitDist) fitDist = reqH;
+                if (0.5 - fz > fitDist) fitDist = 0.5 - fz;
+              }
+
+              goal = {
+                u: zoomU,
+                v: zoomV,
+                scale: targetScale,
+                alpha: 1,
+                yaw: targetYaw,
+                pitch: targetPitch,
+                dist: fitDist,
+                lx: cx, ly: cy, lz: cz,
+              };
+            }
+          }
+        } else {
+          const sPos = slotCoords[slotCounter++] || [0.5, 0.86];
+          const isHov = hoveredMiniIdx === idx;
+          goal = {
+            u: sPos[0],
+            v: sPos[1],
+            scale: isHov ? 0.285 : 0.245,
+            alpha: selectedDevId ? 0 : (isHov ? 1 : 0.76),
+            yaw: r.defaultYaw + simTime * 0.38,
+            pitch: 0.24,
+            dist: r.defaultDist,
+            lx: 0, ly: -0.1, lz: 0,
+          };
+        }
+
+        const kStiff = 115;
+        const kDamp = 16;
+        (Object.keys(st.vel) as (keyof typeof st.vel)[]).forEach((k) => {
+          const f = (goal[k] - st[k]) * kStiff;
+          st.vel[k] = (st.vel[k] + f * dt) * Math.exp(-kDamp * dt);
+          st[k] += st.vel[k] * dt;
+        });
+      });
+
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      // Draw peripheral miniature robots first, then active center robot on top
+      miniHitCenters = [];
+      for (let i = 0; i < heroRobots.length; i++) {
+        if (i === activeRobotIdx) continue;
+        const res = drawRobotInstance(i, simTime);
+        if (res && !selectedDevId) {
+          miniHitCenters.push({ idx: i, x: res.cxScr, y: res.cyScr + 6, r: Math.min(viewW, viewH) * 0.12 });
+          const mBtn = miniBtns[i];
+          if (mBtn) {
+            mBtn.style.left = `${res.cxScr}px`;
+            mBtn.style.top = `${Math.min(viewH - 22, res.cyScr + viewH * 0.085)}px`;
+          }
+        }
+      }
+
+      const centerRes = drawRobotInstance(activeRobotIdx, simTime);
+      if (centerRes) {
+        devHitBounds = centerRes.localBounds;
+        const { mesh, project, spotId } = centerRes;
+
+        // Draw 3D tf2 coordinate triad + bidirectional DDS tether to left/right panel!
+        if (spotId && mesh.anchors[spotId]) {
+          const origin = mesh.anchors[spotId];
+          const [ox, oy] = project(origin);
+          const axLen = selectedDevId ? 0.14 : 0.1;
+          const axes: [Vec3, string][] = [
+            [[origin[0] + axLen, origin[1], origin[2]], '#c0362c'],
+            [[origin[0], origin[1] + axLen, origin[2]], '#1f8a4c'],
+            [[origin[0], origin[1], origin[2] + axLen], '#1f77bd'],
+          ];
+          for (const [endPt, col] of axes) {
+            const [ex, ey] = project(endPt);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+          }
+          ctx.fillStyle = mixRGB(palette.panel, palette.ink, 0.85);
+          ctx.beginPath();
+          ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (selectedDevId && !narrow) {
+            const dSpec = activeSpec.devices.find((d) => d.id === selectedDevId);
+            const acc = toneRGB(dSpec?.tone || 'devices');
+            const pWidth = panel.offsetWidth || Math.min(viewW * 0.47, 304);
+            const b = devHitBounds[selectedDevId];
+            const endX = panelSide === 'right' ? viewW - pWidth - 6 : pWidth + 6;
+            const startX = panelSide === 'right'
+              ? Math.min(endX - 14, (b ? b.maxX : ox) + 10)
+              : Math.max(endX + 14, (b ? b.minX : ox) - 10);
+            const tetherY = b ? b.cy : oy;
+
+            ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.78, 0.85);
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(startX, tetherY);
+            ctx.lineTo(endX, tetherY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const u = (simTime * 1.15) % 1;
+            const pktX = startX + (endX - startX) * u;
+            ctx.fillStyle = mixRGB(acc, acc, 0, 1);
+            ctx.beginPath();
+            ctx.arc(pktX, tetherY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw Overview Callout Leader Lines for Active Robot
+        if (!selectedDevId && viewW >= 460) {
+          const activeGroup = pinGroups.find((g) => g.dataset.robotPins === activeSpec.id);
+          if (activeGroup) {
+            const btns = Array.from(activeGroup.querySelectorAll<HTMLButtonElement>('[data-cad-pin]'));
+            for (const btn of btns) {
+              const id = btn.dataset.cadPin!;
+              const dSpec = activeSpec.devices.find((d) => d.id === id);
+              const anchor = mesh.anchors[id];
+              if (!dSpec || !anchor) continue;
+              const [ax, ay] = project(anchor);
+              const isLeft = dSpec.side === 'left';
+              const py = viewH * dSpec.slotY;
+              const px = isLeft ? 4 : viewW - 4;
+              const bw = btn.offsetWidth || 114;
+              const pinEdgeX = isLeft ? px + bw : px - bw;
+              const elbowX = isLeft ? pinEdgeX + 16 : pinEdgeX - 16;
+
+              const active = id === spotId;
+              const acc = toneRGB(dSpec.tone);
+              ctx.strokeStyle = active
+                ? mixRGB(palette.rule2, acc, 0.85, 0.95)
+                : mixRGB(palette.rule2, palette.ink3, 0.25, 0.62);
+              ctx.lineWidth = active ? 1.4 : 1.0;
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(elbowX, py);
+              ctx.lineTo(pinEdgeX, py);
+              ctx.stroke();
+
+              ctx.fillStyle = mixRGB(acc, acc, 0, active ? 1 : 0.75);
+              ctx.beginPath();
+              ctx.arc(ax, ay, active ? 3.2 : 2.4, 0, Math.PI * 2);
+              ctx.fill();
+
+              btn.style.top = `${py}px`;
+              if (isLeft) {
+                btn.style.left = `${px}px`;
+                btn.style.right = 'auto';
+              } else {
+                btn.style.right = `${viewW - px}px`;
+                btn.style.left = 'auto';
+              }
+            }
+          }
+        }
+      }
+
+      drawLiveScope(simTime);
+
+      if (visible && !document.hidden) {
+        requestAnimationFrame(renderFrame);
+      }
+    };
+
+    syncUI();
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) {
+        lastNow = 0;
+        requestAnimationFrame(renderFrame);
+      }
+    }, { threshold: 0.05 }).observe(root);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && visible) {
+        lastNow = 0;
+        requestAnimationFrame(renderFrame);
+      }
+    });
+  });
+</script>
+
+<style>
+  .cad-hero {
+    margin: 0;
+    position: relative;
+    user-select: none;
+  }
+  .cad-viewport {
+    position: relative;
+    height: clamp(420px, 55svh, 515px);
+  }
+  .cad-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  /* ── Active Robot Device Callout Pills ──────────────────────────── */
+  .cad-pins {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .cad-pins.is-hidden {
+    opacity: 0;
+  }
+  .cad-pins.is-hidden .cad-pin {
+    pointer-events: none;
+  }
+  .cad-pin {
+    --c: var(--devices);
+    pointer-events: auto;
+    position: absolute;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 23px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--rule-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: var(--tracking);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgb(23 23 28 / 0.04);
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .tone-devices { --c: var(--devices); }
+  .tone-graph { --c: var(--graph); }
+  .tone-skills { --c: var(--skills); }
+  .tone-env { --c: var(--env); }
+
+  .cad-pin i {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background: var(--c);
+    flex-shrink: 0;
+  }
+  .p-name { font-weight: 600; color: var(--ink); }
+  .p-type { font-size: 9.5px; color: var(--ink-3); }
+
+  .cad-pin:hover,
+  .cad-pin.is-spot {
+    border-color: color-mix(in srgb, var(--c) 70%, var(--rule));
+    background: color-mix(in srgb, var(--c) 7%, var(--panel));
+  }
+  .cad-pin:hover .p-type,
+  .cad-pin.is-spot .p-type {
+    color: var(--c);
+  }
+
+  /* ── Peripheral Miniature Robot Nameplates ──────────────────────── */
+  .mini-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  .mini-labels.is-hidden {
+    opacity: 0;
+  }
+  .mini-labels.is-hidden .mini-tag {
+    pointer-events: none;
+  }
+  .mini-tag {
+    pointer-events: auto;
+    position: absolute;
+    transform: translate(-50%, 0);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: var(--tracking);
+    color: var(--ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .mini-tag[hidden] { display: none; }
+  .mini-tag strong { font-weight: 600; color: var(--ink); }
+  .mini-tag span { font-size: 9px; color: var(--ink-3); }
+  .mini-tag:hover,
+  .mini-tag.is-hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    transform: translate(-50%, -1px);
+  }
+  .mini-tag:hover span,
+  .mini-tag.is-hover span {
+    color: var(--accent-ink);
+  }
+
+  .cad-caption {
+    margin: 2px 0 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: var(--tracking);
+    color: var(--ink-3);
+    transition: opacity .2s;
+  }
+  .cad-caption.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ── Dynamic Left/Right Non-Occluding ROS 2 Inspector Panel ─────── */
+  .ros-panel {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    right: 0;
+    left: auto;
+    width: min(47%, 304px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--rule-2);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    animation: panelInR .28s cubic-bezier(.2, .7, .2, 1) both;
+  }
+  .ros-panel[data-side='left'] {
+    left: 0;
+    right: auto;
+    animation-name: panelInL;
+  }
+  .ros-panel[hidden] { display: none; }
+
+  @keyframes panelInR {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes panelInL {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .rp-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg-2);
+  }
+  .rp-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--rule-2);
+    background: var(--panel);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .rp-back:hover { color: var(--ink); border-color: var(--ink); }
+  .rp-back kbd { font-size: 9.5px; padding: 0 4px; }
+
+  .rp-body {
+    --c: var(--devices);
+    padding: 10px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .rp-body[hidden] { display: none; }
+
+  .rp-head { display: grid; gap: 3px; flex-shrink: 0; }
+  .rp-title { display: flex; align-items: center; gap: 6px; }
+  .rp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+  .rp-title strong { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+  .rp-chip {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 35%, var(--rule));
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .rp-hz { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; flex-shrink: 0; }
+  .rp-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--ink-3);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .rp-meta-row code { color: var(--ink-2); }
+  .tf-txt { overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── Fancy Live Telemetry Waveform Scope ────────────────────────── */
+  .rp-scope {
+    padding: 5px 8px 3px;
+    border-radius: 7px;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    flex-shrink: 0;
+  }
+  .rp-scope-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .scope-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--c);
+    white-space: nowrap;
+  }
+  .scope-live i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--c);
+    animation: liveBlink 1.4s ease-in-out infinite;
+  }
+  @keyframes liveBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .rp-scope-bar code {
+    font-size: 9.5px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-cv {
+    width: 100%;
+    height: 44px;
+    display: block;
+  }
+
+  /* ── Concrete Kinex API <-> ROS 2 Wire Mapping ──────────────────── */
+  .map-block {
+    display: grid;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .map-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    padding: 0 2px;
+  }
+  .ep-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 3.5px;
+  }
+  .ep-rows li {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) 28px minmax(0, 1.08fr);
+    align-items: center;
+    gap: 6px;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+  }
+  .op-call {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dir {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    text-align: center;
+    padding: 1px 0;
+    border-radius: 3px;
+  }
+  .dir-pub { color: var(--devices); background: color-mix(in srgb, var(--devices) 12%, transparent); }
+  .dir-sub { color: var(--env); background: color-mix(in srgb, var(--env) 13%, transparent); }
+  .dir-act { color: var(--graph); background: color-mix(in srgb, var(--graph) 12%, transparent); }
+  .dir-srv { color: var(--skills); background: color-mix(in srgb, var(--skills) 12%, transparent); }
+
+  .ep-col { display: grid; min-width: 0; text-align: right; }
+  .ep-col code { font-size: 9.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ep-col small { font-family: var(--font-mono); font-size: 8.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ── Inline Code + profile.yaml Box ─────────────────────────────── */
+  .code-box {
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--rule-2);
+    background: var(--term-bg);
+    flex-shrink: 0;
+  }
+  .code-bar {
+    display: flex;
+    gap: 2px;
+    padding: 3px 6px;
+    background: rgb(255 255 255 / 0.05);
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  }
+  .cb-tab {
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--term-dim);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    cursor: pointer;
+  }
+  .cb-tab:hover { color: var(--term-ink); }
+  .cb-tab.active {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+    font-weight: 600;
+  }
+  .rp-code {
+    margin: 0;
+    padding: 7px 9px;
+    color: var(--term-ink);
+    font-size: 10px;
+    line-height: 1.48;
+    overflow-x: auto;
+  }
+  .rp-code[hidden] { display: none; }
+
+  .rp-dock {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 10px;
+    border-top: 1px solid var(--rule);
+    background: var(--bg-2);
+  }
+  .rp-dock[hidden] { display: none; }
+  .dock-chip {
+    --c: var(--devices);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--rule-2);
+    background: var(--panel);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .dock-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+  .dock-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .dock-chip.active {
+    color: var(--ink);
+    font-weight: 600;
+    border-color: color-mix(in srgb, var(--c) 70%, var(--rule));
+    background: color-mix(in srgb, var(--c) 9%, var(--panel));
+  }
+
+  @media (max-width: 620px) {
+    .cad-viewport { height: 560px; }
+    .ros-panel,
+    .ros-panel[data-side='left'] {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: auto;
+      height: 58%;
+    }
+  }
+</style>

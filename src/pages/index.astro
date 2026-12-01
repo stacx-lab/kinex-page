@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import Terminal from '../components/Terminal.astro';
 import HeroField from '../components/HeroField.astro';
+import HeroRobot from '../components/HeroRobot.astro';
 import ArchDiagram from '../components/ArchDiagram.astro';
 import GraphSession from '../components/GraphSession.astro';
 import ProgramLoop from '../components/ProgramLoop.astro';
@@ -11,7 +11,6 @@ import Environments from '../components/Environments.astro';
 import CopyCmd from '../components/CopyCmd.astro';
 import VideoGallery from '../components/VideoGallery.astro';
 import Contributors from '../components/Contributors.astro';
-import Wordmark from '../components/Wordmark.astro';
 import BenchmarkResults from '../components/BenchmarkResults.astro';
 import PhysicalRSI from '../components/PhysicalRSI.astro';
 import SectionHead from '../components/SectionHead.astro';
@@ -30,31 +29,20 @@ const paths = [
       <HeroField />
       <div class="wrap hero-in">
         <div class="pitch">
-          <a class="release" href={url('/docs/#new-in-114')}>
-            <span class="tag">v{site.version}</span>
-            <span>Devices, world time, kinex-sim and self-improvement</span>
-            <span aria-hidden="true">→</span>
-          </a>
-          <h1 id="hero-heading">One agent for <span class="hl">any robot</span>.</h1>
-          <p class="sub">
-            Tell <a class="self-link" href={url('/')} aria-label="Kinex home"><Wordmark /></a> about your robot and the job to do.
-            The agent reads the robot’s devices, controls it <b>one graph at a time</b>, saves what works as <b>programs</b>
-            and distills <b>skills and code</b> from its own trials. In <b>simulation</b> and on <b>real hardware</b>.
-          </p>
+          <h1 id="hero-heading">
+            <span class="l1">One agent</span><br />
+            for<br />
+            <span class="hl">Any Robot</span>
+          </h1>
           <CopyCmd cmd={site.install} />
-          <p class="platform-note">macOS and Linux · Node.js 22.19 or newer</p>
           <div class="cta">
             <a class="btn primary" href={url('/docs/')}>Get started →</a>
             <a class="btn" href="#gallery">Watch the demos ↓</a>
-            <a class="btn ghost" href={site.repo} rel="noopener">GitHub ↗</a>
+            <a class="btn" href={site.repo} rel="noopener">GitHub ↗</a>
           </div>
         </div>
-        <Terminal />
+        <HeroRobot />
       </div>
-      <a class="cue" href="#gallery" aria-label="Scroll to the gallery">
-        <span class="label">See it work</span>
-        <span class="cue-line" aria-hidden="true"><i></i></span>
-      </a>
     </section>
 
     <VideoGallery />
@@ -132,54 +120,48 @@ const paths = [
   .hero {
     position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--rule);
     min-height: calc(100svh - var(--topbar));
-    display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    display: grid; align-items: center;
     background:
       radial-gradient(ellipse 50% 60% at 72% 40%, var(--glow), transparent 70%),
       radial-gradient(ellipse 40% 50% at 14% 90%, color-mix(in srgb, var(--devices) 10%, transparent), transparent 70%),
       var(--wash);
   }
   .hero-in {
-    width: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px;
-    align-items: center; align-self: center; padding-block: 56px 32px;
+    width: 100%; display: grid; grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr); gap: 44px;
+    align-items: center; padding-block: 36px;
   }
-  .hero :global(figure.demo) { --session-height: clamp(380px, 52svh, 520px); }
-  .hero :global(figure.demo .term) { box-shadow: 0 30px 80px -20px rgb(23 23 28 / 0.35), 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent); }
-  .pitch { min-width: 0; animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
-  .hero :global(figure.demo) { animation: rise .8s .15s cubic-bezier(.2,.7,.2,1) both; }
+  .pitch {
+    min-width: 0; width: min(100%, 432px); container-type: inline-size;
+    animation: rise .7s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .hero :global(.cad-hero) { animation: rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
+  @media (min-width: 961px) {
+    .hero :global(canvas.field) {
+      mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.45) 44%, rgb(0 0 0 / 0.06) 66%, transparent 92%);
+      -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.45) 44%, rgb(0 0 0 / 0.06) 66%, transparent 92%);
+    }
+  }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .release {
-    display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin-bottom: 24px; padding: 4px 12px 4px 4px;
-    font-size: 13px; color: var(--ink-2); background: var(--panel); border: 1px solid var(--rule-2); border-radius: 999px;
-    transition: border-color .15s;
-  }
-  .release > :nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .release:hover { border-color: var(--accent); color: var(--ink); }
-  .tag { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-ink); background: var(--accent-bg); padding: 2px 8px; border-radius: 999px; }
   h1 {
-    margin: 0 0 22px; font-size: clamp(44px, 6.6vw, 86px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 600;
-    text-wrap: balance;
+    margin: 0 0 28px;
+    font-size: clamp(44px, 22.8cqi, 98px);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+    white-space: nowrap;
   }
+  .l1 { letter-spacing: -0.025em; }
   .hl { color: var(--accent-ink); background: linear-gradient(transparent 68%, color-mix(in srgb, var(--accent) 24%, transparent) 68%, color-mix(in srgb, var(--accent) 24%, transparent) 92%, transparent 92%); }
-  .sub { color: var(--ink-2); margin: 0 0 28px; font-size: 18.5px; line-height: 1.6; max-width: 34em; text-wrap: pretty; }
-  .sub b { color: var(--ink); font-weight: 700; }
-  .platform-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
-  .cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-  .cta .btn { height: 40px; padding: 0 18px; font-size: 14.5px; }
-  .btn.ghost { background: none; border-color: transparent; color: var(--ink-2); }
-  .btn.ghost:hover { color: var(--ink); border-color: var(--rule-2); }
-  .self-link { border-bottom: 1px solid transparent; transition: border-color 0.15s; }
-  .self-link:hover { border-bottom-color: var(--accent); }
-
-  .cue { justify-self: center; display: grid; justify-items: center; gap: 8px; padding: 10px 0 18px; color: var(--ink-3); }
-  .cue:hover { color: var(--ink); }
-  .cue-line { position: relative; width: 1px; height: 36px; background: var(--rule-2); overflow: hidden; }
-  .cue-line i { position: absolute; left: 0; top: 0; width: 1px; height: 14px; background: var(--accent); animation: cue 1.8s ease-in-out infinite; }
-  @keyframes cue { from { transform: translateY(-14px); } to { transform: translateY(40px); } }
+  .pitch :global(.cmd) { width: 100%; }
+  .cta { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; margin-top: 16px; }
+  .cta .btn {
+    flex: 1 1 auto; justify-content: center; white-space: nowrap;
+    height: 40px; padding: 0 12px; font-size: clamp(12.5px, 3.25cqi, 14px);
+  }
 
   @media (max-width: 960px) {
     .hero { min-height: 0; }
-    .hero-in { grid-template-columns: minmax(0, 1fr); padding-block: 48px 24px; gap: 36px; }
-    .cue { padding-bottom: 14px; }
+    .hero-in { grid-template-columns: minmax(0, 1fr); padding-block: 44px 32px; gap: 36px; }
   }
 
   /* ── sections ─────────────────────────────────────────── */
