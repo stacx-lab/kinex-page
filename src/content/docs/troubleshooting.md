@@ -2,7 +2,7 @@
 title: Troubleshooting
 description: Fixes for common problems with installation, models, approvals, devices, simulators, self-improvement and programs.
 group: Reference
-order: 60
+order: 70
 sources: ["install.sh", "src/cli.ts", "src/arguments.ts", "src/auth.ts", "docs/overview.md", "docs/devices.md", "docs/communication.md", "docs/setup.md", "packages/core/README.md", "packages/core/src/tool/exec.txt", "kinex-sim: docs/README.md"]
 ---
 

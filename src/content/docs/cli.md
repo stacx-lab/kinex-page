@@ -1,13 +1,13 @@
 ---
-title: CLI reference
+title: Kinex CLI reference
 description: Every `kinex` shell command, option and environment variable.
 group: Reference
 order: 10
-label: CLI
+label: Kinex CLI
 sources: ["src/cli.ts", "src/arguments.ts", "src/packages.ts", "src/settings.ts", "src/application.ts", "docs/commands.md", "docs/distribution.md", "install.sh", "src/upgrade.ts", "README.md"]
 ---
 
-Kinex's command line follows the Pi coding agent it is built on, with robotics options added and unsupported Pi flags rejected. For commands typed inside a session, see [Slash commands](/docs/slash-commands/); for the benchmark simulator runner, see [kinex-sim](/docs/kinex-sim/).
+Kinex's command line follows the Pi coding agent it is built on, with robotics options added and unsupported Pi flags rejected. For commands typed inside a session, see [Slash commands](/docs/slash-commands/); for the benchmark simulator runner, see [Kinex-Sim CLI](/docs/kinex-sim/).
 
 ## Commands
 

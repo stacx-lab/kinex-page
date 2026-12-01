@@ -111,7 +111,7 @@ frames:
 
 - **`operations`** are the device's ROS 2 endpoints, with plain-language descriptions stating units, frames and effects.
 - **Physical facts** such as `model` and `frames` sit at the top level. Any unmeasured fact is written `???` and never guessed.
-- **Self-description.** The agent sees operations and ROS interfaces in context, and a program can inspect `device("arm").profile` or `device("arm").describe()` without loading the device.
+- **Self-description.** The agent sees operations and ROS interfaces in context, and a program can inspect `device("arm").profile` or `device("arm").describe()` without loading the device. See [Profiles & ROS interfaces](/docs/profiles/) for every schema field and custom ROS 2 interface.
 
 Onboarding writes profiles and validates edits through `profile_write`. See the [device contracts](https://github.com/stacx-lab/kinex/blob/main/docs/devices.md) for every field.
 

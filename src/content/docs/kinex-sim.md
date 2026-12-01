@@ -1,9 +1,9 @@
 ---
-title: kinex-sim reference
+title: Kinex-Sim CLI reference
 description: Every kinex-sim command, launch option and benchmark configuration across all eight supported simulators.
 group: Reference
-order: 50
-label: kinex-sim
+order: 30
+label: Kinex-Sim CLI
 sources: ["kinex-sim: src/kinex_sim/cli/main.py", "kinex-sim: docs/README.md", "kinex-sim: simulators/*/simulator.toml"]
 ---
 

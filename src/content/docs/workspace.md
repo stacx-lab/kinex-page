@@ -1,13 +1,13 @@
 ---
-title: Workspace and configuration
-description: What lives in .kinex/, workspace and profile schemas, custom ROS interfaces, Kinex Python and permissions.
+title: Workspace and settings
+description: What lives in .kinex/, lookup precedence, kinex.json settings, the Kinex Python environment and agent permissions.
 group: Reference
-order: 40
-label: Workspace & configuration
-sources: ["docs/overview.md", "docs/communication.md", "docs/agent-integration.md", "packages/core/src/device/profile/schema.ts", "packages/core/src/device/profile/common.ts", "packages/core/assets/ros/custom_interfaces", "packages/core/src/config/config.ts", "packages/core/src/permission/index.ts", "packages/core/src/python/ros-project.txt", "src/integration/interaction.ts"]
+order: 60
+label: Workspace & settings
+sources: ["docs/overview.md", "docs/communication.md", "docs/agent-integration.md", "packages/core/src/config/config.ts", "packages/core/src/permission/index.ts", "packages/core/src/python/ros-project.txt", "src/integration/interaction.ts"]
 ---
 
-A Kinex workspace is a `.kinex/` folder holding one robot's devices, calibration, programs, skills and run records. Start `kinex` in the directory containing `.kinex/` or in any subdirectory below it.
+A Kinex workspace is a `.kinex/` folder holding one robot's devices, programs, skills, recordings and runtime settings. Start `kinex` in the directory containing `.kinex/` or in any subdirectory below it; for YAML schemas of `workspace.yaml` and `profile.yaml`, see [Profiles & ROS interfaces](/docs/profiles/).
 
 ## Layout
 
@@ -20,9 +20,9 @@ robot-workspace/
     │   ├── profile.yaml        #   type, operations, frames and calibrated facts
     │   ├── node.py             #   managed ROS 2 node, when Kinex owns it
     │   └── arm.urdf            #   kinematic tree for joint and gripper devices
-    ├── programs/               # saved programs, run with /exec
-    ├── lib/                    # workspace modules in kinex.lib
-    ├── skills/<name>/SKILL.md  # workspace skills
+    ├── programs/               # saved task programs, run with /exec
+    ├── lib/                    # workspace tool modules in kinex.lib
+    ├── skills/<name>/SKILL.md  # workspace custom skills
     ├── device/                 # workspace device guides for setup-device
     ├── tools/                  # subagent tool wrappers for pi-subagents
     ├── setup/plan.json         # onboarding and calibration plan
@@ -45,54 +45,6 @@ The nearest `.kinex/` at or above the working directory defines the active robot
 4. built-in assets shipped with Kinex.
 
 The first match for a name wins, so a workspace file cleanly overrides a built-in skill or library module.
-
-## Workspace manifest
-
-`.kinex/workspace.yaml` stores whole-robot identity and workspace-wide safety bounds, read in Python with `robot()`. Individual devices are discovered from `.kinex/devices/*/profile.yaml`, not listed here.
-
-```yaml
-identity:
-  id: tabletop-franka
-  name: Franka Tabletop Cell
-  kind: arm                   # arm | mobile | quadruped | humanoid | other
-  model: Franka Research 3
-  source: user
-safety:
-  source: calibration
-  keep_out_zones:
-    - min: [-0.8, -0.8, -0.05]
-      max: [0.8, 0.8, 0.0]    # table surface AABB in metres
-```
-
-- **`identity`.** Declares `id`, `name`, `kind` (`arm`, `mobile`, `quadruped`, `humanoid` or `other`) and `model` (`"???"` until known).
-- **`safety.keep_out_zones`.** Axis-aligned `{ min: [x, y, z], max: [x, y, z] }` boxes in metres checked during planning and onboarding.
-- **`source`.** Provenance tag (`user`, `calibration`, `introspected`, `default` or `unknown`) tracked per section.
-
-## Device profiles
-
-Each `.kinex/devices/<name>/profile.yaml` validates against a strict schema for one of the [11 device types](/docs/devices/) (`joint`, `gripper`, `suction`, `locomotion`, `rgb`, `rgbd`, `imu`, `force_torque`, `model`, `world` or `other`).
-
-| Field | Holds |
-| --- | --- |
-| `name`, `type`, `description` | Device identifier, schema discriminator and capability summary |
-| `loaded` | Whether `/load all` and session startup connect this device (`true` by default) |
-| `source`, `calibrated_at`, `method` | Provenance (`unknown`, `factory`, `hand_eye`, `tcp_pivot`, `checkerboard`, `charuco`, ...) and timestamp |
-| `runtime` | Optional managed ROS 2 runtime (`domain_id` and `nodes` commands, or `nodes: []` for external stacks) |
-| `operations` | Named `topic`, `service` and `action` endpoints with `direction`, ROS `type` and optional QoS |
-| `frames` | Local `tf2` frames (`parent` as `device:frame` or `null`, `translation_m` and unit `rotation_xyzw`) |
-
-Any unmeasured physical value or transform component is written explicitly as `"???"`. Kinex refuses to publish `"???"` transforms to `tf2` until [calibration](/docs/onboarding/#calibration) replaces them with numbers.
-
-## Custom ROS interfaces
-
-Kinex builds `custom_interfaces` into every ROS Kinex Python environment alongside standard ROS 2 message packages.
-
-| Interface | Fields (`request --- response --- feedback`) | Used for |
-| --- | --- | --- |
-| `custom_interfaces/srv/Json` | `string request --- bool success, string message, string response` | Model services and structured device queries (automatically JSON-encoded by `device.service()`) |
-| `custom_interfaces/action/Json` | `string request --- bool success, string message, string response --- string feedback` | Long-running goals with structured JSON arguments and feedback (`device.action()`) |
-| `custom_interfaces/srv/Now` | `--- float64 time_s, float64 used_s, float64 max_s` | World clock and episode time budget (`await world.now()`) |
-| `custom_interfaces/srv/Wait` | `float64 seconds --- bool success, string message, float64 time_s, unique_identifier_msgs/UUID[] ended` | Stepping or waiting on world time and active goals (`await world.wait()`) |
 
 ## Settings
 
@@ -124,7 +76,7 @@ Programs, library modules, managed device nodes and recording all run in one iso
 | `uv` | Plain Python without ROS, managed with [uv](https://docs.astral.sh/uv/) |
 
 - **Built on first use.** Kinex provisions `.kinex/python/` the first time a device node or program needs Python, and rebuilds it if `python.provider` or `python.interfaces` changes.
-- **Included packages.** NumPy, SciPy, OpenCV, Pillow, PyYAML and FFmpeg, plus `rclpy`, `tf2_ros_py`, `rosbag2`, `sensor_msgs`, `trajectory_msgs`, `control_msgs` and `custom_interfaces` in ROS providers.
+- **Included packages.** NumPy, SciPy, OpenCV, Pillow, PyYAML and FFmpeg, plus `rclpy`, `tf2_ros_py`, `rosbag2`, `sensor_msgs`, `trajectory_msgs`, `control_msgs` and [`custom_interfaces`](/docs/profiles/#custom-ros-interfaces) in ROS providers.
 - **Isolated vendor SDKs.** A device node with conflicting dependencies can run its own interpreter in `runtime.nodes` without affecting the workspace Python that `exec` programs use.
 
 ## Permissions

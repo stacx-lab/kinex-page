@@ -94,4 +94,4 @@ Each launch is a single episode with no reset service — stop the run and launc
 | `launch --seed N`, `setup --seed N` | Pin scene placement and per-seed camera mounts |
 | `launch --config NAME`, `setup --config NAME` | Switch device sets, such as LIBERO's `osc`, RoboDojo's `depth` or RoboCasa's `basic` |
 
-To record the agent's own device streams and session trace, use [`/record`](/docs/recording/); if you restart the simulator while Kinex is open, run `/unload all` and `/load all`. See the [kinex-sim reference](/docs/kinex-sim/) for every command, flag and simulator configuration.
+To record the agent's own device streams and session trace, use [`/record`](/docs/recording/); if you restart the simulator while Kinex is open, run `/unload all` and `/load all`. See the [Kinex-Sim CLI reference](/docs/kinex-sim/) for every command, flag and simulator configuration.

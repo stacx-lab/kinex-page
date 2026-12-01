@@ -77,7 +77,7 @@ Connect a model provider with `/login`, select a model with `/model`, then choos
 | Teach the agent my lab's way of doing a task | [Write custom skills](/docs/writing-skills/) |
 | Distill task programs, tools and skills in simulation | [Run self-improvement](/docs/self-improvement/) |
 | Record what the robot saw and did | [Record data](/docs/recording/) |
-| Look something up | [CLI](/docs/cli/), [slash commands](/docs/slash-commands/), [Python API](/docs/python-api/), [workspace](/docs/workspace/), [kinex-sim](/docs/kinex-sim/) and [troubleshooting](/docs/troubleshooting/) |
+| Look something up | [Kinex CLI](/docs/cli/), [slash commands](/docs/slash-commands/), [Kinex-Sim CLI](/docs/kinex-sim/), [Python API](/docs/python-api/), [profiles & ROS interfaces](/docs/profiles/), [workspace & settings](/docs/workspace/) and [troubleshooting](/docs/troubleshooting/) |
 
 ## About this version
 
