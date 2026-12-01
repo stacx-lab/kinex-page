@@ -1,0 +1,144 @@
+---
+// Theme-aware diagram of one self-improvement wave (parallel sandboxed trials,
+// out-of-band verdicts, distillation and next-wave feedback), adapted from
+// Figures 6 and 7 of the Kinex technical report.
+---
+<figure class="si-fig" role="group" aria-label="One round of self-improvement in Kinex">
+  <div class="si-scroll" tabindex={0}>
+    <svg viewBox="0 0 920 264" role="img" aria-labelledby="si-t si-d">
+      <title id="si-t">One wave of self-improvement</title>
+      <desc id="si-d">The main session dispatches parallel sandboxed trials in kinex-sim using the current program or library. Traces, observations and simulator verdicts feed a distillation step, which validates and publishes an updated task program (Code-as-Policy) or tool and skill library (Code-as-Skill) for the next wave.</desc>
+      <defs>
+        <marker id="si-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="head" />
+        </marker>
+        <marker id="si-back" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="head-back" />
+        </marker>
+        <pattern id="si-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r="1.05" class="dot" />
+        </pattern>
+      </defs>
+
+      <rect width="920" height="264" rx="14" class="canvas" />
+      <rect width="920" height="264" rx="14" fill="url(#si-dots)" />
+
+      {/* 1. Main session */}
+      <rect x="24" y="54" width="166" height="122" rx="11" class="box" />
+      <text x="40" y="79" class="lbl">Wave k</text>
+      <text x="40" y="103" class="h">Main session</text>
+      <text x="40" y="128" class="b">Plans trials</text>
+      <text x="40" y="149" class="b">Starts from Pₖ or Lₖ</text>
+
+      <path d="M190 115H232" class="flow" />
+      <text x="211" y="106" text-anchor="middle" class="fl">spawn</text>
+
+      {/* 2. Parallel sandboxed trials */}
+      <rect x="236" y="26" width="230" height="178" rx="12" class="sandbox" />
+      <text x="252" y="48" class="lbl">Parallel sandboxed trials</text>
+
+      <g>
+        <rect x="250" y="60" width="202" height="38" rx="7" class="trial" />
+        <text x="262" y="83" class="trial-txt">Trial 1 · layout / task A</text>
+        <text x="440" y="83" text-anchor="end" class="verdict ok">✓ pass</text>
+      </g>
+      <g>
+        <rect x="250" y="106" width="202" height="38" rx="7" class="trial" />
+        <text x="262" y="129" class="trial-txt">Trial 2 · layout / task B</text>
+        <text x="440" y="129" text-anchor="end" class="verdict ok">✓ pass</text>
+      </g>
+      <g>
+        <rect x="250" y="152" width="202" height="38" rx="7" class="trial fail-box" />
+        <text x="262" y="175" class="trial-txt">Trial 3 · missed grasp</text>
+        <text x="440" y="175" text-anchor="end" class="verdict bad">✕ fail</text>
+      </g>
+
+      <path d="M466 115H516" class="flow" />
+      <text x="491" y="105" text-anchor="middle" class="fl">verdicts</text>
+
+      {/* 3. Distillation */}
+      <rect x="520" y="54" width="154" height="122" rx="11" class="box" />
+      <text x="536" y="79" class="lbl">Analysis</text>
+      <text x="536" y="103" class="h">Distillation</text>
+      <text x="536" y="128" class="b">Compares traces</text>
+      <text x="536" y="149" class="b">Checks &amp; refines</text>
+
+      <path d="M674 115H714" class="flow" />
+      <text x="694" y="106" text-anchor="middle" class="fl">publish</text>
+
+      {/* 4. Published artifact */}
+      <rect x="718" y="26" width="178" height="178" rx="12" class="out-card" />
+      <text x="734" y="48" class="lbl out-lbl">Wave k + 1</text>
+
+      <rect x="732" y="60" width="150" height="62" rx="8" class="artifact" />
+      <rect x="740" y="70" width="3.5" height="42" rx="1.8" class="bar-policy" />
+      <text x="752" y="84" class="art-h">Code-as-Policy</text>
+      <text x="752" y="104" class="art-code">programs/*.py</text>
+
+      <rect x="732" y="130" width="150" height="62" rx="8" class="artifact" />
+      <rect x="740" y="140" width="3.5" height="42" rx="1.8" class="bar-skill" />
+      <text x="752" y="154" class="art-h">Code-as-Skill</text>
+      <text x="752" y="174" class="art-code">lib/ + skills/</text>
+
+      {/* Feedback loop */}
+      <path d="M807 204V240H107V180" class="loop-back" />
+      <text x="457" y="233" text-anchor="middle" class="loop-lbl">Test Pₖ₊₁ or Lₖ₊₁ on fresh scenes and unsolved tasks</text>
+    </svg>
+  </div>
+</figure>
+
+<style>
+  .si-fig { margin: 0.9em 0 1.2em; }
+  .si-scroll { overflow-x: auto; border-radius: 14px; scrollbar-width: thin; }
+  .si-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  text { font-family: var(--font-body); }
+
+  .canvas { fill: var(--panel); stroke: var(--rule); }
+  .dot { fill: var(--ink); opacity: 0.08; }
+
+  .box { fill: var(--bg); stroke: var(--rule-2); stroke-width: 1.4; }
+  .sandbox {
+    fill: color-mix(in srgb, var(--devices) 5%, var(--panel));
+    stroke: color-mix(in srgb, var(--devices) 40%, var(--rule));
+    stroke-width: 1.4;
+    stroke-dasharray: 5 4;
+  }
+  .out-card {
+    fill: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    stroke: color-mix(in srgb, var(--accent) 45%, var(--rule));
+    stroke-width: 1.4;
+  }
+
+  .h { font-family: var(--font-head); font-size: 16px; font-weight: 600; fill: var(--ink); }
+  .b { font-size: 13px; fill: var(--ink-2); }
+  .lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-3); }
+  .out-lbl { fill: var(--accent-ink); }
+
+  .trial { fill: var(--panel); stroke: var(--rule); }
+  .fail-box { stroke: color-mix(in srgb, var(--danger) 45%, var(--rule)); }
+  .trial-txt { font-size: 12px; fill: var(--ink-2); }
+  .verdict { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+  .verdict.ok { fill: var(--devices); }
+  .verdict.bad { fill: var(--danger); }
+
+  .artifact { fill: var(--panel); stroke: var(--rule); }
+  .bar-policy { fill: var(--graph); }
+  .bar-skill { fill: var(--skills); }
+  .art-h { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+  .art-code { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+
+  .flow { fill: none; stroke: var(--ink-3); stroke-width: 1.5; marker-end: url(#si-head); }
+  .head { fill: var(--ink-3); }
+  .fl { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink-3); }
+
+  .loop-back {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    marker-end: url(#si-back);
+  }
+  .head-back { fill: var(--accent); }
+  .loop-lbl { font-family: var(--font-mono); font-size: 11px; fill: var(--accent-ink); }
+</style>

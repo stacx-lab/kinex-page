@@ -54,7 +54,7 @@ const deviceChips = devices.reduce<{ id: string; x: number; w: number }[]>((row,
       <text x="398" y="96" class="agent-sub" data-agent-sub>submits graphs, reads results</text>
     </g>
 
-    {tiles.map((tile, i) => (
+    {tiles.map((_, i) => (
       <g class="wires" data-wires={i}>
         <path d={submitPath(TILE.xs[i])} class="wire submit" data-submit={i} />
         <path d={returnPath(TILE.xs[i])} class="wire return" data-return={i} />

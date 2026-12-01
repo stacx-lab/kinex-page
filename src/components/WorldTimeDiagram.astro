@@ -1,0 +1,137 @@
+---
+// Theme-aware diagram of wall time vs unified world time for `await world.wait(0.2)`,
+// adapted from Figure 5 of the Kinex technical report in the style of ArchDiagram.astro.
+---
+<figure class="wt-fig" role="group" aria-label="Wall time versus unified world time">
+  <div class="wt-scroll" tabindex={0}>
+    <svg viewBox="0 0 920 268" role="img" aria-labelledby="wt-t wt-d">
+      <title id="wt-t">Wall time versus unified world time</title>
+      <desc id="wt-d">Left: awaiting 0.2 seconds spans different wall-time durations across physical hardware (200 ms), realtime simulation (240 ms under load) and stepped simulation (80 ms, paused before and after). Right: the world device aligns all three onto one shared world clock, with snapshots aligned at +100 ms and the wait returning at +200 ms.</desc>
+      <defs>
+        <marker id="wt-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="arrow-head" />
+        </marker>
+        <pattern id="wt-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r="1.05" class="dot" />
+        </pattern>
+      </defs>
+
+      <rect width="920" height="268" rx="14" class="canvas" />
+      <rect width="920" height="268" rx="14" fill="url(#wt-dots)" />
+
+      {/* Left: Wall time */}
+      <text x="26" y="38" class="h">Wall time</text>
+      <text x="454" y="38" text-anchor="end" class="lbl">Host clock</text>
+
+      <text x="186" y="64" text-anchor="middle" class="scale">0</text>
+      <text x="276" y="64" text-anchor="middle" class="scale">100</text>
+      <text x="366" y="64" text-anchor="middle" class="scale">200 ms</text>
+      <line x1="186" y1="72" x2="186" y2="192" class="guide" />
+      <line x1="276" y1="72" x2="276" y2="192" class="guide" />
+      <line x1="366" y1="72" x2="366" y2="192" class="guide" />
+
+      {/* Row 1: Physical hardware (200 ms) */}
+      <text x="26" y="104" class="row-lbl">Physical hardware</text>
+      <line x1="186" y1="100" x2="366" y2="100" class="track" />
+      <circle cx="186" cy="100" r="3.5" class="start-dot" />
+      <line x1="276" y1="95" x2="276" y2="105" class="tick" />
+      <circle cx="366" cy="100" r="4" class="end-dot" />
+      <text x="376" y="104" class="dur">200 ms</text>
+
+      {/* Row 2: Realtime simulation (240 ms) */}
+      <text x="26" y="142" class="row-lbl">Realtime simulation</text>
+      <line x1="186" y1="138" x2="402" y2="138" class="track" />
+      <circle cx="186" cy="138" r="3.5" class="start-dot" />
+      {[240, 294, 348].map((x) => <line x1={x} y1="133" x2={x} y2="143" class="tick" />)}
+      <circle cx="402" cy="138" r="4" class="end-dot" />
+      <text x="412" y="142" class="dur">240 ms</text>
+
+      {/* Row 3: Stepped simulation (80 ms) */}
+      <text x="26" y="180" class="row-lbl">Stepped simulation</text>
+      <line x1="186" y1="176" x2="258" y2="176" class="track" />
+      <circle cx="186" cy="176" r="3.5" class="start-dot" />
+      {[204, 222, 240].map((x) => <line x1={x} y1="171" x2={x} y2="181" class="tick" />)}
+      <circle cx="258" cy="176" r="4" class="end-dot" />
+      <text x="268" y="180" class="dur">80 ms</text>
+
+      {/* Agent call */}
+      <text x="26" y="229" class="row-lbl">Agent program</text>
+      <rect x="186" y="211" width="188" height="26" rx="6" class="code-pill" />
+      <text x="280" y="228" text-anchor="middle" class="code-txt">await world.wait(0.2)</text>
+
+      {/* Connector */}
+      <path d="M470 138H502" class="bridge" />
+
+      {/* Right: World time */}
+      <rect x="516" y="16" width="388" height="236" rx="12" class="world-card" />
+      <text x="536" y="40" class="h">World time</text>
+      <text x="884" y="40" text-anchor="end" class="lbl world-tag">via world device</text>
+
+      <text x="560" y="66" text-anchor="middle" class="scale">0</text>
+      <text x="696" y="66" text-anchor="middle" class="scale snap-lbl">+100 ms</text>
+      <text x="832" y="66" text-anchor="middle" class="scale ret-lbl">+200 ms</text>
+
+      <line x1="560" y1="74" x2="560" y2="196" class="guide" />
+      <line x1="696" y1="74" x2="696" y2="206" class="snap-line" />
+      <line x1="832" y1="74" x2="832" y2="206" class="ret-line" />
+
+      {[100, 138, 176].map((y) => (
+        <g>
+          <line x1="560" y1={y} x2="832" y2={y} class="track aligned" />
+          {[594, 628, 662, 730, 764, 798].map((x) => <line x1={x} y1={y - 3.5} x2={x} y2={y + 3.5} class="tick-soft" />)}
+          <circle cx="560" cy={y} r="3.5" class="start-dot" />
+          <rect x={696 - 4} y={y - 4} width="8" height="8" rx="1" transform={`rotate(45 696 ${y})`} class="snap-diamond" />
+          <circle cx="832" cy={y} r="4.2" class="end-dot" />
+        </g>
+      ))}
+
+      <text x="696" y="229" text-anchor="middle" class="note snap-lbl">Snapshot at image time</text>
+      <text x="832" y="229" text-anchor="middle" class="note ret-lbl">Wait returns</text>
+    </svg>
+  </div>
+</figure>
+
+<style>
+  .wt-fig { margin: 0.9em 0 1.2em; }
+  .wt-scroll { overflow-x: auto; border-radius: 14px; scrollbar-width: thin; }
+  .wt-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  text { font-family: var(--font-body); }
+
+  .canvas { fill: var(--panel); stroke: var(--rule); }
+  .dot { fill: var(--ink); opacity: 0.08; }
+  .world-card {
+    fill: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    stroke: color-mix(in srgb, var(--accent) 42%, var(--rule));
+    stroke-width: 1.4;
+  }
+
+  .h { font-family: var(--font-head); font-size: 16.5px; font-weight: 600; fill: var(--ink); }
+  .lbl { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-3); }
+  .world-tag { fill: var(--accent-ink); }
+  .row-lbl { font-size: 13px; fill: var(--ink-2); }
+  .scale { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-3); }
+  .dur { font-family: var(--font-mono); font-size: 11.5px; fill: var(--accent-ink); font-weight: 600; }
+  .note { font-size: 11.5px; font-weight: 600; }
+  .snap-lbl { fill: var(--devices); }
+  .ret-lbl { fill: var(--accent-ink); }
+
+  .guide { stroke: var(--rule); stroke-dasharray: 3 4; }
+  .snap-line { stroke: var(--devices); stroke-width: 1.3; stroke-dasharray: 4 4; }
+  .ret-line { stroke: var(--accent); stroke-width: 1.5; }
+
+  .track { stroke: var(--ink-2); stroke-width: 1.8; }
+  .track.aligned { stroke: color-mix(in srgb, var(--accent) 70%, var(--ink-2)); }
+  .tick { stroke: var(--ink-2); stroke-width: 1.4; }
+  .tick-soft { stroke: var(--rule-2); stroke-width: 1.1; }
+
+  .start-dot { fill: var(--panel); stroke: var(--ink-2); stroke-width: 1.6; }
+  .end-dot { fill: var(--accent); }
+  .snap-diamond { fill: var(--panel); stroke: var(--devices); stroke-width: 1.8; }
+
+  .code-pill { fill: var(--bg-2); stroke: var(--rule-2); }
+  .code-txt { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink); letter-spacing: var(--tracking); }
+
+  .bridge { fill: none; stroke: var(--ink-3); stroke-width: 1.6; marker-end: url(#wt-arrow); }
+  .arrow-head { fill: var(--ink-3); }
+</style>

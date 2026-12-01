@@ -6,22 +6,23 @@ import { url } from '../lib/url';
 
 const code = `import asyncio
 import numpy as np
-from kinex import args, finish, io, lib
+from kinex import args, device, finish, lib, world
 
 async def main():
     target = args()["target"]
-    arm = lib.kinematics.joint_model("arm")
+    arm = device("arm")
+    model = lib.kinematics.joint_model("arm")
 
-    state = await io.read("arm.joint_state")
-    plan = lib.motion.trajectory(arm.joints, state.position, target,
+    state = await arm.topic("joint_state").next()
+    plan = lib.motion.trajectory(model.joints, state.position, target,
                                  period_s=0.02)
     step = plan.duration_s / len(plan.actions)
-    await io.publish("arm.joint_target", {"joint_names": arm.names, "points": [
+    await arm.topic("joint_target").publish({"joint_names": model.names, "points": [
         {"positions": q, "time_from_start": (i + 1) * step}
         for i, q in enumerate(plan.actions)]})
-    await io.request("world.wait", duration_s=plan.duration_s + 0.2)
+    await world.wait(plan.duration_s + 0.2)
 
-    reached = await io.read("arm.joint_state")
+    reached = await arm.topic("joint_state").next()
     error = float(np.abs(np.asarray(reached.position) - target).max())
     image, _ = await lib.images.camera_frame("camera_wrist")
     finish({"max_error_rad": error}, file=[image])
@@ -30,12 +31,12 @@ asyncio.run(main())`;
 
 // Lines are 1-based and inclusive.
 const steps = [
-  { id: 'observe', name: 'Observe', lines: [9, 9], text: 'Read the arm’s measured joint state. Messages are the ROS types its profile declares.' },
-  { id: 'compute', name: 'Compute', lines: [10, 12], text: 'Plan a trajectory within the arm’s velocity limits, using the function library.' },
-  { id: 'command', name: 'Command', lines: [13, 15], text: 'Publish the trajectory to the arm’s command topic.' },
-  { id: 'wait', name: 'Wait', lines: [16, 16], text: 'Let world time pass. In a stepped simulation, nothing else advances it.' },
-  { id: 'verify', name: 'Verify', lines: [18, 20], text: 'A sent command is not an arrival: read fresh feedback and take a picture.' },
-  { id: 'report', name: 'Report', lines: [21, 21], text: 'Finish with a small result and the image. The agent decides what comes next.' },
+  { id: 'observe', name: 'Observe', lines: [10, 10], text: 'Read the arm’s measured joint state. Messages are the ROS types its profile declares.' },
+  { id: 'compute', name: 'Compute', lines: [11, 13], text: 'Plan a trajectory within the arm’s velocity limits, using the function library.' },
+  { id: 'command', name: 'Command', lines: [14, 16], text: 'Publish the trajectory to the arm’s command topic.' },
+  { id: 'wait', name: 'Wait', lines: [17, 17], text: 'Let world time pass. In a stepped simulation, nothing else advances it.' },
+  { id: 'verify', name: 'Verify', lines: [19, 21], text: 'A sent command is not an arrival: read fresh feedback and take a picture.' },
+  { id: 'report', name: 'Report', lines: [22, 22], text: 'Finish with a small result and the image. The agent decides what comes next.' },
 ];
 ---
 <div class="loop" data-loop>

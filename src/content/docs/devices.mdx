@@ -1,0 +1,161 @@
+---
+title: Devices
+description: What a device is — its type, operations, profile and nodes — and how devices are loaded, stopped and called.
+group: Concepts
+order: 20
+sources: ["docs/devices.md", "docs/communication.md", "packages/core/README.md", "packages/core/assets/builtin/device/templates/*/DEVICE.md", "packages/core/src/commands.ts", "packages/core/assets/python/kinex/device.py"]
+---
+
+import OperationsDiagram from '../../components/OperationsDiagram.astro';
+
+Kinex treats a robot as a set of independent devices: arms, grippers, cameras, a mobile base, a vision model, a clock. The agent composes whichever ones a task needs; if a sensor is offline, it reads the ones that remain and plans around that.
+
+Every device has three parts:
+
+- a **type**, which says what kind of thing it is;
+- a **profile**, which declares its operations and physical facts;
+- **nodes**, the ROS 2 programs that serve those operations.
+
+## Types
+
+| Type | For | Typical operations |
+| --- | --- | --- |
+| `joint` | Arms, lifts, torsos and dexterous hands described by a URDF | `joint_state`, `joint_target` or `pose_target`, `move`, `stop` |
+| `gripper` | Grippers with an actuated grip joint | `joint_state`, `target` or `grasp`/`release`, `grasped`, `stop` |
+| `suction` | Suction cups and vacuum tools | `target`, `grasped`, `stop` |
+| `locomotion` | Wheeled bases, quadrupeds and humanoid walking controllers | `velocity`, `odometry`, `mode`, `stop` |
+| `rgb` | Mono and stereo color cameras | `image` (or `left_image`, `right_image`) |
+| `rgbd` | Registered color and depth cameras | `image`, `depth` |
+| `imu` | Inertial sensors | `imu` |
+| `force_torque` | Wrist and joint force/torque sensors | `wrench`, `zero` |
+| `model` | Detectors, segmenters, policies and other inference services | Named for what they compute, such as `detect` or `infer` |
+| `world` | The workspace clock. Every workspace has one. | `now`, `wait`, `stop` |
+| `other` | Anything else | Whatever its profile declares |
+
+Operation names are recommendations. A device's own profile decides what it offers, and the agent reads the profile instead of assuming from the type.
+
+### The world device
+
+The `world` device owns time. It publishes the clock that device data, frames and recordings follow, and serves `now` and `wait`:
+
+- **On real hardware**, world time is wall time.
+- **In a realtime simulation**, the simulator's clock runs continuously on its own.
+- **In a stepped simulation**, physics advances only while a program waits on `world` or an action goal. Reading a camera or a joint state never advances it.
+
+A stepped simulator's `now` can also report its episode budget (`used_s` and `max_s`).
+
+### Model devices
+
+A detector, a segmenter or a VLA policy is a `model` device. Loading places its weights on CPU or GPU; unloading frees the memory.
+
+- **Decoupled from control.** Each model keeps its own dependencies, environment and compute placement (`cpu`, `cuda`, `mps` or remote).
+- **JSON over ROS 2.** Model operations take and return JSON, with images passed as file paths. The model only computes; what to do with its output is the program's decision. See [Using models](/docs/models/).
+
+Existing ROS 2 packages such as MoveIt 2 or Nav2 connect as devices the same way.
+
+## Operations
+
+Every device endpoint maps onto one of three ROS 2 communication patterns:
+
+<OperationsDiagram />
+
+| Transport | Pattern | Typical uses |
+| --- | --- | --- |
+| `service` | Short, blocking one-shot request | SAM3 segmentation, distorted-lens projection, `stop`, `world/now` |
+| `topic` | Continuous stream or periodic command | Camera feeds, `joint_state`, `odometry`, `joint_target`, base `velocity` |
+| `action` | Non-blocking goal with progress feedback and cancellation | Trajectory tracking, closed-loop arm `move` and gripper `grasp` goals |
+
+## Profiles
+
+Each device lives in its own folder:
+
+```text
+.kinex/devices/arm/
+├── profile.yaml     # the device's profile
+├── node.py          # its node, when Kinex runs one
+└── arm.urdf         # geometry, for joint and gripper devices
+```
+
+A shortened arm profile:
+
+```yaml
+name: arm
+type: joint
+description: 6-DoF arm on the table, driven by its ros2_control trajectory controller.
+loaded: true                   # connect when Kinex starts
+runtime:
+  nodes: [{entry: node.py, factory: create}]
+operations:
+  joint_state:
+    description: Measured joint positions and velocities in URDF units.
+    transport: topic
+    direction: output
+    endpoint: /kinex/arm/joint_state
+    type: sensor_msgs/msg/JointState
+  joint_target:
+    description: Joint trajectory over the commanded joints. A new trajectory replaces the active one.
+    transport: topic
+    direction: input
+    endpoint: /kinex/arm/joint_target
+    type: trajectory_msgs/msg/JointTrajectory
+  stop:
+    description: Stop motion and hold the measured posture.
+    transport: service
+    direction: input
+    endpoint: /kinex/arm/stop
+    type: std_srvs/srv/Trigger
+model: {format: urdf, path: arm.urdf, base_link: base_link, tip_links: [flange]}
+frames:
+  base: {parent: world:base, translation_m: [0.4, 0, 0], rotation_xyzw: [0, 0, 0, 1]}
+```
+
+- **`operations`** are the device's ROS 2 endpoints, with plain-language descriptions stating units, frames and effects.
+- **Physical facts** such as `model` and `frames` sit at the top level. Any unmeasured fact is written `???` and never guessed.
+- **Self-description.** The agent sees operations and ROS interfaces in context, and a program can inspect `device("arm").profile` or `device("arm").describe()` without loading the device.
+
+Onboarding writes profiles and validates edits through `profile_write`. See the [device contracts](https://github.com/stacx-lab/kinex/blob/main/docs/devices.md) for every field.
+
+### Frames
+
+Every spatial device declares a `base` frame and where it mounts: `parent: world:base` for an arm on a table, `parent: arm:flange` for a wrist camera. Joint and gripper devices add one frame per URDF link, updated automatically from measured `joint_state`.
+
+Together these form one `tf2` tree. A program asks for any relationship at the timestamp of an observation:
+
+```python
+# the camera's optical frame in the arm's base, at the moment the image was taken
+camera_in_arm = await lib.frames.lookup_transform("arm:base", image.header.frame_id, image)
+```
+
+A mount still marked `???` is left out of the tree rather than assumed to be the identity, so a lookup across it fails loudly until [calibration](/docs/onboarding/#calibration) fills it in.
+
+## Nodes
+
+A node is the small ROS 2 program that serves a device's operations. Kinex ships a reference node for every type except `other`, most adapting an existing driver such as `ros2_control` or a camera SDK.
+
+- **Owned nodes** (`nodes: [...]`) are started on load and reclaimed on unload.
+- **External endpoints** (`nodes: []`) point straight at topics, services and actions another ROS stack or [kinex-sim](/docs/simulators/) already serves. Unloading never stops an external stack.
+
+## Using devices
+
+### Loading and stopping
+
+```text
+/devices            # list devices and whether each is set to load
+/load arm           # start its nodes and wait until it is ready
+/ping arm           # check live status without starting anything
+/stop arm           # stop its motion now (or /stop for every device)
+/unload arm         # stop its nodes and release its resources
+```
+
+- **Explicit reload.** After editing a profile or node, run `/unload` and `/load`. Kinex never restarts a failed device on its own.
+- **Immediate stop.** `/stop` needs no approval and cancels any running program that commanded the device: an arm holds posture, a base halts, and a gripper keeps holding what it grasped.
+
+### Calling devices
+
+The agent calls one operation directly with the `device` tool, or several at once with `devices`:
+
+```json
+{"deviceID": "camera_wrist", "action": "image"}
+```
+
+A camera read comes back with the image attached. Anything longer than one call goes into a program; see [Graph](/docs/graph/).

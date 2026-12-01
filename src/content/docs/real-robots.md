@@ -7,9 +7,9 @@ label: Real robots
 sources: ["README.md", "docs/setup.md", "packages/setup/README.md", "packages/setup/src/workflows/onboarding.txt", "packages/core/src/workflows/register.txt", "packages/core/assets/builtin/skill/setup-device/SKILL.md"]
 ---
 
-On a real robot, the agent sets up its own interface. You describe the hardware and what you want it to do. The agent writes a [device](/docs/devices/) profile and a small ROS 2 node for each part, brings them up, checks them and calibrates only what the task depends on.
+On physical hardware, the agent builds and verifies its own ROS 2 interface from what you describe. It writes a [device](/docs/devices/) profile and adapter node for each component, brings them up and calibrates only the transforms and parameters your task actually uses.
 
-Kinex has been used with fixed arms, dual arms, wheeled mobile manipulators and quadrupeds with arms. Install Kinex first (see [Install](/docs/#install)).
+Kinex supports single and dual arms, dexterous hands, wheeled mobile manipulators, quadrupeds and humanoids. Install Kinex first ([Install](/docs/#install)).
 
 <div class="caveat">
 <p class="caveat-title">You are responsible for safe operation</p>
@@ -23,23 +23,23 @@ mkdir robot-workspace && cd robot-workspace
 kinex
 ```
 
-Connect a model with `/login` and `/model` if you haven't yet.
+Connect a model provider with `/login` and choose a model with `/model` if you haven't yet.
 
 ## 2. Onboard the robot
 
-Say what you have, how it connects and what it is for:
+Describe your hardware, how each part connects and what you want to do:
 
 ```text
 /onboarding Set up my robot arm, gripper and overhead camera to pick objects from the table.
 ```
 
-Onboarding is a short interview. The agent looks at what is already there, asks only for the facts it is missing and then, device by device:
+Share any vendor SDKs, ROS packages, manuals or URDFs you have; the agent inspects existing files, asks only for missing facts and proceeds device by device:
 
-1. settles the robot's ROS 2 distribution (Jazzy or Humble) and sets up the `world` device that keeps time;
-2. writes each device's profile and node, loads it and verifies that it responds and stops;
-3. works out which calibration this task needs, and leaves the rest for later.
+1. selects the workspace's ROS 2 distribution (`ros-jazzy` or `ros-humble`) and sets up the `world` clock device;
+2. writes each device's `profile.yaml` and node, leaving unmeasured physical facts explicitly marked `"???"` rather than guessing;
+3. loads each device, verifies its outputs and `stop` service, and records which calibrations the task needs.
 
-Hand over whatever you have: SDKs, vendor ROS packages, manuals, URDFs. Facts nobody knows stay marked unknown instead of being guessed. See [Onboarding & calibration](/docs/onboarding/) for the details.
+See [Onboarding & calibration](/docs/onboarding/) for how interviews and plans work.
 
 ## 3. Calibrate what the task needs
 
@@ -47,40 +47,38 @@ Hand over whatever you have: SDKs, vendor ROS packages, manuals, URDFs. Facts no
 /calibrate camera-to-arm transform for picking
 ```
 
-The agent picks a procedure, guides you through collecting samples, checks the quality of the result and saves it to the device's profile. A bare `/calibrate` continues the current task's calibration.
+The agent selects the matching calibration skill, guides sample collection at rest, archives raw observations and solver quality receipts under `.kinex/calib/` and writes validated values into `profile.yaml`. Bare `/calibrate` resumes the active calibration plan.
 
 ## 4. Give it a task
 
 ```text
-/devices          # what is in the workspace
-/ping all         # is everything responding?
+/devices          # list workspace devices and load state
+/ping all         # check live readiness without starting nodes
 ```
 
-Then describe the task in plain language. While it works:
+Describe the task in plain language. While the agent works:
 
 | Command | Effect |
 | --- | --- |
-| `/stop [device]` | Cancel the agent's response and stop the actuators |
+| `/stop [device]` | Cancel the agent's turn, cancel running programs and stop actuators immediately |
 | `/load <device>`, `/unload <device>` | Connect or release a device |
-| `/unregister <device>` | After confirmation, delete a device's profile, node and files |
+| `/unregister <device>` | After confirmation, unload a device and remove its profile, node and local files |
 
 ## Robots that already run ROS 2
 
-A Kinex device is a set of ROS 2 topics, services and actions, so a robot that already runs ROS 2 needs very little. Start its ROS stack, then onboard as above. Onboarding:
+A robot with an existing ROS 2 stack needs minimal wrapping — start your stack first, then run `/onboarding`:
 
-- **reuses your drivers.** A device either points straight at endpoints your stack already serves, or runs a small node that adapts a driver to the device's operations. Unloading a device never stops your stack.
-- **matches your setup.** It records your distribution in `.kinex/kinex.json` and uses your robot's ROS domain.
-- **builds your message types.** Packages with custom messages are listed in `python.interfaces`, so the agent's programs can use them.
-
-Kinex keeps its own ROS 2 environment in `.kinex/python`; your system ROS install is never changed. See [Kinex Python](/docs/workspace/#kinex-python).
+- **Reuses your drivers.** Profiles either point straight at topics, services and actions your stack already serves (`nodes: []`) or run a thin adapter node; unloading never stops your external stack.
+- **Matches your setup.** Onboarding records your ROS distribution in `.kinex/kinex.json` and joins your robot's `ROS_DOMAIN_ID`.
+- **Builds custom messages.** Custom interface packages listed in `python.interfaces` are built into [Kinex Python](/docs/workspace/#kinex-python) without touching your system ROS installation.
 
 ## Adding a device later
 
-Tell the agent what changed, or register one device directly:
+Describe what changed in conversation, or register a device or model directly:
 
 ```text
 /register rgbd
 /register sam3 on cuda:0
 ```
 
-`/register` takes a device type or a bundled template. It prepares the node and writes the profile without touching the hardware; `/load` brings it up.
+`/register` prepares the device's environment and writes `profile.yaml` without touching hardware; run `/load <device>` when ready to connect.

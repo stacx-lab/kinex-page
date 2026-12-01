@@ -30,16 +30,16 @@ const paths = [
       <HeroField />
       <div class="wrap hero-in">
         <div class="pitch">
-          <a class="release" href={url('/docs/#new-in-111')}>
+          <a class="release" href={url('/docs/#new-in-114')}>
             <span class="tag">v{site.version}</span>
-            <span>Programs, a function library and kinex-sim</span>
+            <span>Devices, world time, kinex-sim and self-improvement</span>
             <span aria-hidden="true">→</span>
           </a>
           <h1 id="hero-heading">One agent for <span class="hl">any robot</span>.</h1>
           <p class="sub">
             Tell <a class="self-link" href={url('/')} aria-label="Kinex home"><Wordmark /></a> about your robot and the job to do.
-            The agent reads the robot’s devices, controls it <b>one graph at a time</b>, checks every result against fresh sensor data,
-            and keeps the programs that work. In <b>simulation</b> and on <b>real hardware</b>.
+            The agent reads the robot’s devices, controls it <b>one graph at a time</b>, saves what works as <b>programs</b>
+            and distills <b>skills and code</b> from its own trials. In <b>simulation</b> and on <b>real hardware</b>.
           </p>
           <CopyCmd cmd={site.install} />
           <p class="platform-note">macOS and Linux · Node.js 22.19 or newer</p>
@@ -61,7 +61,7 @@ const paths = [
 
     <section class="wrap sec" id="architecture" aria-labelledby="architecture-heading">
       <SectionHead n="02" label="Architecture" title="Three layers between a coding agent and the physical world." id="architecture-heading">
-        <strong>Devices</strong> expose what the robot can do as typed ROS 2 interfaces. The <strong>graph</strong> is the Python the agent submits to perceive, compute and control. <strong>Skills</strong> carry the know-how for tasks such as calibration. Results and images flow back, and the agent decides what to do next.
+        <strong>Devices</strong> expose what the robot can do as typed ROS 2 interfaces. The <strong>graph</strong> is the Python the agent submits to perceive, compute and control. <strong>Skills</strong> carry reusable procedures — written by hand or distilled from experience. Results and images flow back, and the agent decides what to do next.
       </SectionHead>
       <ArchDiagram />
     </section>
@@ -102,7 +102,7 @@ const paths = [
     </section>
 
     <section class="wrap sec" id="physical-rsi" aria-labelledby="rsi-heading">
-      <SectionHead n="06" label="Physical recursive self-improvement" title="Robots that learn from their own experience." id="rsi-heading" />
+      <SectionHead n="06" label="Self-improvement" title="Robots that learn from their own experience." id="rsi-heading" />
       <PhysicalRSI />
     </section>
 

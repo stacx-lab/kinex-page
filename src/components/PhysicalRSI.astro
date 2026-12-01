@@ -2,6 +2,7 @@
 // Published run and rerun results from the Physical RSI page (D and BASE in
 // public/physical-rsi/index.html of stacx-lab.github.io).
 import rsi from '../data/physical-rsi.json';
+import { url } from '../lib/url';
 
 const percent = (count: number) => (100 * count / rsi.tasks).toFixed(1);
 const gain = percent(rsi.final.firstEpisode - rsi.baseline.firstEpisode);
@@ -15,8 +16,8 @@ const comparisons = [
 ---
 
 <div class="rsi-intro">
-  <p>Built on Kinex, <strong><a href={rsi.source}>Physical RSI</a></strong> turns robot trials into reusable skills and functions.
-    Seven rounds of recursive self-improvement produced <strong>{rsi.skills} skills and {rsi.functions} functions</strong>—and solved every RoboCasa task in the run.</p>
+  <p>Kinex turns simulation trials into lasting workspace assets: <code>/code-as-policy</code> refines a task program across seeds and layouts, while <code>/code-as-skill</code> distills reusable skills and <code>kinex.lib</code> code across tasks.
+    In our <strong><a href={rsi.source}>Physical RSI</a></strong> run on RoboCasa, seven rounds produced <strong>{rsi.skills} skills and {rsi.functions} functions</strong> — solving all {rsi.tasks} tasks.</p>
 </div>
 
 <div class="rsi-figures">
@@ -77,7 +78,10 @@ const comparisons = [
 </div>
 <div class="rsi-footer">
   <p>Simulation · one fixed scene per task · improvements to skills and code.</p>
-  <a href={rsi.source}>Explore Physical RSI <span aria-hidden="true">↗</span></a>
+  <div class="rsi-links">
+    <a href={url('/docs/self-improvement/')}>Self-improvement guide <span aria-hidden="true">→</span></a>
+    <a href={rsi.source}>Explore Physical RSI <span aria-hidden="true">↗</span></a>
+  </div>
 </div>
 
 <style>
@@ -85,6 +89,8 @@ const comparisons = [
   h3 { margin: 0 0 16px; font-size: var(--fs-4); font-weight: 600; letter-spacing: -0.02em; line-height: 1.35; }
   .rsi-intro p { max-width: 880px; margin: 0; color: var(--ink-2); line-height: 1.75; }
   .rsi-intro strong { color: var(--ink); font-weight: 600; }
+  .rsi-intro code { font-size: 0.88em; padding: 0.1em 0.38em; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--rule); color: var(--ink); }
+  .rsi-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   a { text-decoration: underline; text-underline-offset: 3px; }
   a:hover { color: var(--accent); }
   .rsi-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }

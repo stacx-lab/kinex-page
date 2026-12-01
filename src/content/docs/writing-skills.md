@@ -1,27 +1,25 @@
 ---
 title: Writing skills
-description: Teach the agent how your lab approaches a task — what goes in a skill, where it lives and how to improve it from real runs.
+description: Teach the agent how your lab approaches a task — what goes in a skill, where it lives and how to refine it from runs.
 group: Guides
 order: 40
 sources: ["docs/architecture.md", "docs/overview.md", "packages/core/src/skill/index.ts", "packages/core/src/tool/skill.txt"]
 ---
 
-The agent writes its own control programs. What it can't know is how *you* want a task approached. A skill tells it: a short written procedure that it loads whenever a task matches.
-
-Write one when you keep giving the same guidance, when your lab has a set way of doing something, or when a run went wrong and the lesson should stick.
+The agent writes its own control code; a **skill** tells it how *your lab* approaches a task. Write one when you keep giving the same operational guidance, when safety requires a specific sequence or when a failure taught a lesson worth keeping.
 
 ## Create a skill
 
-A skill is a folder under `.kinex/skills/` holding a `SKILL.md` and any supporting files:
+A skill is a folder under `.kinex/skills/` with a `SKILL.md` and optional reference notes beside it:
 
 ```text
 .kinex/skills/
 └── pick-and-place/
     ├── SKILL.md
-    └── bin-layout.md          # optional notes the skill refers to
+    └── bin-layout.md          # optional notes referenced by the skill
 ```
 
-`SKILL.md` starts with two lines of frontmatter, then plain Markdown:
+`SKILL.md` starts with single-line YAML frontmatter, followed by Markdown:
 
 ```markdown
 ---
@@ -41,39 +39,25 @@ description: Pick an object from the table and drop it in one of the bins, using
 
 | Field | Meaning |
 | --- | --- |
-| `name` | The skill's name. Defaults to the folder name. |
-| `description` | When the skill applies. The agent always sees this line and uses it to decide whether to load the skill. |
-
-Keep each value on one line.
+| `name` | Skill identifier (defaults to the folder name) |
+| `description` | One-line trigger shown in the agent's context so it knows when to load the skill |
 
 ## What to write
 
-Write for a capable colleague who knows robots and Python but has never seen your setup:
+Write for a capable colleague who knows robotics and Python but has never seen your cell:
 
-- **Say when it applies** in the `description`, in the words a task would use.
-- **Give the steps in order**, naming the devices, frames and objects that matter.
-- **Say how to check each step**: "confirm from the overhead camera" beats "make sure it worked".
-- **Say what to do when it goes wrong**: a missed grasp, an object out of reach.
-- **Leave out what the agent already knows.** It reads device profiles and writes its own programs, so don't restate operations or paste Python.
-
-Short skills work best. Put long reference material, such as a bin layout or a parts list, in files beside `SKILL.md` and mention them by relative path. If the procedure has a step worth running the same way every time, save that step as a [program](/docs/programs/) and have the skill name it.
+- **State when it applies** in `description`, using the words a task prompt would use.
+- **Order the stages**, naming the specific devices, frames and clearances that matter.
+- **Require concrete checks**: *"confirm from the overhead camera"* beats *"make sure it worked"*.
+- **Cover recovery**: what to do on a missed grasp, a stall or an occluded view.
+- **Skip boilerplate.** The agent already reads device profiles and `kinex.lib` signatures; move reusable code into [`.kinex/lib/` or `.kinex/programs/`](/docs/programs/) and reference it by name.
 
 ## Try it and improve it
 
-New and edited skills are picked up at the agent's next step, with no restart. Give a task that matches the description and watch for the `skill` call. To be sure it is used, name it: *"use the pick-and-place skill to put the red block in bin 2"*.
+Edited skills take effect on the agent's next step with no restart. Give a matching task (or name the skill explicitly) and check for the `skill` tool call.
 
-Real runs are the fastest way to a good skill:
+- **Draft from a good run.** After a task succeeds interactively, ask: *"write a skill for what we just did"*.
+- **Refine from recordings.** [Record](/docs/recording/) attempts and have the agent diagnose what failed.
+- **Distill automatically.** In simulation, run [`/code-as-skill`](/docs/self-improvement/) across a suite of tasks to evolve `.kinex/skills/` and `.kinex/lib/` together.
 
-- **Let the agent draft it.** After a task goes well: *"write a skill for what we just did"*.
-- **Learn from failures.** [Record](/docs/recording/) your runs, then: *"review the last three failed runs and update the pick-and-place skill"*.
-
-## Where skills live
-
-Kinex finds every `SKILL.md` under a `skills/` folder, at any depth, searching in this order:
-
-1. the `.kinex/skills/` nearest the current directory;
-2. `.kinex/skills/` in the directories above it;
-3. `~/.config/kinex/skills/`, for skills you want everywhere;
-4. the skills built into Kinex.
-
-The first skill found with a given name wins, so a project can replace a [bundled skill](/docs/skills/#bundled-skills) by defining one with the same name.
+Skills resolve nearest first — `.kinex/skills/`, ancestor `.kinex/skills/`, `~/.config/kinex/skills/`, then [bundled skills](/docs/skills/#bundled-skills) — so a project skill with the same name cleanly overrides a built-in one.

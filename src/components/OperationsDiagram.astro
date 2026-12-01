@@ -1,0 +1,146 @@
+---
+// Theme-aware message-flow diagram for the three ROS 2 device transports (service,
+// topic and action), adapted from Figure 3 of the Kinex technical report.
+---
+<figure class="ops-fig" role="group" aria-label="Message flow for service, topic and action operations">
+  <div class="ops-scroll" tabindex={0}>
+    <svg viewBox="0 0 920 264" role="img" aria-labelledby="ops-t ops-d">
+      <title id="ops-t">Service, topic and action operations</title>
+      <desc id="ops-d">Service sends one request and awaits one reply. Topic delivers a stream of messages (or accepts commands). Action sends a goal, streams progress feedback, supports optional cancellation and finishes with a result.</desc>
+      <defs>
+        <marker id="ops-cmd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="head-cmd" />
+        </marker>
+        <marker id="ops-ret" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="head-ret" />
+        </marker>
+        <marker id="ops-opt" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1L9 5L1 9Z" class="head-opt" />
+        </marker>
+        <pattern id="ops-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r="1.05" class="dot" />
+        </pattern>
+      </defs>
+
+      <rect width="920" height="264" rx="14" class="canvas" />
+      <rect width="920" height="264" rx="14" fill="url(#ops-dots)" />
+      <line x1="308" y1="22" x2="308" y2="242" class="sep" />
+      <line x1="612" y1="22" x2="612" y2="242" class="sep" />
+
+      {/* 1. Service */}
+      <text x="30" y="38" class="h">Service</text>
+      <text x="292" y="38" text-anchor="end" class="lbl">One-shot RPC</text>
+
+      <rect x="54" y="54" width="76" height="24" rx="6" class="actor" />
+      <text x="92" y="70" text-anchor="middle" class="actor-lbl">Program</text>
+      <rect x="190" y="54" width="76" height="24" rx="6" class="actor dev" />
+      <text x="228" y="70" text-anchor="middle" class="actor-lbl">SAM3</text>
+
+      <line x1="92" y1="78" x2="92" y2="196" class="life" />
+      <line x1="228" y1="78" x2="228" y2="196" class="life" />
+      <rect x="223" y="114" width="10" height="54" rx="3" class="busy" />
+
+      <path d="M92 114H221" class="msg cmd" />
+      <text x="157" y="107" text-anchor="middle" class="msg-lbl">image + prompt</text>
+      <path d="M223 168H94" class="msg ret" />
+      <text x="157" y="161" text-anchor="middle" class="msg-lbl">segmentation mask</text>
+
+      <rect x="26" y="212" width="268" height="34" rx="7" class="code-box" />
+      <text x="160" y="233" text-anchor="middle" class="code-txt">await dev.service("detect")(**kw)</text>
+
+      {/* 2. Topic */}
+      <text x="326" y="38" class="h">Topic</text>
+      <text x="596" y="38" text-anchor="end" class="lbl">Periodic stream</text>
+
+      <rect x="354" y="54" width="76" height="24" rx="6" class="actor dev" />
+      <text x="392" y="70" text-anchor="middle" class="actor-lbl">Camera</text>
+      <rect x="490" y="54" width="76" height="24" rx="6" class="actor" />
+      <text x="528" y="70" text-anchor="middle" class="actor-lbl">Program</text>
+
+      <line x1="392" y1="78" x2="392" y2="196" class="life" />
+      <line x1="528" y1="78" x2="528" y2="196" class="life" />
+
+      <path d="M392 108H526" class="msg ret" />
+      <text x="460" y="101" text-anchor="middle" class="msg-lbl">RGB frame 1</text>
+      <path d="M392 140H526" class="msg ret" />
+      <text x="460" y="133" text-anchor="middle" class="msg-lbl">RGB frame 2</text>
+      <path d="M392 172H526" class="msg ret" />
+      <text x="460" y="165" text-anchor="middle" class="msg-lbl">RGB frame 3</text>
+      <text x="460" y="191" text-anchor="middle" class="dots-more">⋮</text>
+
+      <rect x="326" y="212" width="268" height="34" rx="7" class="code-box" />
+      <text x="460" y="233" text-anchor="middle" class="code-txt">await cam.topic("image").next()</text>
+
+      {/* 3. Action */}
+      <text x="630" y="38" class="h">Action</text>
+      <text x="894" y="38" text-anchor="end" class="lbl">Long-running goal</text>
+
+      <rect x="654" y="54" width="76" height="24" rx="6" class="actor" />
+      <text x="692" y="70" text-anchor="middle" class="actor-lbl">Program</text>
+      <rect x="790" y="54" width="76" height="24" rx="6" class="actor dev" />
+      <text x="828" y="70" text-anchor="middle" class="actor-lbl">Arm</text>
+
+      <line x1="692" y1="78" x2="692" y2="196" class="life" />
+      <line x1="828" y1="78" x2="828" y2="196" class="life" />
+      <rect x="823" y="102" width="10" height="84" rx="3" class="busy" />
+
+      <path d="M692 102H821" class="msg cmd" />
+      <text x="757" y="96" text-anchor="middle" class="msg-lbl">move goal</text>
+      <path d="M823 130H694" class="msg ret" />
+      <text x="757" y="124" text-anchor="middle" class="msg-lbl">progress feedback</text>
+      <path d="M692 158H821" class="msg opt" />
+      <text x="757" y="152" text-anchor="middle" class="msg-lbl opt-lbl">cancel (optional)</text>
+      <path d="M823 186H694" class="msg ret" />
+      <text x="757" y="180" text-anchor="middle" class="msg-lbl">final result</text>
+
+      <rect x="626" y="212" width="268" height="34" rx="7" class="code-box" />
+      <text x="760" y="233" text-anchor="middle" class="code-txt">await arm.action("move")(**kw)</text>
+    </svg>
+  </div>
+</figure>
+
+<style>
+  .ops-fig { margin: 0.8em 0 1.2em; }
+  .ops-scroll { overflow-x: auto; border-radius: 14px; scrollbar-width: thin; }
+  .ops-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; width: 100%; min-width: 660px; height: auto; }
+  text { font-family: var(--font-body); }
+
+  .canvas { fill: var(--panel); stroke: var(--rule); }
+  .dot { fill: var(--ink); opacity: 0.08; }
+  .sep { stroke: var(--rule); stroke-dasharray: 4 4; }
+
+  .h { font-family: var(--font-head); font-size: 16.5px; font-weight: 600; fill: var(--ink); }
+  .lbl { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; fill: var(--ink-3); }
+
+  .actor { fill: var(--bg); stroke: var(--rule-2); stroke-width: 1.3; }
+  .actor.dev {
+    fill: color-mix(in srgb, var(--devices) 8%, var(--panel));
+    stroke: color-mix(in srgb, var(--devices) 50%, var(--rule));
+  }
+  .actor-lbl { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+  .life { stroke: var(--rule-2); stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .busy {
+    fill: color-mix(in srgb, var(--accent) 22%, var(--panel));
+    stroke: var(--accent);
+    stroke-width: 1.2;
+  }
+
+  .msg { fill: none; stroke-width: 1.5; }
+  .msg.cmd { stroke: var(--graph); marker-end: url(#ops-cmd); }
+  .msg.ret { stroke: var(--devices); marker-end: url(#ops-ret); }
+  .msg.opt { stroke: var(--ink-3); stroke-dasharray: 4 3; marker-end: url(#ops-opt); }
+  .head-cmd { fill: var(--graph); }
+  .head-ret { fill: var(--devices); }
+  .head-opt { fill: var(--ink-3); }
+
+  .msg-lbl { font-size: 11.5px; fill: var(--ink-2); }
+  .opt-lbl { fill: var(--ink-3); }
+  .dots-more { font-size: 14px; fill: var(--ink-3); }
+
+  .code-box {
+    fill: color-mix(in srgb, var(--accent) 6%, var(--bg-2));
+    stroke: color-mix(in srgb, var(--accent) 30%, var(--rule));
+  }
+  .code-txt { font-family: var(--font-mono); font-size: 11.2px; fill: var(--ink); letter-spacing: var(--tracking); }
+</style>

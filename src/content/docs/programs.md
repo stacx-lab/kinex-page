@@ -1,29 +1,29 @@
 ---
 title: Programs and the library
-description: Keep a program that worked, run it again without the agent, share functions through kinex.lib, ask a model for a judgment mid-program, and read a program as a flow chart.
+description: Keep a program that worked, run it again without the agent, share async utilities through kinex.lib, call a model mid-program, and inspect control flow as a chart.
 group: Guides
 order: 30
 label: Programs & library
-sources: ["docs/tools-and-skills.md", "docs/commands.md", "docs/overview.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py", "src/integration/extension.ts"]
+sources: ["docs/tools-and-skills.md", "docs/commands.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py"]
 ---
 
-Most [programs](/docs/graph/) are written for one moment and thrown away. Some are worth keeping: a pick-and-place that works, a routine that homes both arms. Kinex gives that code two homes in the workspace:
+Most [graphs](/docs/graph/) are written for one moment and thrown away. Code worth keeping has two homes in the workspace:
 
 ```text
 .kinex/
-├── programs/        # saved programs: complete scripts, run by path
-└── lib/             # the function library: functions that programs import
+├── programs/        # complete scripts, run by path
+└── lib/             # reusable modules that programs import
 ```
 
-A **program** is an entry point. A **library function** is a part of one.
+A **program** is an entry point. A **library function** is a building block inside one.
 
 ## Save a program and run it again
 
-Ask the agent to keep what it just ran:
+Ask the agent to keep a routine that worked:
 
 > Save that as a program that takes the object and the target as arguments.
 
-It writes the script to `.kinex/programs/`, reading its inputs with `args()`. From then on, anyone can run it:
+It writes the script to `.kinex/programs/`, reading inputs with `args()`. Anyone can run it from then on:
 
 | Caller | How |
 | --- | --- |
@@ -31,64 +31,63 @@ It writes the script to `.kinex/programs/`, reading its inputs with `args()`. Fr
 | The shell | `kinex run '/exec .kinex/programs/pick_place.py object="red block" target="blue pad"'` |
 | The agent | `exec` with `file` and `args` |
 
-`/exec` runs the program directly; no model is involved. It asks for no approval, since you typed it. `/stop` cancels it, and the usual rule applies: a program that fails or is cancelled stops the devices it commanded. The result shows in the session, images included, and the agent can read it afterwards.
-
-Arguments are `name=value` pairs. A value is read as JSON when it parses (`attempts=3`, `pose=[0.1,0.2]`, `object="red block"`) and as text otherwise. One JSON object can replace the pairs.
+- **No model in the loop.** `/exec` runs the Python file directly without an LLM turn or an approval prompt.
+- **Same safety rules.** `/stop` or Escape cancels it, and any failure stops every actuator the program commanded.
+- **Typed arguments.** `name=value` pairs parse as JSON when valid (`attempts=3`, `pose=[0.1,0.2]`, `object="red block"`) and as strings otherwise, or pass one JSON object.
 
 ## The function library
 
-`kinex.lib` is one Python package assembled from several places. A module nearer the workspace replaces one of the same name farther away:
+`kinex.lib` merges modules across four roots, nearest first:
 
 1. the workspace's `.kinex/lib/`;
-2. `.kinex/lib/` in the directories above it;
-3. `~/.config/kinex/lib/`, for functions you want everywhere;
+2. `.kinex/lib/` in ancestor directories;
+3. `~/.config/kinex/lib/`, shared across workspaces;
 4. the modules built into Kinex.
 
 | Built-in module | Covers |
 | --- | --- |
-| `lib.frames` | Poses between frames at a given time |
-| `lib.images` | Camera frames, pixel arrays, image files and camera geometry |
-| `lib.kinematics` | Forward and inverse kinematics from a device's URDF |
-| `lib.motion` | Joint trajectories and straight tool paths within velocity and acceleration limits |
-| `lib.calibration` | Sampling and solvers for [calibration](/docs/onboarding/#calibration) |
+| `lib.frames` | Stamped `tf2` transforms between frames |
+| `lib.images` | Camera frames, pixel arrays, PNG saving and projection geometry |
+| `lib.kinematics` | URDF forward and seed-local inverse kinematics |
+| `lib.motion` | Velocity- and acceleration-bounded joint and Cartesian paths |
+| `lib.calibration` | Settled sampling and numerical solvers for [calibration](/docs/onboarding/#calibration) |
 
 ### Add your own functions
 
-A library module is an ordinary Python file: a docstring that says what it holds, then functions with typed signatures and docstrings. Functions that touch devices are `async` and import `io` themselves.
+A library module is a plain Python file under `.kinex/lib/` with a module docstring and typed functions. Functions that touch devices or time are `async` and import `device` and `world` directly:
 
 ```python
 # .kinex/lib/tabletop.py
 """Tabletop manipulation for this cell. Poses are in arm/base."""
-from kinex import io
+from kinex import device, world
 
 async def grasp(position: float, settle_s: float = 0.5) -> bool:
     """Command the grip joint to position, wait settle_s and say whether it holds something."""
-    await io.publish("gripper.target", {"data": position})
-    await io.request("world.wait", duration_s=settle_s)
-    return (await io.read("gripper.grasped")).data
+    gripper = device("gripper")
+    await gripper.topic("target").publish({"data": position})
+    await world.wait(settle_s)
+    return (await gripper.topic("grasped").next()).data
 ```
 
-A program calls it as `await lib.tabletop.grasp(0.02)`. There is nothing to register: the signature and the docstring are the interface, and a new module is usable at the agent's next step.
+A program calls `await lib.tabletop.grasp(0.02)`. Nothing needs registering: the signature and docstring are the contract, picked up on the next run.
 
 ### Browse it
 
-`/lib` shows the library one level at a time, and the agent's `lib` tool does the same. Both read source files, so nothing runs.
+`/lib` and the agent's `lib` tool inspect source files progressively without starting Python:
 
 ```text
-/lib                      # modules, with where each comes from
-/lib images               # a module's docstring and function names
-/lib images.camera_frame  # a function's signature and docstring
+/lib                      # top-level modules and where each comes from
+/lib images               # a module's docstring and public function names
+/lib images.camera_frame  # one function's signature and docstring
 ```
-
-Good docstrings matter here. They are how the agent finds your function and learns to call it.
 
 ## Ask a model mid-program
 
-Some decisions need eyes: is the object centered, did the lid close? A program can ask a model with `subagent`, so a saved routine can judge what it sees without handing control back to the main agent.
+When a saved routine needs a visual check — *is the mug upright, did the drawer close?* — it can call `subagent` without handing control back to the main agent:
 
 ```python
 # .kinex/lib/judge.py
-"""Judgments a model makes for a program."""
+"""Visual checks a model makes inside a program."""
 from kinex import subagent
 from kinex.lib import images
 
@@ -102,27 +101,17 @@ async def upright(camera: str = "camera_wrist") -> bool:
     return answer == "yes"
 ```
 
-The subagent sees only the instruction and what `show` names. It has no tools and no memory of other calls, so the program states the form of the reply and checks it before acting. The robot doesn't pause while the model thinks, so ask when it is at rest.
-
-Subagents use the session's model unless you choose another:
-
-```text
-/subagent                              # show the current choice
-/subagent provider/model [thinking]    # use this model for every later call
-/subagent session                      # go back to the session's model
-```
-
-The choice persists across sessions. Subagents are available in standalone Kinex; the plugins don't provide them yet.
+- **Isolated call.** The subagent sees only the instruction and `show`, with no tools and no memory of other calls. State the exact output format and validate the reply before acting.
+- **Call at rest.** The program awaits the reply while a real robot or realtime simulator keeps running, so query when actuators are stationary.
+- **Model selection.** Calls use the session's model with thinking off unless overridden with `model="provider/model"` or `thinking=...`. Available in standalone Kinex.
 
 ## Read a program as a flow chart
 
-`/visualize` draws a program as a self-contained HTML page:
+`/visualize` renders any program or library function as a static, self-contained HTML flow chart under `.kinex/flow/`:
 
 ```text
 /visualize .kinex/programs/pick_place.py     # a whole program
 /visualize tabletop.grasp                    # one library function
 ```
 
-Each device operation, wait, subagent call and function call is a node. Click a call to open that function's chart in place, or any node to see its source lines. The chart is derived from source alone: nothing runs and no device is touched. Pages are written to `.kinex/flow/` unless you give another path.
-
-Use it to review a program before you let it move a robot, or to explain one to a colleague.
+Device calls, world waits, `asyncio.gather` branches, `subagent` checks and function calls appear as clickable nodes linked to their source lines — derived from AST inspection alone, without touching any device.

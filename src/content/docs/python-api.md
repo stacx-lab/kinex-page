@@ -1,132 +1,142 @@
 ---
 title: Python API
-description: What a program can import from kinex — io, runtime, the function library, values and errors.
+description: What a program imports from kinex — device, world, the function library, values and errors.
 group: Reference
 order: 30
-sources: ["docs/communication.md", "docs/tools-and-skills.md", "packages/core/README.md", "packages/core/assets/python/kinex/__init__.py", "packages/core/assets/python/kinex/communication.py", "packages/core/assets/python/kinex/runtime.py", "packages/core/assets/python/kinex/values.py", "packages/core/assets/python/kinex/lib/*.py"]
+sources: ["docs/communication.md", "docs/tools-and-skills.md", "packages/core/README.md", "packages/core/assets/python/kinex/__init__.py", "packages/core/assets/python/kinex/device.py", "packages/core/assets/python/kinex/world.py", "packages/core/assets/python/kinex/communication.py", "packages/core/assets/python/kinex/values.py", "packages/core/assets/python/kinex/lib/*.py", "packages/setup/assets/lib/calibration/*.py"]
 ---
 
-This is the API that [programs](/docs/graph/) and [library functions](/docs/programs/) use. Everything is imported from `kinex`:
+[Programs](/docs/graph/) and [library functions](/docs/programs/) import everything from `kinex`. Browse live docstrings and workspace additions any time with `/lib`.
 
 ```python
-from kinex import args, finish, io, lib, runtime, subagent, pose
+from kinex import args, device, finish, lib, plain, pose, robot, seconds, subagent, world
 ```
-
-The agent browses the same library with its `lib` tool, and you can with `/lib`. Docstrings in the source are the authority; this page is the map.
 
 ## Program
 
 | Call | Does |
 | --- | --- |
-| `args()` | The arguments this run was given, as a dict |
-| `finish(result=None, file=None)` | End the program. `result` is JSON-ready data; `file` is an image message, an image path or a list of them to attach for the agent. |
-| `await subagent(instruction, show=None, model=None, thinking=None, timeout_s=60)` | Ask a model for a judgment and return its reply as text. `show` maps names to images or values. |
-| `profile(device)` | The device's parsed `profile.yaml`: calibration, frames and typed facts |
-| `robot()` | The workspace manifest: identity and keep-out zones |
+| `args()` | Arguments passed to this `exec` run as a dict |
+| `finish(result=None, file=None)` | End the program with JSON-ready `result` data and optional image message(s) or path(s) in `file` |
+| `await subagent(instruction, *, show=None, model=None, thinking=None, timeout_s=60)` | Ask a stateless vision/text model for a judgment on named items in `show` and return its reply string |
+| `robot()` | Parsed `.kinex/workspace.yaml` manifest (`identity` and `safety.keep_out_zones`) |
 
-`finish` is the only way a program returns. Without it the result is `null`; an uncaught exception is the failure. Printed text comes back as bounded output. Images are never data: an image inside `result` is an error.
+`finish` is the only way a program returns structured output; ending without it returns `null`, and printed text arrives as bounded stderr/log output. Images belong in `file`, never inside `result`.
 
-## Devices: `io`
+## Devices
 
-Operations are named `<device>.<operation>`, as the profile declares them.
+`device(name)` returns a handle to a configured device; `.profile` and `.describe()` work even when the device is unloaded.
+
+| Member | Returns |
+| --- | --- |
+| `d = device(name)` | Handle for device `name` (for example `device("arm")`) |
+| `d.profile` | Parsed `profile.yaml` dict with resolved URDF kinematics, frames and calibration |
+| `d.describe()` | Device `description` and every declared operation with its full ROS interface |
+| `d.topic(name, *, depth=None)` | `Topic` handle for declared topic `name` (optional queue `depth` in `1..1024`) |
+| `d.service(name)` | `Service` handle for declared service `name` |
+| `d.action(name)` | `Action` handle for declared action `name` |
+
+### Topics, services and actions
 
 | Call | Does |
 | --- | --- |
-| `await io.read(op, timeout_s=None)` | The next message on an output topic |
-| `io.subscribe(op, depth=None)` | Follow an output topic. The stream has `await stream.next(timeout_s=...)`, `stream.latest(max_age_s=...)` and `stream.close()`, and works as a `with` block. |
-| `await io.publish(op, message)` | Send one message to an input topic. The message is a ROS message or a dict of its fields. |
-| `await io.request(op, **fields)` | Call a service and return its response. JSON services take keyword fields and return a dict. |
-| `await io.act(op, goal)` | Send an action goal and return a `Goal` once the device accepts it |
+| `await topic.next(timeout_s=None)` | Next message on an output topic (returns retained `transient_local` state on paused worlds; never advances world time) |
+| `topic.latest` | Most recently received message on the subscription, or `None` |
+| `async for msg in topic:` | Iterate incoming messages until broken or `topic.close()` is called |
+| `await topic.publish(message)` | Publish a ROS message or field dict to an input topic |
+| `await service(*args, **fields)` | Call a service and return its response (or decoded JSON payload for `custom_interfaces/srv/Json`) |
+| `goal = action(*args, **fields)` | Send an action goal immediately without advancing world time and return a `Goal` |
+| `await goal` | Wait on world time until `goal` finishes and return its result, or raise `RPCError` |
+| `await goal.cancel()` | Cancel an executing goal |
+| `endpoint.describe()` | Operation declaration and ROS message, service or action fields |
 
-A `Goal` has `status` (`executing`, then `succeeded`, `canceled` or `aborted`), `feedback`, `result`, `done`, `await goal.cancel()` and `await goal.wait()`. To wait for goals in a stepped simulation, pass them to the world: `await io.request("world.wait", goals=[goal], goal_timeout_s=5.0)`.
+A `Goal` exposes `goal.status` (`sending`, `executing`, `succeeded`, `canceled`, `aborted` or `rejected`), `goal.feedback` and `goal.result`. Send goals to multiple devices first and `await asyncio.gather(g1, g2)` to run motions concurrently; standalone scripts outside `exec` can open their own ROS scope with `async with kinex.communication.communication(catalog, domain_id=0):`.
 
-### World time
+## World time
 
-```python
-reply = await io.request("world.wait", duration_s=0.5)   # reply.time_s, reply.waited_s
-```
+Every program advances and measures workflow timing through `world`, whether running against physical hardware, a realtime simulator or a stepped simulator.
 
-One wait at a time. A wait of zero is an observation barrier: it returns once the world has caught up, without advancing it. Reading a topic never advances the world.
-
-## Discovery: `runtime`
-
-These work on unloaded devices and never move anything.
-
-| Call | Returns |
+| Call | Does |
 | --- | --- |
-| `runtime.devices()` | Every configured device with its type and readiness |
-| `runtime.device(name)` | One device's description and state |
-| `runtime.operations(device)` | The device's declared operations |
-| `runtime.describe("arm.joint_target")` | One operation's transport and full ROS message definition |
+| `await world.now()` | Return `Now(time_s, used_s, max_s)` in world seconds (`used_s` and `max_s` are `None` when unbounded) |
+| `await world.wait(seconds)` | Advance or wait `seconds` of world time and return the `time_s` reached (`wait(0)` is an observation barrier) |
+| `async for t in world.rate(hz):` | Tick `hz` times per world second; stepped simulators pause while the loop body executes |
 
 ## Values
 
-Each value has one form in a program, one when written down and one on the wire. Kinex converts between them at the edges.
+Kinex converts automatically between Python math types, JSON records and ROS 2 wire messages at operation boundaries.
 
 | Value | In a program | Written down | On the wire |
 | --- | --- | --- | --- |
-| Vector | NumPy array | List of numbers | The declared ROS array field |
-| Pose | SciPy `RigidTransform` | `[x, y, z, qx, qy, qz, qw]` | `Pose`, `Transform` |
-| Time | Seconds on the world clock | Seconds | `Time`, `Duration` |
-| Frame | `device:frame` or `device/frame` | The same | `frame_id` |
+| Vector | NumPy array | List of numbers | Declared ROS numeric array, `Point`, `Vector3` or `Quaternion` |
+| Pose | SciPy `RigidTransform` | `[x, y, z, qx, qy, qz, qw]` | `geometry_msgs/Pose` or `Transform` |
+| Time | Float world seconds | Seconds | `builtin_interfaces/Time` or `Duration` |
+| Frame | `device:frame` or `device/frame` | Same string | `header.frame_id` |
 
-| Call | Does |
+| Helper | Does |
 | --- | --- |
-| `pose(value)` | A `RigidTransform` from seven numbers, rows of them or a ROS pose message. Poses compose with `*`. |
-| `seconds(value)` | Seconds from a ROS time, a duration or a stamped message |
-| `plain(value)` | The JSON-ready form of any value, for a program that writes its own file |
+| `pose(value)` | Build a `RigidTransform` from `[x, y, z, qx, qy, qz, qw]`, batches of rows or a ROS pose/transform; compose with `*` |
+| `seconds(value)` | Extract float seconds from a number, ROS `Time`/`Duration` or stamped message |
+| `plain(value)` | Convert messages, poses, arrays and timestamps into JSON-serializable dicts and lists |
 
-`io.publish` and `io.request` accept these forms in a field mapping: seconds for a `Duration`, a pose for a `Pose`, an array for a numeric field.
-
-## Function library: `lib`
+## Function library
 
 ### `lib.frames`
 
 | Function | Returns |
 | --- | --- |
-| `await lookup_transform(target, source, stamp=None, timeout_s=5)` | The pose of `source` in `target`. Multiply it by a pose, or `apply` it to points, to express them in `target`. `stamp` is seconds or a stamped message; omit it for the latest. |
+| `await lookup_transform(target, source, stamp=None, timeout_s=5)` | `RigidTransform` of `source` in `target` (`T * p` or `T.apply(points)` expresses poses/points in `target`) |
 
 ### `lib.images`
 
 | Function | Returns |
 | --- | --- |
-| `await camera_frame(camera, timeout_s=None, eye=None)` | The current image and, for RGB-D, the depth from the same acquisition |
-| `await stereo_frame(camera, timeout_s=None)` | A stereo camera's left and right images |
-| `image_array(image)` | Pixels as a NumPy array: H×W×3 RGB, or H×W for depth |
-| `save_image(image)` | The path of a temporary PNG, as model devices take images |
-| `await camera_geometry(camera)` | The camera's geometry, with `await geometry.unproject(pixels)` to optical rays and `await geometry.project(points)` to pixels |
+| `await camera_frame(camera, timeout_s=None, eye=None)` | Current RGB frame and, for `rgbd` cameras, registered depth from the same capture |
+| `await stereo_frame(camera, timeout_s=None)` | Left and right synchronized images from a stereo `rgb` camera |
+| `image_array(image)` | NumPy array of pixels: `H×W×3` `uint8` RGB or `H×W` depth |
+| `save_image(image)` | Path to a temporary PNG suitable for model services or `finish(file=...)` |
+| `await camera_geometry(camera)` | `CameraGeometry` with `await geometry.unproject(pixels, stream="color")` and `await geometry.project(points, stream="color")` |
 
 ### `lib.kinematics`
 
 | Function | Returns |
 | --- | --- |
-| `joint_model(device)` | The device's kinematic model from its URDF: `model.names`, `model.joints`, `model.tips` |
-| `model.fk(positions, link=None)` | The link's pose in `<device>/base` |
-| `model.ik(target, seed, link=None)` | Joint positions near `seed` that reach the target pose. Options include `free_axis=[x, y, z]` and `position_only=True`. |
+| `joint_model(device)` | Kinematic model built from the device's URDF (`model.names`, `model.joints`, `model.tips`) |
+| `model.fk(positions, link=None)` | `RigidTransform` of `link` (default tip) in `<device>/base` |
+| `model.ik(target, seed, link=None, **options)` | Joint vector near `seed` reaching `target` (supports `free_axis=[x, y, z]` and `position_only=True`) |
 
-IK searches near the seed, so it never answers with a distant posture. When it fails it raises `IKError`, whose `details.reason` is `posture_change`, `out_of_reach` or `not_found`.
+`model.ik` searches locally around `seed` so solutions never flip to a distant branch. When no nearby solution exists, it raises `IKError` with `details.reason` set to `posture_change`, `out_of_reach` or `not_found`.
 
 ### `lib.motion`
 
 | Function | Returns |
 | --- | --- |
-| `trajectory(joints, start, target, period_s, fraction=1.0, max_velocity=None, max_acceleration=None)` | A synchronized rest-to-rest joint move: `plan.actions`, one row per sample, and `plan.duration_s` |
-| `cartesian(model, start, poses, period_s, ...)` | A straight tool path through one or more poses, solved by IK at each waypoint |
-| `planning_limits(joints, max_velocity=None, max_acceleration=None)` | The velocity and acceleration limits a plan would use |
+| `trajectory(joints, start, target, period_s, fraction=1.0, max_velocity=None, max_acceleration=None)` | Time-parameterized rest-to-rest joint plan (`plan.actions` and `plan.duration_s`) |
+| `cartesian(model, start, poses, period_s, max_step_m=0.005, max_step_rad=0.05, ...)` | Straight-line Cartesian path solved by seeded IK at each waypoint |
+| `planning_limits(joints, max_velocity=None, max_acceleration=None)` | Velocity and acceleration bounds used by trajectory generation |
 
-These plan and never touch a device. The program sends the plan through the device's command operation, waits and verifies arrival.
+Motion helpers only compute plans; your program publishes or sends the plan to the device, waits on `world` and verifies arrival.
 
 ### `lib.calibration`
 
-Calibration runs, sampling and the solvers `rigid`, `tcp`, `camera`, `sensor` and `base`, used by the [calibration skills](/docs/skills/#bundled-skills). Browse it with `/lib calibration`.
+`calibration.start(procedure, **roles)` and `calibration.resume(run)` open a run directory under `.kinex/calib/<run>/`, where `await run.sample(...)` logs timestamped observations and solver modules write verified receipts.
+
+| Module | Functions | Solves |
+| --- | --- | --- |
+| `lib.calibration.camera` | `observations`, `intrinsics`, `extrinsics`, `stereo_extrinsics`, `eye_to_eye` | Pinhole/fisheye intrinsics, eye-in-hand and eye-to-hand extrinsics and stereo baselines |
+| `lib.calibration.rigid` | `fit_mount`, `fit_dual` | Rigid base mounts and dual-arm inter-base transforms from 3D point correspondences |
+| `lib.calibration.tcp` | `fit` | Tool center point translation from multi-orientation pivot samples |
+| `lib.calibration.sensor` | `bias` | Static IMU accelerometer/gyroscope and force-torque zero-load bias |
+| `lib.calibration.base` | `verify` | Mobile base odometry scale and heading checks |
 
 ## Errors
 
 | Exception | Raised when |
 | --- | --- |
-| `kinex.OperationError` | A device rejects a request. It carries `operation`, `response` and `details`. |
-| `kinex.RPCError` | A call to the Kinex host fails; `code` says why, such as `subagent_failed` |
-| `lib.kinematics.IKError` | IK finds no nearby solution |
-| `TimeoutError` | A read, a request or a lookup runs out of time |
+| `kinex.OperationError` | A service or `world.wait` replies with failure (carries `operation`, `response` and `details`) |
+| `kinex.RPCError` | Host RPC or action goal fails (`code` such as `goal_rejected`, `goal_aborted`, `goal_canceled`, `world_unavailable` or `subagent_failed`) |
+| `lib.kinematics.IKError` | `model.ik` finds no valid posture near `seed` |
+| `lib.calibration.CalibrationError` | Calibration sampling or solver quality checks fail |
+| `TimeoutError` | A topic read, service request, action send or `tf2` lookup exceeds its timeout |
 
-An exception a program doesn't catch ends it as a failure, and Kinex then stops every device the program commanded.
+Any uncaught exception terminates the program as a failure and triggers `stop` on every device the program commanded.

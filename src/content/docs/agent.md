@@ -4,34 +4,32 @@ description: Choose a model, steer the agent while it works, set how much it ask
 group: Guides
 order: 10
 label: Working with the agent
-sources: ["README.md", "docs/agent-integration.md", "src/application.ts", "src/auth.ts", "src/arguments.ts", "src/sessions.ts", "src/settings.ts", "src/export.ts", "src/resume-hint.ts", "src/integration/interaction.ts", "src/integration/extension.ts", "src/integration/compaction.txt", "src/integration/default-extensions.ts"]
+sources: ["README.md", "docs/agent-integration.md", "src/application.ts", "src/auth.ts", "src/arguments.ts", "src/sessions.ts", "src/integration/interaction.ts", "src/integration/extension.ts", "src/integration/compaction.txt", "src/integration/default-extensions.ts"]
 ---
 
-Kinex is built on the [Pi](https://pi.dev) coding agent, bundled at version 1.6.0, so there is nothing extra to install. Pi provides the agent itself: model connections, the conversation loop, the terminal UI, sessions, compaction and the everyday coding tools. Kinex adds the robotics: devices, programs, skills, approvals and recording.
-
-If you have used Pi or a similar coding agent, this will feel familiar. Apart from approvals and devices, everything on this page works as it does in Pi; see [Pi's documentation](https://github.com/earendil-works/pi/tree/main/packages/coding-agent/docs) for more.
+Kinex is built on the [Pi](https://pi.dev) coding agent (v1.6.0), so there is nothing extra to install. Pi provides model connections, the conversation loop, sessions, compaction and the everyday coding tools; Kinex adds devices, graphs, skills, approvals and recording.
 
 ## Choosing a model
 
-The agent's model is the LLM that reads your requests and decides what to do. It is separate from the perception and policy models your robot uses, which are [model devices](/docs/models/). Device commands such as `/ping` and `/exec` need no model at all.
+The agent's model is the LLM that reads your requests and decides what to do. It is separate from the vision and policy models your robot uses, which run as [model devices](/docs/models/). Device commands such as `/ping` and `/exec` need no model at all.
 
 ```text
-/login              # connect a provider, with an OAuth subscription or an API key (or set one of the API-key environment variables Pi recognizes)
+/login              # connect a provider with OAuth or an API key
 /model              # pick a model
 /thinking high      # set reasoning effort
 ```
 
-You can also choose from the shell:
+Or from the shell:
 
 ```sh
 kinex --model provider/model
-kinex --model sonnet --provider anthropic     # match a model name within one provider
+kinex --model sonnet --provider anthropic     # match a model within one provider
 kinex --thinking xhigh                        # off, minimal, low, medium, high, xhigh or max
 ```
 
 ### Local or custom models
 
-To use a model you host yourself, add it to `~/.config/kinex/agent/models.json`:
+To use a self-hosted model, add it to `~/.config/kinex/agent/models.json` and select `local/your-model-name` with `/model`:
 
 ```json
 {
@@ -46,97 +44,53 @@ To use a model you host yourself, add it to `~/.config/kinex/agent/models.json`:
 }
 ```
 
-Start the model server, then choose `local/your-model-name` with `/model`. See Pi's [model configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) for all options.
-
-### Where credentials are kept
-
-Credentials live in `~/.local/share/kinex/agent/auth.json`, with a link at `~/.config/kinex/agent/auth.json` so every part of Kinex shares one login. If that location already holds different credentials, Kinex stops with `AuthPathConflict` rather than overwrite them; merge the two files and restart. Keep credentials out of device profiles: a device that needs a key, such as a hosted model, reads it from an environment variable.
+Credentials live in `~/.local/share/kinex/agent/auth.json`. Keep API keys for hosted [model devices](/docs/models/) in environment variables, never in device profiles.
 
 ## Talking to the agent
 
-Type a request and press Enter. While the agent is working, you can keep talking to it:
+While the agent is working, you can steer or interrupt it:
 
 | Key | Effect |
 | --- | --- |
 | Type and press Enter | Steer the current turn with new instructions |
 | **Alt+Enter** | Queue a follow-up for when the agent finishes |
-| **Escape** | Interrupt the agent |
-| **Ctrl+O** | Expand tool calls to see exactly what was run and returned |
+| **Escape** | Interrupt the agent's response (use `/stop` to stop the robot too) |
+| **Ctrl+O** | Expand tool calls to inspect source, output and returned images |
 
-Escape stops the agent's response, not the robot. To stop the robot as well, use `/stop`.
-
-A few other commands help day to day: `/copy` copies the agent's last reply, `/settings` opens preferences, `/hotkeys` lists every shortcut and `/quit` exits.
-
-Kinex also bundles two Pi extensions: [pi-web-search](https://www.npmjs.com/package/pi-web-search), which lets the agent search the web, and [pi-btw](https://www.npmjs.com/package/pi-btw), for side conversations that don't interrupt the main one. Side conversations use Pi's regular coding tools only, without your devices or Kinex's approval checks. You can add more Pi packages; see [Plugins](/docs/plugins/).
+Kinex bundles three Pi extensions: [pi-web-search](https://www.npmjs.com/package/pi-web-search) for web search, [pi-btw](https://www.npmjs.com/package/pi-btw) for side questions without touching devices, and [pi-subagents](https://www.npmjs.com/package/pi-subagents) for background workers in [self-improvement](/docs/self-improvement/) (kept hidden until a run starts, or opened with `KINEX_SUBAGENTS=on`). See [Plugins](/docs/plugins/) to add more.
 
 ## Approval modes
 
-Before the agent reads a device, runs a program or runs a shell command, Kinex checks whether it needs your approval. The approval mode sets how much it asks:
+Before the agent reads a device, runs a graph or runs a shell command, Kinex checks whether it needs your approval:
 
 | Mode | The agent's tool calls | The agent's questions to you |
 | --- | --- | --- |
-| `ask` (default) | Follow your permission rules, and ask you when a rule says to | You answer them |
-| `auto` | All allowed, even ones your rules deny | You answer them |
+| `ask` (default) | Follow your [permission rules](/docs/workspace/#permissions), prompting when required | You answer them |
+| `auto` | All allowed | You answer them |
 | `yolo` | All allowed | Answered automatically with "keep going" |
 
-Switch with `/mode` (or `/mode auto`), or start in a mode with `kinex --auto` or `kinex --yolo`. The current mode is shown in the footer.
+Switch with `/mode` (or `kinex --auto` / `kinex --yolo`). When prompted, you can **allow once**, **allow for the session** or **deny** (which halts the rest of that turn).
 
-When Kinex asks, you can **allow once**, **allow for the rest of the session**, or **deny**. Denying stops the rest of that turn, so related calls don't run without you. Switching mode clears the approvals you've granted for the session.
-
-In scripted runs without a terminal, nobody is there to answer. In `ask` mode a call that would prompt is denied, which ends the turn, and the agent's questions are answered with "no answer is available; use the evidence you have". See [Permissions](/docs/workspace/#permissions) for what each permission covers and how to set rules.
+- **Unattended runs.** Background workflows such as [self-improvement](/docs/self-improvement/) ask once for `unattended` permission, moving an `ask` session to `auto` so background trials can proceed without interactive prompts.
+- **Headless scripts.** Without a terminal, `ask` denies any call that would prompt; configure explicit rules in `kinex.json` or pass `--auto` / `--yolo`.
 
 ## Sessions
 
-A **session** is one conversation: your messages, the agent's replies and every tool call. It's separate from the **workspace**, the `.kinex/` folder that holds your devices, programs, skills and recordings. Switching sessions never changes the workspace, and vice versa.
-
-Each session is saved automatically. When you quit, Kinex prints the command to come back to it. To return later:
+A **session** is one conversation (`~/.local/share/kinex/agent/sessions/`), separate from the `.kinex/` **workspace** that holds your devices, programs, skills and recordings.
 
 ```sh
-kinex --continue              # the latest session in this workspace (-c)
-kinex --resume                # choose from a list (-r)
-kinex --session 3f2a          # a specific session, by ID or the start of one
+kinex --continue              # latest session in this workspace (-c)
+kinex --resume                # pick from a list (-r)
+kinex --session 3f2a          # open by ID prefix
 ```
 
-Inside Kinex, `/new` starts a fresh session and `/resume` switches to another. Sessions are stored as JSONL files under `~/.local/share/kinex/agent/sessions/`, grouped by workspace.
+Inside Kinex, `/new` starts a fresh session, `/resume` switches to another, and `/tree` or `/fork` branches from an earlier message.
 
-### Branching
+- **Same workspace.** Switching sessions (`/new`, `/resume`, `/fork`) keeps loaded devices connected, cancels in-flight calls, resets session grants and finalizes any active recording.
+- **Quit or workspace change.** Stops the nodes Kinex started; external stacks such as a simulator or your robot's own ROS 2 drivers keep running.
 
-Pi keeps each session as a tree, so you can go back and try something different without losing what came before:
+## Context and export
 
-| Command | Effect |
-| --- | --- |
-| `/tree` | Browse the session's branches and jump to any point |
-| `/fork` | Start a new session from an earlier message |
-| `/clone` | Copy the session as it is now |
-| `/name [name]` | Give the session a name |
+Long sessions compact with `/compact [instructions]`. Kinex preserves device names, calibration state and unverified motion in the summary and restores its robotics context afterwards; the agent still reads fresh sensor data whenever current state matters.
 
-### What happens to your devices
-
-Changing session within the same workspace (`/new`, `/resume`, `/fork`) keeps your devices connected, so you don't have to load them again. It does cancel any call still running, reset the permissions you granted for the session and finish any active recording. Quitting Kinex or switching to another workspace stops the nodes Kinex started; anything it only connected to, like a simulator or your robot's own ROS stack, keeps running.
-
-## Context and compaction
-
-Long conversations eventually fill the model's context window. Compaction summarizes the conversation so far so you can keep going:
-
-```text
-/compact                                      # summarize now
-/compact keep the calibration results in detail   # tell it what to preserve
-```
-
-Kinex makes sure compaction doesn't lose track of the robot. The summary keeps device names, calibration values and actions whose outcome isn't confirmed yet, and Kinex restores its robotics instructions afterwards. Old observations are still history, though: when the current state matters, the agent reads the device again.
-
-The footer shows how long you've been actively working in the session, not counting idle time.
-
-## Exporting a conversation
-
-To save or share a conversation:
-
-```text
-/export [path]        # save this session as HTML or JSONL
-```
-
-```sh
-kinex --export session.jsonl [output.html]    # convert a saved session, no model needed
-```
-
-Exports include file paths, tool output and images, so review them before sharing. To capture what the robot saw and did, use [Recording](/docs/recording/) instead.
+Save a conversation with `/export [path]` or `kinex --export session.jsonl [out.html]`. To record sensor streams and commands rather than the chat, use [Recording](/docs/recording/).

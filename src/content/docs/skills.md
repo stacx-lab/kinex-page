@@ -6,13 +6,13 @@ order: 40
 sources: ["docs/architecture.md", "docs/tools-and-skills.md", "packages/core/src/skill/index.ts", "packages/core/src/tool/skill.txt", "packages/core/assets/builtin/skill/setup-device/SKILL.md", "packages/setup/assets/builtin/skill/*/SKILL.md", "packages/setup/README.md"]
 ---
 
-A skill is a written procedure: what to do, in what order, what to check and what to watch out for. It is a `SKILL.md` file, optionally with notes or scripts beside it. Devices say what the robot can do and programs do it; a skill carries the know-how in between.
+A skill is a written procedure: what to do, in what order, what to check and what to watch out for. It is a `SKILL.md` file, optionally with notes or scripts beside it. [Devices](/docs/devices/) say what the robot can do and [programs](/docs/graph/) do it; a skill carries the know-how in between.
 
 ## How the agent uses skills
 
-The agent always sees every skill's name and one-line description. When a description matches the task, it loads the full instructions with the `skill` tool and then does the work itself, through [programs](/docs/graph/) and device calls. A skill runs nothing by being loaded, and it grants no extra permissions.
-
-You don't usually load skills yourself. [`/onboarding` and `/calibrate`](/docs/onboarding/) pick the ones the current task needs, and the agent loads others as tasks match them.
+- **Loaded progressively.** The agent always sees every skill's `name` and one-line `description`. When a description matches the task, it loads the full guide with the `skill` tool and carries out the steps through programs and device calls.
+- **No hidden execution.** Loading a skill runs no code and grants no extra permissions.
+- **Automatic selection.** [`/onboarding` and `/calibrate`](/docs/onboarding/) pick the setup skills a task needs, and the agent loads task skills on its own.
 
 ## Bundled skills
 
@@ -20,7 +20,7 @@ Kinex's own setup is written as skills:
 
 | Skill | Purpose |
 | --- | --- |
-| `setup-device` | Add or repair a device: choose a device guide, set up its node, write its profile and verify it. Covers every device type, including robots that already run ROS 2. |
+| `setup-device` | Add or repair a device: choose a device guide, set up its node, write its profile and verify readiness and `stop`. Covers every device type, including robots that already run ROS 2. |
 | `calibrate-camera-intrinsics` | A color camera's projection and distortion |
 | `calibrate-camera-extrinsics` | Where a camera is mounted, from robot poses and board observations |
 | `calibrate-tcp-offset` | Where the tool tip is, by touching one point from several poses |
@@ -32,7 +32,7 @@ Kinex's own setup is written as skills:
 | `calibrate-world-geometry` | Measured workspace bounds and surfaces |
 | `verify-base-interface`, `verify-base-motion`, `verify-base-posture` | A mobile base's control interface, its motion and stop behavior, and its height and attitude |
 
-The calibration skills measure and solve inside programs, with the functions in `kinex.lib.calibration`.
+The calibration skills sample and solve inside `exec` programs using `kinex.lib.calibration`.
 
 ### Device guides
 
@@ -42,4 +42,6 @@ To add your own, write `.kinex/device/<name>/DEVICE.md` for one device or `.kine
 
 ## Your own skills
 
-A `SKILL.md` under `.kinex/skills/` teaches the agent your procedures the same way, and is picked up at its next step. A project skill with a bundled skill's name replaces it. See [Writing skills](/docs/writing-skills/).
+- **Drop in and override.** A `SKILL.md` under `.kinex/skills/` (or `~/.config/kinex/skills/` everywhere) is picked up at the agent's next step, and replaces any bundled skill of the same name.
+- **Author or distill.** Write skills by hand to teach your lab's procedures (see [Writing skills](/docs/writing-skills/)), or distill them alongside `.kinex/lib/` utilities across simulation practice with [`/code-as-skill`](/docs/self-improvement/).
+- **Portable across hosts.** The same skills work in standalone Kinex and inside Pi, Claude Code and Codex via [plugins](/docs/plugins/).

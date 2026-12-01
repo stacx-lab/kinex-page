@@ -1,92 +1,89 @@
 ---
 title: Recording
-description: Record what your robot sees and does as rosbag2 bags, read the files you get, and put recordings to work.
+description: Capture camera video, compressed rosbag2 streams and session traces, inspect what was recorded and read recordings in Python.
 group: Guides
-order: 60
-sources: ["docs/agent-integration.md", "packages/core/src/commands.ts", "packages/core/src/record/spec.ts", "packages/core/src/tool/record.txt", "packages/core/src/record/layout.ts", "packages/core/src/record/schema.ts", "packages/core/assets/python/kinex/host/recording.py", "packages/core/src/config/config.ts", "src/cli.ts", "src/arguments.ts"]
+order: 70
+sources: ["docs/agent-integration.md", "docs/commands.md", "packages/core/src/commands.ts", "packages/core/src/record/spec.ts", "packages/core/src/tool/record.txt", "packages/core/src/record/layout.ts", "packages/core/src/record/schema.ts"]
 ---
 
-A recording captures what your devices observed and what they were commanded to do while Kinex works on a task, together with the conversation that drove it. Use it to review a run, compare trials or collect data.
+A recording captures what your devices observed and what they were commanded to do across turns, alongside the conversation that drove the run. Recording is passive: it never advances simulation time.
 
 ## How to record
 
 ### In a session
 
-Only loaded devices can be recorded. Start a recording with the devices you want and the highest rate, in Hz, to record each at. Anything after the rates is the task instruction:
+Only loaded devices can be recorded. Name each device with its max rate in Hz, or set rates and formats per operation:
 
 ```text
-/record start arm=10 gripper=10 wrist_cam=5 pick up the red mug and place it in the bin
+/record start arm=10 gripper=10 wrist_cam=5 pick up the red mug
+/record start wrist_cam.image=10 wrist_cam.depth=2       # lower rate for heavy depth frames
+/record start wrist_cam.image=10:bag                     # lossless raw pixels instead of MP4
 ```
 
-Then let the agent work, or steer it yourself. The recording keeps running across turns and while the agent thinks. Along the way:
+While the agent works:
 
 ```text
-/record snap wrist_cam grasp attempt     # mark a moment and save the camera's current image
-/record status                           # check counts and any problems
+/record snap wrist_cam grasp attempt     # save a snapshot and mark the timeline
+/record status                           # inspect message counts and drops
+/record stop success Mug placed cleanly  # finalize with success, failure or partial
 ```
 
-When the task is done, stop and label how it went (`success`, `failure` or `partial`), with an optional note:
+`/record snap` without an active recording saves a standalone snapshot.
 
-```text
-/record stop success Mug placed in the bin on the first try
-```
-
-The device list and rates are fixed once a recording starts. To change them, stop and start a new one. `/record snap` without a running recording saves a standalone snapshot.
-
-### In scripted runs
-
-Pass the devices and rates to a headless run; the recording covers the whole task:
+### In scripted and agent-driven runs
 
 ```sh
-kinex -p --record "arm=10 gripper=10 wrist_cam=5" "Pick up the red mug and place it in the bin"
+kinex -p --record "arm=10 wrist_cam.image=10 wrist_cam.depth=2" "Pick up the red mug"
+kinex --enable-recording                 # expose the record tool so the agent can record trials
 ```
-
-### Letting the agent record
-
-Start Kinex with `--enable-recording` to give the agent the `record` tool. It can then start, snap and stop recordings itself, for example to capture each attempt in a series of trials.
 
 ## What you get
 
-Each recording is a folder under `.kinex/recordings/`:
+Each recording writes a folder under `.kinex/recordings/`:
 
 ```text
 .kinex/recordings/rec_00mv475jct0000ur/
-├── recording.json          # summary: task, devices, rates, counts, outcome
-├── timeline.jsonl          # what happened when: start, tool calls, notes (including snaps), stop
-├── trace.json              # the conversation: messages and tool calls
-├── profile/                # workspace.yaml and device profiles as they were at the start
+├── recording.json          # manifest: task, rates, formats, counts, outcome
+├── timeline.jsonl          # start, tool calls, snaps and stop
+├── trace.json              # conversation messages and tool calls
+├── profile/                # snapshot of workspace.yaml and device profiles
+├── tf/bag/                 # workspace /clock and /tf, recorded once for the domain
 ├── devices/
 │   ├── wrist_cam/
 │   │   ├── stream/
-│   │   │   ├── bag/              # rosbag2 bag: every recorded message
-│   │   │   ├── operations.json   # the recorded operations and their ROS topics
-│   │   │   └── samples.jsonl     # one line per recorded message
-│   │   ├── frames/         # images saved by /record snap
-│   │   └── events.jsonl    # calls the agent made with its device tools
+│   │   │   ├── image.mp4         # fragmented H.264 video for 8-bit color
+│   │   │   ├── bag/              # Zstd-compressed MCAP bag for depth and typed topics
+│   │   │   ├── operations.json   # recorded operations and ROS topic names
+│   │   │   └── samples.jsonl     # per-sample world time, epoch and video frame index
+│   │   ├── frames/               # images from /record snap
+│   │   └── events.jsonl          # direct device-tool calls
 │   └── arm/
 │       └── ...
-└── passive/                # other devices the agent used but you didn't list
+└── passive/                # other devices the agent touched outside your spec
 ```
 
-Each device's stream is a standard [rosbag2](https://github.com/ros2/rosbag2) bag (SQLite storage, CDR serialization) with the full typed ROS messages of its topics: joint states, the commands sent to it, and color and depth images for cameras. The world clock and TF go into every bag, so you can line up streams and recover frame transforms afterwards. There are no video files; images stay as `sensor_msgs/Image` messages.
+Kinex stores each kind of data in the form that suits it:
 
-By default a recording covers all of a device's declared topics. Rates are in world time and cap how often each output topic is recorded; commands, the clock and TF are recorded in full. A paused simulation records nothing new.
+| Data | Stored as | Details |
+| --- | --- | --- |
+| 8-bit color images | `stream/<operation>.mp4` | Fragmented H.264 (2–3 orders smaller, readable even if interrupted); use `:bag` for lossless pixels |
+| Depth, states and commands | `stream/bag/` | Zstd-compressed [rosbag2](https://github.com/ros2/rosbag2) MCAP bag (SQLite fallback if MCAP is absent) |
+| Clock and transforms | `tf/bag/` | Recorded once for all devices, without rate filtering |
+| Frame timing | `samples.jsonl` | Authoritative world-time stamp and frame index (never rely on nominal MP4 FPS) |
 
 ### Checking a recording
 
-`/record status` and `recording.json` report, for each device, how many messages were recorded and whether any were lost or failed. Check them before relying on a recording. A device that fails doesn't stop the others.
-
-Recordings end when you stop them, when they reach the size limit (`record.max_mb` in `.kinex/kinex.json`, 4096 MB by default), or when Kinex shuts down. Unloading a device ends its part of the recording.
+`/record status` and `recording.json` report sample counts, rate-filtered outputs and any queue drops per device. Recordings stop when you run `/record stop`, when `record.max_mb` in `.kinex/kinex.json` is reached (`4096` MB default), or when Kinex exits.
 
 ## Opening a recording
 
-If you have ROS 2 installed, the usual tools work on each bag:
+Standard ROS 2 tools inspect any `bag/` folder directly:
 
 ```sh
 ros2 bag info .kinex/recordings/rec_00mv475jct0000ur/devices/arm/stream/bag
 ```
 
-Kinex Python includes `rosbag2_py`, so the agent can read bags in a program. This one reads the arm's joint states from a bag passed in `args`:
+Kinex Python includes `rosbag2_py`, so a program can read MCAP bags directly:
 
 ```python
 import rosbag2_py
@@ -95,9 +92,9 @@ from rosidl_runtime_py.utilities import get_message
 from kinex import args, finish
 
 reader = rosbag2_py.SequentialReader()
-reader.open(rosbag2_py.StorageOptions(uri=args()["bag"], storage_id="sqlite3"),
+reader.open(rosbag2_py.StorageOptions(uri=args()["bag"], storage_id="mcap"),
             rosbag2_py.ConverterOptions("cdr", "cdr"))
-types = {topic.name: get_message(topic.type) for topic in reader.get_all_topics_and_types()}
+types = {t.name: get_message(t.type) for t in reader.get_all_topics_and_types()}
 positions = []
 while reader.has_next():
     topic, data, _ = reader.read_next()
@@ -106,13 +103,9 @@ while reader.has_next():
 finish({"topics": sorted(types), "joint_states": len(positions), "last": positions[-1:]})
 ```
 
-Topics in the bag use each operation's ROS topic name, which `operations.json` lists next to the bag. Messages keep their original header stamps in world time; use those to line up streams.
-
 ## Using recordings
 
-Each recording keeps the instruction, the outcome, the conversation and the exact device data, which makes it useful beyond review:
+- **Diagnosing failures.** Point the agent at past recordings to inspect trajectories, camera views and timing around a missed step.
+- **Training policies.** Synchronized MP4 views, proprioception, commanded targets and outcome labels convert cleanly into episodes for [model devices](/docs/models/#run-a-policy).
 
-- **Improving skills and programs.** Point the agent at past recordings: *"review the last three failed runs and update the pick-and-place skill"*. It can compare failed and successful attempts and turn what it finds into better [skills](/docs/writing-skills/), [library functions](/docs/programs/) or parameters.
-- **Training models.** Observations, commanded actions and outcome labels are already in the shape of robot-learning episodes, so recordings convert to training data for policies that then run as [model devices](/docs/models/#run-a-policy).
-
-To save just the conversation, use `/export` instead; see [Working with the agent](/docs/agent/).
+To export only the chat transcript, use `/export` (see [Working with the agent](/docs/agent/)).

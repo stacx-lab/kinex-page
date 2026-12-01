@@ -49,7 +49,10 @@ const robots = [
     <pre class="cmds" aria-label="Three commands from task to session"><code><span class="p">$</span> kinex-sim setup  libero/libero-spatial-01 --directory ws --domain-id 83
 <span class="p">$</span> kinex-sim launch libero/libero-spatial-01 --execution-mode stepped --domain-id 83
 <span class="p">$</span> cd ws && kinex</code></pre>
-    <a class="more" href={url('/docs/simulators/')}>Run your first simulated task →</a>
+    <div class="more-row">
+      <a class="more" href={url('/docs/simulators/')}>Run your first simulated task →</a>
+      <a class="more sub-more" href={url('/docs/kinex-sim/')}>CLI &amp; benchmark reference →</a>
+    </div>
   </section>
 
   <div class="side">
@@ -112,7 +115,11 @@ const robots = [
   }
   .p { color: var(--accent); user-select: none; }
   :global(:root[data-theme='light']) .cmds .p { color: #a49ef7; }
+  .more-row { margin-top: auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: baseline; }
   .more { margin-top: auto; padding-top: 16px; font-size: 14.5px; font-weight: 700; color: var(--accent-ink); }
+  .more-row .more { margin-top: 0; padding-top: 0; }
+  .sub-more { font-weight: 600; color: var(--ink-2); }
+  .sub-more:hover { color: var(--accent-ink); }
   .more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   .prompt {

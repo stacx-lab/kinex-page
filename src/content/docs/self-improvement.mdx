@@ -1,0 +1,74 @@
+---
+title: Self-improvement
+description: Let Kinex practice simulated tasks in parallel sandboxes and distill verified programs, libraries and skills back into .kinex/.
+group: Guides
+order: 50
+label: Self-improvement
+sources: ["docs/self-improve.md", "packages/self-improve/README.md", "packages/self-improve/src/strategies/code-as-skill/index.ts", "packages/self-improve/src/strategies/code-as-policy/index.ts"]
+---
+
+import SelfImproveDiagram from '../../components/SelfImproveDiagram.astro';
+
+Static tool wrappers cap an agent at zero-shot reasoning. Because Kinex stores routines, utilities and procedures as ordinary files in `.kinex/`, the agent can practice in [kinex-sim](/docs/simulators/), learn from objective outcomes and write verified improvements back into its own workspace.
+
+## Two paradigms
+
+| | Code-as-Policy (`/code-as-policy`) | Code-as-Skill (`/code-as-skill`) |
+| --- | --- | --- |
+| **Task scope** | One target task across varying layouts, shapes and lighting | A suite of tasks sharing one robot embodiment |
+| **Deliverable** | Standalone `asyncio` task program (`.kinex/programs/*.py`) | Versioned library (`L0 → Lk`) of `kinex.lib` functions (`lib/`) and playbooks (`skills/`) |
+| **At deployment** | Runs end to end via `exec` or `/exec` with minimal or zero LLM turns | Installed verbatim into `.kinex/`, transferring to unseen tasks |
+
+## How a wave runs
+
+<SelfImproveDiagram />
+
+1. **Plan and approve.** Your session resolves the target tasks, round count and concurrency into a plan. Once you approve the single `unattended` prompt, a deterministic scheduler drives the run in the background while your terminal stays responsive.
+2. **Sandboxed trials.** Each worker runs inside an isolated Bubblewrap or Docker sandbox against a stepped `kinex-sim` instance on its own ROS domain. Simulator control and `kinex-sim judge` stay outside the sandbox, so workers can neither stop the simulator nor forge verdicts.
+3. **Distill and validate.** Between waves, a separate distiller compares traces and images across successes and failures, refines the code or skills, and passes static validation (syntax, frontmatter, symbol checks and no built-in collisions) before publishing the next version.
+
+## Code-as-Policy
+
+Use `/code-as-policy` when you want one reliable closed-loop script for a specific task across scene variations:
+
+```text
+/code-as-policy robodojo/pack-objects-into-box across layouts, four rounds
+/code-as-policy status
+/code-as-policy stop
+```
+
+Instead of hard-coding coordinates from one scene, each distillation round adds perception and recovery guards — such as verifying contact after a grasp and retrying before placement — until one `.kinex/programs/<task>.py` script generalizes across fresh seeds:
+
+```python
+async def main():
+    cube = await lib.grasp.locate("blue cube")
+    tray = await lib.grasp.locate("tray")
+    await lib.grasp.pick(cube)
+    if not await lib.grasp.holding():
+        await lib.grasp.regrasp(cube)
+    await lib.grasp.place(tray)
+```
+
+## Code-as-Skill
+
+Use `/code-as-skill` to build reusable tools and procedures across a multi-task benchmark or workspace domain:
+
+```text
+/code-as-skill ten RoboCasa door tasks, three rounds    # plan, approve and start
+/code-as-skill robocasa/* six rounds, batches of 10, 20, 40
+/code-as-skill status                                   # solved counts per library version
+/code-as-skill install L2                               # copy L2 into this workspace's .kinex/
+/code-as-skill resume                                   # continue an interrupted run from disk
+/code-as-skill stop                                     # stop active background jobs
+```
+
+- **Verbatim installation.** `/code-as-skill install <version>` copies the version's `lib/`, `skills/`, `programs/` and workspace `brief.md` straight into `.kinex/` with no custom runtime hooks.
+- **Sim-to-real transfer.** Because simulated and physical workspaces share the same [device contract and `world` clock](/docs/architecture/#the-world-device-owns-time), distilled libraries and programs transfer directly to calibrated hardware.
+
+## Requirements
+
+| Requirement | Why |
+| --- | --- |
+| Linux with [kinex-sim](/docs/simulators/) prepared | Runs parallel stepped episodes and out-of-band benchmark evaluators |
+| [Bubblewrap](https://github.com/containers/bubblewrap) (user namespaces) or Docker | Mandatory OS sandboxing for every worker and distiller; runs are refused without one |
+| Standalone `kinex` | Uses the bundled `pi-subagents` extension for background waves |

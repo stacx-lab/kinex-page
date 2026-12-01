@@ -5,9 +5,9 @@ import { url } from '../lib/url';
 interface Props { diagramOnly?: boolean }
 const { diagramOnly = false } = Astro.props;
 const layers = [
-  { id: 'skills', name: 'Skills', what: 'Procedures, references and required evidence', chips: ['setup-device', 'calibrate-*', 'verify-*'], y: 84, href: '/docs/skills/',
-    more: 'Written know-how the agent loads when a task calls for it. Loading a skill runs nothing and grants nothing.' },
-  { id: 'graph', name: 'Graph', what: 'Python the agent submits to perceive and control', chips: ['exec', 'kinex.lib', 'saved programs'], y: 214, href: '/docs/graph/',
+  { id: 'skills', name: 'Skills', what: 'Procedures, calibration and distilled know-how', chips: ['setup-device', 'calibrate-*', 'learned'], y: 84, href: '/docs/skills/',
+    more: 'Written procedures loaded on demand — shipped with Kinex, written for your lab or distilled from trials with /code-as-skill.' },
+  { id: 'graph', name: 'Graph', what: 'Python the agent submits to perceive and control', chips: ['exec', 'device · world', 'kinex.lib'], y: 214, href: '/docs/graph/',
     more: 'The agent submits a graph, runs it with exec and reads back a result and images. Then the next one. Graphs that work are saved as programs.' },
   { id: 'devices', name: 'Devices', what: 'Typed ROS 2 interfaces, profiles and nodes', chips: ['arm', 'camera', 'sam3', 'world'], y: 400, href: '/docs/devices/',
     more: 'Arms, cameras, models and a clock, each a set of ROS 2 topics, services and actions described by a profile.' },
