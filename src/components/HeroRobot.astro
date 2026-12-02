@@ -2,139 +2,141 @@
 import { heroRobots } from '../data/hero-robots';
 ---
 
-<figure class="cad-hero" data-cad-hero aria-label="Interactive multi-robot 3D schematic and ROS 2 device inspector">
-  <div class="cad-viewport">
-    <canvas class="cad-canvas" data-cad-canvas aria-label="Four 3D robots with clickable ROS 2 devices"></canvas>
+<figure class="cad-hero" data-cad-hero aria-label="Interactive 3D robot schematic and ROS 2 device inspector">
+  <div class="cad-viewport" data-cad-viewport>
+    <canvas
+      class="cad-canvas"
+      data-cad-canvas
+      aria-label="Interactive 3D robot — hover any hardware module to inspect its ROS 2 topics, services and actions"
+    ></canvas>
 
-    <!-- Active Robot's Device Callout Pills -->
-    {heroRobots.map((robot, rIdx) => (
-      <div class:list={['cad-pins', { 'is-hidden': rIdx !== 0 }]} data-robot-pins={robot.id}>
-        {robot.devices.map((d) => (
-          <button
-            type="button"
-            class={`cad-pin tone-${d.tone}`}
-            data-cad-pin={d.id}
-            data-pin-robot={robot.id}
-            aria-label={`Inspect ${d.label} (${d.type}) on ${robot.name}`}
-          >
-            <i aria-hidden="true"></i>
-            <span class="p-name">{d.label}</span>
-            <small class="p-type">{d.type}</small>
-          </button>
-        ))}
-      </div>
-    ))}
-
-    <!-- Miniature Peripheral Robot Nameplates -->
-    <div class="mini-labels" data-mini-labels aria-label="Switch active robot embodiment">
-      {heroRobots.map((robot, rIdx) => (
-        <button
-          type="button"
-          class="mini-tag"
-          data-mini-btn={rIdx}
-          hidden={rIdx === 0}
-          aria-label={`Bring ${robot.name} (${robot.shortTag}) to center stage`}
-        >
-          <strong>{robot.name}</strong>
-          <span>{robot.dof}</span>
-        </button>
-      ))}
-    </div>
-
-    <!-- Dynamically Positioned Left/Right ROS 2 Inspector Panel -->
-    <aside class="ros-panel" data-ros-panel data-side="right" aria-live="polite" hidden>
-      <div class="rp-topbar">
-        <span class="kicker" data-rp-robot-name>Wheeled Bimanual</span>
-        <button type="button" class="rp-back" data-cad-reset aria-label="Back to robot overview">
-          ← Robot <kbd>Esc</kbd>
-        </button>
-      </div>
-
+    <!-- Floating Hover / Pinned ROS 2 Inspector Popover -->
+    <aside class="ros-popover" data-ros-popover hidden aria-live="polite">
       {heroRobots.flatMap((robot) =>
         robot.devices.map((d) => (
           <div
-            class={`rp-body tone-${d.tone}`}
-            data-node-card={`${robot.id}:${d.id}`}
+            class={`pop-card tone-${d.tone}`}
+            data-pop-card={`${robot.id}:${d.id}`}
             hidden
           >
-            <header class="rp-head">
-              <div class="rp-title">
-                <span class="rp-dot"></span>
+            <header class="pop-head">
+              <div class="pop-title-row">
+                <span class="pop-dot"></span>
                 <strong>device('{d.label}')</strong>
-                <span class="rp-chip">{d.type}</span>
-                <span class="rp-hz">{d.hz}</span>
+                <span class="pop-chip">{d.type}</span>
+                <span class="pop-hz">{d.hz}</span>
+                <button
+                  type="button"
+                  class="pop-close"
+                  data-pop-close
+                  aria-label="Close device inspector"
+                  hidden
+                >
+                  ×
+                </button>
               </div>
-              <div class="rp-meta-row">
+              <div class="pop-meta">
                 <code>{d.node}</code>
-                <span class="sep">·</span>
+                <span class="sep" aria-hidden="true">·</span>
                 <code class="tf-txt">tf2: {d.frame}</code>
               </div>
             </header>
 
-            <!-- Upgraded Fancy Multi-Channel Live Waveform Scope -->
-            <div class="rp-scope">
-              <div class="rp-scope-bar">
-                <span class="scope-live"><i></i>LIVE STREAM</span>
-                <code data-telemetry-txt={`${robot.id}:${d.id}`} data-fmt={d.telemetryFmt}>{d.telemetryFmt}</code>
+            <div class="pop-ops">
+              <div class="pop-ops-head">
+                <span>ROS 2 Type</span>
+                <span>Operation &amp; Interface</span>
               </div>
-              <canvas
-                class="scope-cv"
-                width="316"
-                height="48"
-                data-scope-cv={`${robot.id}:${d.id}`}
-                data-wave-kind={d.waveKind}
-                data-tone={d.tone}
-              ></canvas>
-            </div>
-
-            <!-- Concrete Kinex Operation <-> ROS 2 Endpoint Mapping -->
-            <div class="map-block">
-              <div class="map-head">
-                <span>Kinex API</span>
-                <span>ROS 2 endpoint &amp; interface</span>
-              </div>
-              <ul class="ep-rows">
+              <ul class="op-list">
                 {d.mappings.map((m) => (
-                  <li>
-                    <code class="op-call">{m.op}</code>
-                    <span class={`dir dir-${m.dir.toLowerCase()}`}>{m.dir}</span>
-                    <div class="ep-col">
-                      <code>{m.endpoint}</code>
-                      <small>{m.rosType}</small>
+                  <li class={`op-row kind-${m.rosKind}`}>
+                    <span
+                      class={`ros-badge kind-${m.rosKind}`}
+                      title={
+                        m.rosKind === 'topic'
+                          ? m.dir === 'in'
+                            ? 'ROS 2 Topic (command input / subscribe)'
+                            : 'ROS 2 Topic (sensor output / publish)'
+                          : m.rosKind === 'service'
+                            ? 'ROS 2 Service (request / response RPC)'
+                            : 'ROS 2 Action (goal / feedback / result)'
+                      }
+                    >
+                      {m.rosKind === 'topic' ? (
+                        <>
+                          TOPIC<span class="dir-arrow" aria-hidden="true">{m.dir === 'in' ? '↓' : '↑'}</span>
+                        </>
+                      ) : m.rosKind === 'service' ? (
+                        'SERVICE'
+                      ) : (
+                        'ACTION'
+                      )}
+                    </span>
+                    <div class="op-detail">
+                      <div class="op-main">
+                        <code class="op-name">{m.op}</code>
+                        <code class="op-ep">{m.endpoint}</code>
+                      </div>
+                      <small class="op-type">{m.rosType}</small>
                     </div>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <!-- Inline Code + profile.yaml Switcher -->
-            <div class="code-box" data-code-box>
-              <div class="code-bar">
-                <button type="button" class="cb-tab active" data-code-tab="py">exec Python</button>
-                <button type="button" class="cb-tab" data-code-tab="yaml">profile.yaml</button>
-              </div>
-              <pre class="rp-code" data-code-pane="py"><code>{d.python}</code></pre>
-              <pre class="rp-code" data-code-pane="yaml" hidden><code>{d.yaml}</code></pre>
-            </div>
+            <pre class="pop-code"><code>{d.python}</code></pre>
           </div>
         ))
       )}
-
-      {heroRobots.map((robot, rIdx) => (
-        <footer class="rp-dock" data-robot-dock={robot.id} hidden={rIdx !== 0} aria-label="Switch device on this robot">
-          {robot.devices.map((d) => (
-            <button type="button" class={`dock-chip tone-${d.tone}`} data-dock-jump={d.id} data-dock-robot={robot.id}>
-              <i></i><span>{d.label}</span>
-            </button>
-          ))}
-        </footer>
-      ))}
     </aside>
   </div>
 
-  <figcaption class="cad-caption" data-cad-caption>
-    <span>Drag to orbit · Click a device to inspect ROS 2 · Click any side robot to switch embodiment</span>
-  </figcaption>
+  <!-- Clean Bottom Controls: Robot Switcher + Explode/Assemble -->
+  <div class="cad-toolbar">
+    <div class="robot-tabs" role="tablist" aria-label="Switch robot embodiment">
+      {heroRobots.map((robot, rIdx) => (
+        <button
+          type="button"
+          role="tab"
+          class:list={['robot-tab', { active: rIdx === 0 }]}
+          aria-selected={rIdx === 0 ? 'true' : 'false'}
+          data-robot-tab={rIdx}
+          title={`${robot.name} — ${robot.shortTag}`}
+        >
+          {robot.shortLabel}
+        </button>
+      ))}
+    </div>
+
+    <button
+      type="button"
+      class="explode-btn"
+      data-explode-btn
+      aria-pressed="false"
+      title="Toggle exploded hardware view"
+    >
+      <svg class="ic-explode" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M6 6L2.2 2.2M2.2 2.2H5.8M2.2 2.2V5.8M10 6L13.8 2.2M13.8 2.2H10.2M13.8 2.2V5.8M6 10L2.2 13.8M2.2 13.8H5.8M2.2 13.8V10.2M10 10L13.8 13.8M13.8 13.8H10.2M13.8 13.8V10.2"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <svg class="ic-assemble" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M2.2 2.2L6 6M6 6H2.6M6 6V2.6M13.8 2.2L10 6M10 6H13.4M10 6V2.6M2.2 13.8L6 10M6 10H2.6M6 10V13.4M13.8 13.8L10 10M10 10H13.4M10 10V13.4"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span data-explode-label>Explode</span>
+    </button>
+  </div>
+
 </figure>
 
 <script>
@@ -155,6 +157,14 @@ import { heroRobots } from '../data/hero-robots';
     dev: string;
     tone: RenderTone;
     kind: 'wire' | 'accent' | 'dashed' | 'fov';
+  }
+  interface DrawnFace {
+    z: number;
+    pts2: [number, number][];
+    dev: string;
+    tone: RenderTone;
+    lit: number;
+    darkVisor?: boolean;
   }
 
   // 4x4 column-major matrix helpers
@@ -219,12 +229,22 @@ import { heroRobots } from '../data/hero-robots';
     return alpha >= 0.999 ? `rgb(${r} ${g} ${bl})` : `rgb(${r} ${g} ${bl} / ${alpha.toFixed(3)})`;
   };
 
-  // ── 3D Procedural Builders for All 4 Distinct Robot Embodiments ──────
-  const createMeshCollector = (lowPoly: boolean) => {
+  const pointInPoly = (px: number, py: number, poly: [number, number][]): boolean => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  };
+
+  // ── 3D Procedural Builders for All 4 Robot Embodiments ─────────────────
+  const createMeshCollector = () => {
     const faces: Face3D[] = [];
     const lines: Line3D[] = [];
     const anchors: Record<string, Vec3> = {};
-    const cylSegs = (n: number) => (lowPoly ? Math.max(6, Math.round(n * 0.65)) : n);
 
     const octPrism = (m: Mat4, rxw: number, rzw: number, h: number, bev: number, dev: string, tone: RenderTone, darkVisor = false) => {
       const x0 = rxw, x1 = rxw * (1 - bev), z0 = rzw, z1 = rzw * (1 - bev), y = h / 2;
@@ -251,8 +271,7 @@ import { heroRobots } from '../data/hero-robots';
       for (const q of idx) faces.push({ pts: [v[q[0]], v[q[1]], v[q[2]], v[q[3]]], dev, tone, darkVisor });
     };
 
-    const cyl = (m: Mat4, rTop: number, rBot: number, len: number, segsIn: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, accentRing = false, darkVisor = false) => {
-      const segs = cylSegs(segsIn);
+    const cyl = (m: Mat4, rTop: number, rBot: number, len: number, segs: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, accentRing = false, darkVisor = false) => {
       const pt = (ang: number, r: number, pos: number): Vec3 => {
         const c = Math.cos(ang) * r, s = Math.sin(ang) * r;
         return axis === 'y' ? xf(m, c, pos, s) : axis === 'x' ? xf(m, pos, c, s) : xf(m, c, s, pos);
@@ -272,14 +291,13 @@ import { heroRobots } from '../data/hero-robots';
           dev, tone, darkVisor,
         });
       }
-      if (accentRing && !lowPoly) {
+      if (accentRing) {
         lines.push({ pts: [...top, top[0]], dev, tone, kind: 'accent' });
         lines.push({ pts: [...bot, bot[0]], dev, tone, kind: 'accent' });
       }
     };
 
-    const ring = (m: Mat4, r: number, segsIn: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, kind: Line3D['kind'] = 'wire') => {
-      const segs = lowPoly ? Math.max(14, Math.round(segsIn * 0.5)) : segsIn;
+    const ring = (m: Mat4, r: number, segs: number, axis: 'x' | 'y' | 'z', dev: string, tone: RenderTone, kind: Line3D['kind'] = 'wire') => {
       const pts: Vec3[] = [];
       for (let i = 0; i <= segs; i++) {
         const a = (i / segs) * Math.PI * 2;
@@ -292,24 +310,22 @@ import { heroRobots } from '../data/hero-robots';
     const addTurntable = (yFloor: number, radius: number) => {
       const fm = tr(ident(), 0, yFloor, 0);
       ring(fm, radius, 40, 'y', 'env_floor', 'neutral', 'dashed');
-      if (!lowPoly) {
-        ring(fm, radius * 0.66, 32, 'y', 'env_floor', 'neutral', 'wire');
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          lines.push({
-            pts: [xf(fm, Math.cos(a) * radius * 0.62, 0, Math.sin(a) * radius * 0.62), xf(fm, Math.cos(a) * radius * 1.04, 0, Math.sin(a) * radius * 1.04)],
-            dev: 'env_floor', tone: 'neutral', kind: 'wire',
-          });
-        }
+      ring(fm, radius * 0.66, 32, 'y', 'env_floor', 'neutral', 'wire');
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        lines.push({
+          pts: [xf(fm, Math.cos(a) * radius * 0.62, 0, Math.sin(a) * radius * 0.62), xf(fm, Math.cos(a) * radius * 1.04, 0, Math.sin(a) * radius * 1.04)],
+          dev: 'env_floor', tone: 'neutral', kind: 'wire',
+        });
       }
     };
 
     return { faces, lines, anchors, octPrism, box, cyl, ring, addTurntable };
   };
 
-  // 1) WHEELED BIMANUAL (TeleAvatar · 17 DoF + Pocket Cube)
-  const buildWheeled = (t: number, ms: number, lowPoly: boolean) => {
-    const g = createMeshCollector(lowPoly);
+  // 1) WHEELED BIMANUAL (17 DoF)
+  const buildWheeled = (t: number, ms: number) => {
+    const g = createMeshCollector();
     const root = ident();
     g.addTurntable(-1.02, 1.04);
 
@@ -346,7 +362,7 @@ import { heroRobots } from '../data/hero-robots';
     g.box(tr(headM, 0, 0, 0.11), 0.30, 0.10, 0.03, 'head_camera', 'devices', true);
     g.cyl(tr(headM, -0.09, 0, 0.135), 0.036, 0.04, 0.038, 10, 'z', 'head_camera', 'devices', true, true);
     g.cyl(tr(headM, 0.09, 0, 0.135), 0.036, 0.04, 0.038, 10, 'z', 'head_camera', 'devices', true, true);
-    if (!lowPoly) {
+    {
       const orig = xf(headM, 0, 0, 0.14);
       const fc: Vec3[] = [xf(headM, -0.22, -0.15, 0.52), xf(headM, 0.22, -0.15, 0.52), xf(headM, 0.22, 0.13, 0.52), xf(headM, -0.22, 0.13, 0.52)];
       for (const c of fc) g.lines.push({ pts: [orig, c], dev: 'head_camera', tone: 'devices', kind: 'fov' });
@@ -403,8 +419,8 @@ import { heroRobots } from '../data/hero-robots';
   };
 
   // 2) QUADRUPED + DORSAL ARM (Unitree Go2 + D1 · 18 DoF)
-  const buildLegged = (t: number, ms: number, lowPoly: boolean) => {
-    const g = createMeshCollector(lowPoly);
+  const buildLegged = (t: number, ms: number) => {
+    const g = createMeshCollector();
     const root = ident();
     g.addTurntable(-0.98, 1.06);
 
@@ -413,11 +429,9 @@ import { heroRobots } from '../data/hero-robots';
     const bodyM = rx(tr(root, 0, -0.32 + bob, -0.04), pitch);
     g.anchors.go2_legs = xf(bodyM, -0.14, -0.18, 0.1);
 
-    // Sculpted Quadruped Trunk + Battery Ribs
     g.octPrism(bodyM, 0.20, 0.44, 0.19, 0.28, 'go2_legs', 'env');
     g.octPrism(tr(bodyM, 0, 0.03, -0.04), 0.22, 0.28, 0.16, 0.3, 'go2_legs', 'env');
 
-    // Angled Sensor Snout (front_rgbd) + Hemisphere 4D LiDAR (dome_lidar)
     const snoutM = rx(tr(bodyM, 0, 0.02, 0.46), 0.22);
     g.anchors.front_rgbd = xf(snoutM, 0.04, 0, 0.06);
     g.octPrism(snoutM, 0.14, 0.10, 0.13, 0.32, 'front_rgbd', 'devices');
@@ -428,11 +442,8 @@ import { heroRobots } from '../data/hero-robots';
     const lidarM = rx(tr(bodyM, 0, 0.12, 0.36), 0.35);
     g.anchors.dome_lidar = xf(lidarM, 0, 0.04, 0.02);
     g.cyl(lidarM, 0.055, 0.072, 0.08, 10, 'y', 'dome_lidar', 'devices', true, true);
-    if (!lowPoly) {
-      g.ring(tr(lidarM, 0, 0.02, 0), 0.09, 16, 'y', 'dome_lidar', 'devices', 'dashed');
-    }
+    g.ring(tr(lidarM, 0, 0.02, 0), 0.09, 16, 'y', 'dome_lidar', 'devices', 'dashed');
 
-    // 4 Articulated 3-Joint Quadruped Legs (diagonal trot phase)
     const legSpecs: [number, number, number][] = [
       [-0.22, 0.28, 0],
       [0.22, 0.28, Math.PI],
@@ -449,11 +460,9 @@ import { heroRobots } from '../data/hero-robots';
       g.cyl(lm, 0.046, 0.046, 0.075, 8, 'x', 'go2_legs', 'env', true);
       lm = rx(lm, -0.92 - swing * 0.85);
       g.cyl(tr(lm, 0, -0.16, 0), 0.030, 0.022, 0.31, 8, 'y', 'go2_legs', 'env');
-      // Foot pad
       g.octPrism(tr(lm, 0, -0.32, 0.01), 0.034, 0.038, 0.036, 0.35, 'go2_legs', 'env', true);
     }
 
-    // Dorsal 6-DoF D1 Manipulator Arm + Gripper
     const reach = Math.sin(t * 1.45) * 0.12 * ms;
     let armM = ry(tr(bodyM, 0, 0.13, 0.10), Math.cos(t * 1.1) * 0.14 * ms);
     g.cyl(armM, 0.082, 0.092, 0.08, 10, 'y', 'd1_arm', 'graph', true);
@@ -474,14 +483,13 @@ import { heroRobots } from '../data/hero-robots';
     g.box(tr(eeM, -jaw, 0.09, 0), 0.014, 0.068, 0.022, 'd1_gripper', 'skills', true);
     g.box(tr(eeM, jaw, 0.09, 0), 0.014, 0.068, 0.022, 'd1_gripper', 'skills', true);
 
-    // Target object on floor in front of Go2
     g.cyl(tr(root, 0.04, -0.91, 0.66), 0.048, 0.048, 0.12, 8, 'y', 'prop_target', 'skills');
     return g;
   };
 
   // 3) DEXTEROUS BIPEDAL HUMANOID (52 DoF)
-  const buildHumanoid = (t: number, ms: number, lowPoly: boolean) => {
-    const g = createMeshCollector(lowPoly);
+  const buildHumanoid = (t: number, ms: number) => {
+    const g = createMeshCollector();
     const root = ident();
     g.addTurntable(-1.08, 0.98);
 
@@ -490,7 +498,6 @@ import { heroRobots } from '../data/hero-robots';
     g.octPrism(pelvisM, 0.20, 0.14, 0.14, 0.3, 'biped_legs', 'env');
     g.anchors.biped_legs = xf(pelvisM, 0.14, -0.34, 0.06);
 
-    // Dual Athletic Bipedal Legs
     for (const side of [-1, 1] as (-1 | 1)[]) {
       let lm = tr(pelvisM, side * 0.13, -0.07, 0);
       g.cyl(lm, 0.064, 0.064, 0.09, 10, 'x', 'biped_legs', 'env', true);
@@ -504,7 +511,6 @@ import { heroRobots } from '../data/hero-robots';
       g.octPrism(footM, 0.068, 0.13, 0.05, 0.28, 'biped_legs', 'env', true);
     }
 
-    // 3-DoF Waist + V-Tapered Humanoid Torso
     const waistYaw = Math.sin(t * 1.1) * 0.1 * ms;
     const waistM = ry(rx(tr(pelvisM, 0, 0.13, 0), 0.05), waistYaw);
     g.cyl(waistM, 0.095, 0.11, 0.14, 10, 'y', 'waist_3d', 'graph', true);
@@ -513,7 +519,6 @@ import { heroRobots } from '../data/hero-robots';
     g.octPrism(chestM, 0.27, 0.17, 0.38, 0.32, 'waist_3d', 'graph');
     g.box(tr(chestM, 0, 0.04, 0.16), 0.12, 0.22, 0.035, 'waist_3d', 'graph', true);
 
-    // Panoramic Humanoid Helmet Visor Head
     const neckM = tr(chestM, 0, 0.24, 0.01);
     g.cyl(neckM, 0.05, 0.058, 0.10, 8, 'y', 'head_stereo', 'devices');
     const headM = rx(ry(tr(neckM, 0, 0.14, 0.01), -waistYaw * 0.6 + Math.sin(t * 0.9) * 0.1 * ms), 0.14);
@@ -523,7 +528,6 @@ import { heroRobots } from '../data/hero-robots';
     g.cyl(tr(headM, -0.055, 0.01, 0.155), 0.024, 0.024, 0.02, 8, 'z', 'head_stereo', 'devices', true, true);
     g.cyl(tr(headM, 0.055, 0.01, 0.155), 0.024, 0.024, 0.02, 8, 'z', 'head_stereo', 'devices', true, true);
 
-    // Dual 7-DoF Anthropomorphic Arms + 5-Finger 22-DoF Dexterous Hands
     for (const side of [-1, 1] as (-1 | 1)[]) {
       const isR = side === -1;
       const armDev = isR ? 'arm_right_7d' : 'arm_left_7d';
@@ -545,7 +549,6 @@ import { heroRobots } from '../data/hero-robots';
       const palmM = rz(rx(tr(m, 0, -0.30, 0), 0.25), side * 0.3);
       if (isR) g.anchors.dex_hand_22d = xf(palmM, 0, -0.04, 0.03);
       g.octPrism(palmM, 0.044, 0.022, 0.072, 0.25, handDev, hTone);
-      // 4 fingers + thumb!
       const curl = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.3 + (isR ? 0 : 1))) * ms;
       for (const fx of [-0.027, -0.009, 0.009, 0.027]) {
         let fm = rx(tr(palmM, fx, -0.038, 0), -curl);
@@ -560,28 +563,24 @@ import { heroRobots } from '../data/hero-robots';
   };
 
   // 4) TABLETOP COBOT + OVERHEAD GANTRY + SAM3 GPU MODEL CELL
-  const buildTabletop = (t: number, ms: number, lowPoly: boolean) => {
-    const g = createMeshCollector(lowPoly);
+  const buildTabletop = (t: number, ms: number) => {
+    const g = createMeshCollector();
     const root = ident();
 
-    // Precision Workcell Table Base
     const tableM = tr(root, 0, -0.82, 0);
     g.octPrism(tableM, 0.84, 0.64, 0.08, 0.14, 'env_floor', 'neutral');
-    if (!lowPoly) g.addTurntable(-0.77, 0.68);
+    g.addTurntable(-0.77, 0.68);
 
-    // 3 Tabletop Manipulation Blocks
     g.box(tr(tableM, 0.16, 0.09, 0.24), 0.09, 0.09, 0.09, 'prop_blocks', 'skills');
     g.cyl(tr(tableM, -0.14, 0.10, 0.28), 0.045, 0.045, 0.11, 8, 'y', 'prop_blocks', 'devices');
     g.octPrism(tr(tableM, 0.02, 0.08, 0.38), 0.055, 0.055, 0.07, 0.25, 'prop_blocks', 'env');
 
-    // SAM3 GPU Vision Model Appliance Box on Right Side of Cell
     const gpuM = ry(tr(tableM, 0.54, 0.16, -0.14), -0.35);
     g.anchors.sam3_vision = xf(gpuM, 0, 0.04, 0.06);
     g.octPrism(gpuM, 0.17, 0.14, 0.22, 0.24, 'sam3_vision', 'skills', true);
     g.ring(tr(gpuM, 0, 0.13, 0), 0.11, 16, 'y', 'sam3_vision', 'skills', 'accent');
-    if (!lowPoly) g.ring(tr(gpuM, 0, 0.17, 0), 0.07, 14, 'y', 'sam3_vision', 'skills', 'dashed');
+    g.ring(tr(gpuM, 0, 0.17, 0), 0.07, 14, 'y', 'sam3_vision', 'skills', 'dashed');
 
-    // Overhead Gantry Arch + Third-Person RGB-D Camera
     g.cyl(tr(tableM, -0.58, 0.72, -0.28), 0.028, 0.032, 1.36, 8, 'y', 'env_gantry', 'neutral');
     g.box(tr(tableM, -0.24, 1.38, -0.12), 0.72, 0.04, 0.04, 'env_gantry', 'neutral');
     const oCamM = rx(ry(tr(tableM, 0.06, 1.30, -0.02), -0.12), 1.15);
@@ -589,14 +588,13 @@ import { heroRobots } from '../data/hero-robots';
     g.octPrism(oCamM, 0.12, 0.08, 0.09, 0.26, 'overhead_cam', 'devices');
     g.cyl(tr(oCamM, -0.05, 0, 0.06), 0.024, 0.026, 0.03, 8, 'z', 'overhead_cam', 'devices', true, true);
     g.cyl(tr(oCamM, 0.05, 0, 0.06), 0.024, 0.026, 0.03, 8, 'z', 'overhead_cam', 'devices', true, true);
-    if (!lowPoly) {
+    {
       const oOrig = xf(oCamM, 0, 0, 0.07);
       for (const [cx, cz] of [[-0.28, 0.05], [0.32, 0.05], [0.32, 0.46], [-0.28, 0.46]]) {
         g.lines.push({ pts: [oOrig, xf(tableM, cx, 0.06, cz)], dev: 'overhead_cam', tone: 'devices', kind: 'fov' });
       }
     }
 
-    // 7-DoF Redundant Franka FR3 Cobot Arm
     const sweep = Math.sin(t * 1.35) * 0.22 * ms;
     let m = ry(tr(tableM, -0.16, 0.12, -0.14), 0.25 + sweep);
     g.cyl(m, 0.095, 0.11, 0.16, 12, 'y', 'fr3_arm', 'graph', true);
@@ -610,7 +608,6 @@ import { heroRobots } from '../data/hero-robots';
     g.cyl(m, 0.068, 0.068, 0.12, 10, 'x', 'fr3_arm', 'graph', true);
     g.cyl(tr(m, -0.02, 0.22, 0), 0.052, 0.060, 0.38, 10, 'y', 'fr3_arm', 'graph');
 
-    // Wrist Flange + Wrist RGB-D + Parallel Force Gripper pointing down at table
     const flangeM = rx(tr(m, -0.02, 0.43, 0), 1.32);
     g.cyl(flangeM, 0.048, 0.048, 0.06, 10, 'y', 'fr3_arm', 'graph', true);
 
@@ -631,21 +628,26 @@ import { heroRobots } from '../data/hero-robots';
 
   const builders = [buildWheeled, buildLegged, buildHumanoid, buildTabletop];
 
-  // ── Interactive Stage Controller ──────────────────────────────────────
+  // Static/prop offsets when exploded so decorative elements step out of the way cleanly
+  const propExplodeOffsets: Record<string, Vec3> = {
+    prop_cube: [0, -0.02, 0.34],
+    prop_target: [0, -0.18, 0.24],
+    env_floor: [0, -0.16, 0],
+    env_gantry: [0, -0.16, 0],
+    prop_blocks: [0, -0.16, 0],
+  };
+
+  // ── Interactive 3D Stage Controller ────────────────────────────────────
   document.querySelectorAll<HTMLElement>('[data-cad-hero]').forEach((root) => {
+    const viewport = root.querySelector<HTMLElement>('[data-cad-viewport]')!;
     const canvas = root.querySelector<HTMLCanvasElement>('[data-cad-canvas]')!;
     const ctx = canvas.getContext('2d')!;
-    const pinGroups = Array.from(root.querySelectorAll<HTMLElement>('[data-robot-pins]'));
-    const allPinBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cad-pin]'));
-    const miniLabelsWrap = root.querySelector<HTMLElement>('[data-mini-labels]')!;
-    const miniBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mini-btn]'));
-    const panel = root.querySelector<HTMLElement>('[data-ros-panel]')!;
-    const panelRobotName = root.querySelector<HTMLElement>('[data-rp-robot-name]')!;
-    const resetBtn = root.querySelector<HTMLButtonElement>('[data-cad-reset]')!;
-    const caption = root.querySelector<HTMLElement>('[data-cad-caption]')!;
-    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-node-card]'));
-    const docks = Array.from(root.querySelectorAll<HTMLElement>('[data-robot-dock]'));
-    const dockBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-dock-jump]'));
+    const popover = root.querySelector<HTMLElement>('[data-ros-popover]')!;
+    const popCards = Array.from(root.querySelectorAll<HTMLElement>('[data-pop-card]'));
+    const popCloseBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-pop-close]'));
+    const robotTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-robot-tab]'));
+    const explodeBtn = root.querySelector<HTMLButtonElement>('[data-explode-btn]')!;
+    const explodeLabel = root.querySelector<HTMLElement>('[data-explode-label]')!;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const narrowMedia = window.matchMedia('(max-width: 620px)');
 
@@ -653,6 +655,7 @@ import { heroRobots } from '../data/hero-robots';
       panel: [251, 250, 247] as [number, number, number],
       bg2: [239, 237, 231] as [number, number, number],
       ink: [23, 23, 28] as [number, number, number],
+      ink2: [74, 74, 85] as [number, number, number],
       ink3: [138, 138, 150] as [number, number, number],
       rule: [220, 217, 208] as [number, number, number],
       rule2: [201, 197, 186] as [number, number, number],
@@ -661,22 +664,37 @@ import { heroRobots } from '../data/hero-robots';
       skills: [97, 89, 214] as [number, number, number],
       env: [176, 106, 12] as [number, number, number],
       dark: false,
+      // Materials: the shell (shadow → lit side) and the dark parts (tyres, glass, compute).
+      shellLo: [239, 237, 231] as [number, number, number],
+      shellHi: [251, 250, 247] as [number, number, number],
+      darkPart: [34, 36, 46] as [number, number, number],
     };
 
     const readTheme = () => {
       const cs = getComputedStyle(document.documentElement);
+      const get = (name: string) => parseRGB(cs.getPropertyValue(name));
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const panel = get('--panel');
+      const ink = get('--ink');
+      const lift = (t: number) => parseRGB(mixRGB(panel, ink, t));
       palette = {
-        panel: parseRGB(cs.getPropertyValue('--panel')),
-        bg2: parseRGB(cs.getPropertyValue('--bg-2')),
-        ink: parseRGB(cs.getPropertyValue('--ink')),
-        ink3: parseRGB(cs.getPropertyValue('--ink-3')),
-        rule: parseRGB(cs.getPropertyValue('--rule')),
-        rule2: parseRGB(cs.getPropertyValue('--rule-2')),
-        devices: parseRGB(cs.getPropertyValue('--devices')),
-        graph: parseRGB(cs.getPropertyValue('--graph')),
-        skills: parseRGB(cs.getPropertyValue('--skills')),
-        env: parseRGB(cs.getPropertyValue('--env')),
-        dark: document.documentElement.dataset.theme === 'dark',
+        panel,
+        bg2: get('--bg-2'),
+        ink,
+        ink2: get('--ink-2'),
+        ink3: get('--ink-3'),
+        rule: get('--rule'),
+        rule2: get('--rule-2'),
+        devices: get('--devices'),
+        graph: get('--graph'),
+        skills: get('--skills'),
+        env: get('--env'),
+        dark,
+        // Light: paper shell, near-black parts. Dark: the shell is raised above the page
+        // (lit side lighter, as in light mode) so the dark parts still read against it.
+        shellLo: dark ? lift(0.07) : get('--bg-2'),
+        shellHi: dark ? lift(0.17) : panel,
+        darkPart: (dark ? [9, 9, 12] : [34, 36, 46]) as [number, number, number],
       };
     };
     readTheme();
@@ -688,14 +706,24 @@ import { heroRobots } from '../data/hero-robots';
       t === 'skills' ? palette.skills :
       t === 'env' ? palette.env : palette.ink3;
 
+    // Stage state
     let activeRobotIdx = 0;
-    let selectedDevId: string | null = null;
-    let panelSide: 'left' | 'right' = 'right';
-    let hoveredDevId: string | null = null;
-    let hoveredMiniIdx: number | null = null;
-    let userInteracted = false;
-    let spotlightIdx = 0;
+    let exploded = false;
+    let explodeVal = 0;
+    let explodeVel = 0;
 
+    let hoveredDevId: string | null = null;
+    let pinnedDevId: string | null = null;
+    let displayedDevId: string | null = null;
+    let popoverHovered = false;
+    let hideTimer: number | null = null;
+
+    // Gentle intro animation: explode once to showcase modular hardware, then assemble back.
+    // Cancels immediately on any user interaction.
+    let autoDemo = !reducedMotion.matches;
+    let autoElapsed = 0;
+
+    // Orbit camera state
     let dragActive = false;
     let dragMoved = false;
     let dragStartX = 0;
@@ -703,29 +731,15 @@ import { heroRobots } from '../data/hero-robots';
     let userYawOffset = 0;
     let userPitchOffset = 0;
 
-    // Per-robot spring state so robots physically fly between center stage and peripheral pedestals!
-    const slotCoords: [number, number][] = [
-      [0.18, 0.84],
-      [0.50, 0.865],
-      [0.82, 0.84],
-    ];
-    const rStates = heroRobots.map((r, i) => {
-      const sIdx = i === 0 ? -1 : i - 1;
-      return {
-        u: i === 0 ? 0.5 : slotCoords[sIdx][0],
-        v: i === 0 ? 0.39 : slotCoords[sIdx][1],
-        scale: i === 0 ? 0.86 : 0.25,
-        alpha: i === 0 ? 1 : 0.78,
-        yaw: r.defaultYaw,
-        pitch: r.defaultPitch,
-        dist: r.defaultDist,
-        lx: 0, ly: -0.1, lz: 0.04,
-        vel: { u: 0, v: 0, scale: 0, alpha: 0, yaw: 0, pitch: 0, dist: 0, lx: 0, ly: 0, lz: 0 },
-      };
-    });
+    const cam = {
+      yaw: heroRobots[0].defaultYaw,
+      pitch: heroRobots[0].defaultPitch,
+      dist: heroRobots[0].defaultDist,
+      vel: { yaw: 0, pitch: 0, dist: 0 },
+    };
 
-    let viewW = 580;
-    let viewH = 545;
+    let viewW = 560;
+    let viewH = 490;
     const resize = () => {
       const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
@@ -735,173 +749,210 @@ import { heroRobots } from '../data/hero-robots';
       canvas.width = Math.round(viewW * dpr);
       canvas.height = Math.round(viewH * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (displayedDevId) positionPopover(displayedDevId);
     };
     new ResizeObserver(resize).observe(canvas);
     resize();
 
     let devHitBounds: Record<string, { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number; z: number }> = {};
-    let miniHitCenters: { idx: number; x: number; y: number; r: number }[] = [];
+    let devScreenAnchors: Record<string, [number, number]> = {};
+    let lastDrawList: DrawnFace[] = [];
 
-    const syncUI = () => {
+    const clearHideTimer = () => {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    };
+
+    const syncToolbar = () => {
+      robotTabs.forEach((tab, idx) => {
+        const active = idx === activeRobotIdx;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      explodeBtn.classList.toggle('is-exploded', exploded);
+      explodeBtn.setAttribute('aria-pressed', exploded ? 'true' : 'false');
+      explodeLabel.textContent = exploded ? 'Assemble' : 'Explode';
+    };
+
+    // Place the floating popover cleanly beside the inspected hardware without occluding it
+    const positionPopover = (devId: string) => {
+      if (narrowMedia.matches) {
+        popover.style.left = '';
+        popover.style.top = '';
+        popover.style.right = '';
+        popover.style.bottom = '';
+        popover.dataset.place = 'bottom';
+        return;
+      }
+
+      const b = devHitBounds[devId];
+      const anch = devScreenAnchors[devId];
+      const refX = anch ? anch[0] : (b ? b.cx : viewW * 0.5);
+      const refY = anch ? anch[1] : (b ? b.cy : viewH * 0.45);
+      const popW = popover.offsetWidth || 378;
+      const popH = popover.offsetHeight || 260;
+      const margin = 8;
+      const gap = 18;
+
+      // Allow overflow into the outer page margin so the popover never covers the inspected part
+      const vpRect = viewport.getBoundingClientRect();
+      const rightSlack = Math.max(0, Math.min(240, document.documentElement.clientWidth - vpRect.right - 16));
+      const leftSlack = Math.max(0, Math.min(28, vpRect.left - 16));
+      const minLeft = margin - leftSlack;
+      const maxLeft = viewW + rightSlack - popW - margin;
+
+      let left: number;
+      let place: 'left' | 'right';
+      const rightEdgeOfPart = b ? b.maxX : refX + 24;
+      const leftEdgeOfPart = b ? b.minX : refX - 24;
+      const spaceRight = viewW + rightSlack - rightEdgeOfPart - gap - margin;
+      const spaceLeft = leftEdgeOfPart + leftSlack - gap - margin;
+
+      // Parts left of centre open to the right (the page text sits to the left); parts right of
+      // centre open to the left, unless only the right, with its page margin, has room.
+      const goRight = refX < viewW * 0.52
+        ? spaceRight >= popW * 0.85 || spaceRight >= spaceLeft
+        : spaceLeft < popW * 0.85 && spaceRight > spaceLeft;
+      if (goRight) {
+        place = 'right';
+        left = Math.min(maxLeft, Math.max(rightEdgeOfPart + gap, viewW * 0.44));
+      } else {
+        place = 'left';
+        left = Math.max(minLeft, Math.min(leftEdgeOfPart - popW - gap, viewW * 0.56 - popW));
+      }
+      left = Math.max(minLeft, Math.min(maxLeft, left));
+      const top = Math.max(margin, Math.min(viewH - popH - margin, refY - popH * 0.48));
+
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+      popover.style.right = 'auto';
+      popover.style.bottom = 'auto';
+      popover.dataset.place = place;
+    };
+
+    const syncPopover = () => {
+      const targetId = dragActive && !pinnedDevId ? null : (pinnedDevId || hoveredDevId);
       const activeRobot = heroRobots[activeRobotIdx];
-      const devList = activeRobot.devices;
-      const spotId = selectedDevId || hoveredDevId || (!userInteracted ? devList[spotlightIdx % devList.length].id : null);
 
-      pinGroups.forEach((grp) => {
-        grp.classList.toggle('is-hidden', Boolean(selectedDevId) || grp.dataset.robotPins !== activeRobot.id);
-      });
-      allPinBtns.forEach((b) => {
-        b.classList.toggle('is-spot', !selectedDevId && b.dataset.pinRobot === activeRobot.id && b.dataset.cadPin === spotId);
-      });
+      if (!targetId) {
+        displayedDevId = null;
+        popover.hidden = true;
+        popover.classList.remove('is-pinned');
+        return;
+      }
 
-      miniLabelsWrap.classList.toggle('is-hidden', Boolean(selectedDevId));
-      miniBtns.forEach((b, idx) => {
-        b.hidden = idx === activeRobotIdx;
-        b.classList.toggle('is-hover', hoveredMiniIdx === idx);
-      });
+      const changed = displayedDevId !== targetId;
+      displayedDevId = targetId;
 
-      caption.classList.toggle('is-hidden', Boolean(selectedDevId));
-      panel.hidden = !selectedDevId;
-      panel.dataset.side = panelSide;
-      panelRobotName.textContent = activeRobot.name;
+      const key = `${activeRobot.id}:${targetId}`;
+      popCards.forEach((c) => { c.hidden = c.dataset.popCard !== key; });
+      popCloseBtns.forEach((b) => { b.hidden = !pinnedDevId; });
+      popover.classList.toggle('is-pinned', Boolean(pinnedDevId));
 
-      docks.forEach((d) => { d.hidden = d.dataset.robotDock !== activeRobot.id; });
-      dockBtns.forEach((b) => {
-        b.classList.toggle('active', b.dataset.dockRobot === activeRobot.id && b.dataset.dockJump === selectedDevId);
-      });
+      const wasHidden = popover.hidden;
+      popover.hidden = false;
 
-      if (selectedDevId) {
-        const key = `${activeRobot.id}:${selectedDevId}`;
-        cards.forEach((c) => { c.hidden = c.dataset.nodeCard !== key; });
+      if (wasHidden || changed) {
+        positionPopover(targetId);
       }
     };
 
-    // Compute exact 3D bounding box & vertices of a device on a robot mesh
-    const getDeviceBounds3D = (faces: Face3D[], devId: string) => {
-      let minX = Infinity, maxX = -Infinity;
-      let minY = Infinity, maxY = -Infinity;
-      let minZ = Infinity, maxZ = -Infinity;
-      const verts: Vec3[] = [];
-      for (const f of faces) {
-        if (f.dev !== devId) continue;
-        for (const p of f.pts) {
-          verts.push(p);
-          if (p[0] < minX) minX = p[0];
-          if (p[0] > maxX) maxX = p[0];
-          if (p[1] < minY) minY = p[1];
-          if (p[1] > maxY) maxY = p[1];
-          if (p[2] < minZ) minZ = p[2];
-          if (p[2] > maxZ) maxZ = p[2];
+    const scheduleHoverHide = () => {
+      clearHideTimer();
+      hideTimer = window.setTimeout(() => {
+        if (!popoverHovered && !pinnedDevId) {
+          hoveredDevId = null;
+          syncPopover();
         }
-      }
-      if (!verts.length) return null;
-      const center: Vec3 = [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5];
-      return { center, verts };
+      }, 160);
     };
 
-    // Determine left/right panel placement from the part's 3D position on the robot so panel NEVER occludes it!
-    const choosePanelSide = (devId: string): 'left' | 'right' => {
-      const activeRobot = heroRobots[activeRobotIdx];
-      const spec = activeRobot.devices.find((d) => d.id === devId);
-      const sampleMesh = builders[activeRobotIdx](simTime + activeRobotIdx * 1.7, 0.2, true);
-      const b3 = getDeviceBounds3D(sampleMesh.faces, devId);
-      if (b3) {
-        const refYaw = activeRobot.defaultYaw + (selectedDevId ? 0 : userYawOffset);
-        const horiz = b3.center[0] * Math.cos(refYaw) - b3.center[2] * Math.sin(refYaw);
-        if (Math.abs(horiz) > 0.045) {
-          return horiz < 0 ? 'right' : 'left';
-        }
+    const setExploded = (next: boolean, fromUser = true) => {
+      if (fromUser) autoDemo = false;
+      exploded = next;
+      syncToolbar();
+      if (displayedDevId) {
+        window.setTimeout(() => {
+          if (displayedDevId) positionPopover(displayedDevId);
+        }, 260);
       }
-      return spec?.side === 'right' ? 'left' : 'right';
-    };
-
-    const selectDevice = (devId: string | null, explicitSide?: 'left' | 'right') => {
-      userInteracted = true;
-      if (devId) {
-        panelSide = explicitSide || choosePanelSide(devId);
-      }
-      selectedDevId = devId;
-      userYawOffset = 0;
-      userPitchOffset = 0;
-      syncUI();
     };
 
     const switchRobot = (idx: number) => {
       if (idx === activeRobotIdx || idx < 0 || idx >= heroRobots.length) return;
-      userInteracted = true;
-      selectedDevId = null;
+      autoDemo = false;
+      activeRobotIdx = idx;
       hoveredDevId = null;
-      hoveredMiniIdx = null;
+      pinnedDevId = null;
       userYawOffset = 0;
       userPitchOffset = 0;
-      activeRobotIdx = idx;
-      syncUI();
+      syncToolbar();
+      syncPopover();
     };
 
-    // Code/YAML toggle inside each card
-    root.querySelectorAll<HTMLElement>('[data-code-box]').forEach((box) => {
-      const tabs = Array.from(box.querySelectorAll<HTMLButtonElement>('[data-code-tab]'));
-      const panes = Array.from(box.querySelectorAll<HTMLElement>('[data-code-pane]'));
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          const target = tab.dataset.codeTab!;
-          tabs.forEach((t) => t.classList.toggle('active', t === tab));
-          panes.forEach((p) => { p.hidden = p.dataset.codePane !== target; });
-        });
+    // Controls wiring
+    robotTabs.forEach((tab) => {
+      tab.addEventListener('click', () => switchRobot(Number(tab.dataset.robotTab)));
+    });
+    explodeBtn.addEventListener('click', () => setExploded(!exploded, true));
+    popCloseBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pinnedDevId = null;
+        hoveredDevId = null;
+        syncPopover();
       });
     });
 
-    allPinBtns.forEach((btn) => {
-      const id = btn.dataset.cadPin!;
-      btn.addEventListener('mouseenter', () => { userInteracted = true; hoveredDevId = id; syncUI(); });
-      btn.addEventListener('mouseleave', () => { if (hoveredDevId === id) hoveredDevId = null; syncUI(); });
-      btn.addEventListener('click', () => selectDevice(id));
+    popover.addEventListener('pointerenter', () => {
+      popoverHovered = true;
+      clearHideTimer();
+    });
+    popover.addEventListener('pointerleave', () => {
+      popoverHovered = false;
+      if (!pinnedDevId) scheduleHoverHide();
     });
 
-    miniBtns.forEach((btn) => {
-      const idx = Number(btn.dataset.miniBtn);
-      btn.addEventListener('mouseenter', () => { hoveredMiniIdx = idx; syncUI(); });
-      btn.addEventListener('mouseleave', () => { if (hoveredMiniIdx === idx) hoveredMiniIdx = null; syncUI(); });
-      btn.addEventListener('click', () => switchRobot(idx));
-    });
-
-    dockBtns.forEach((btn) => {
-      btn.addEventListener('click', () => selectDevice(btn.dataset.dockJump!));
-    });
-
-    resetBtn.addEventListener('click', () => selectDevice(null));
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selectedDevId) selectDevice(null); });
-
-    window.setInterval(() => {
-      if (userInteracted || selectedDevId || document.hidden) return;
-      spotlightIdx++;
-      syncUI();
-    }, 2400);
-
-    const pickMiniAt = (px: number, py: number): number | null => {
-      if (selectedDevId) return null;
-      for (const m of miniHitCenters) {
-        if (Math.hypot(px - m.x, py - m.y) <= m.r) return m.idx;
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (pinnedDevId || hoveredDevId)) {
+        pinnedDevId = null;
+        hoveredDevId = null;
+        syncPopover();
       }
-      return null;
-    };
+    });
 
+    // Precise 2D polygon hit-testing with AABB fallback for slim parts
     const pickDeviceAt = (px: number, py: number): string | null => {
-      const devList = heroRobots[activeRobotIdx].devices;
+      const validIds = new Set(heroRobots[activeRobotIdx].devices.map((d) => d.id));
+
+      // 1) Exact front-most projected polygon hit (front-to-back since lastDrawList is sorted back-to-front)
+      for (let i = lastDrawList.length - 1; i >= 0; i--) {
+        const f = lastDrawList[i];
+        if (!validIds.has(f.dev)) continue;
+        if (pointInPoly(px, py, f.pts2)) return f.dev;
+      }
+
+      // 2) Nearby anchor / tight bounding box fallback for slender parts (wrist camera, fingers, etc.)
       let best: string | null = null;
       let bestScore = Infinity;
-      for (const d of devList) {
-        const b = devHitBounds[d.id];
+      for (const id of validIds) {
+        const anch = devScreenAnchors[id];
+        if (anch) {
+          const d = Math.hypot(px - anch[0], py - anch[1]);
+          if (d <= 16) {
+            const score = d * 2;
+            if (score < bestScore) { bestScore = score; best = id; }
+          }
+        }
+        const b = devHitBounds[id];
         if (!b) continue;
-        const pad = 8;
+        const pad = 7;
         if (px >= b.minX - pad && px <= b.maxX + pad && py >= b.minY - pad && py <= b.maxY + pad) {
           const area = (b.maxX - b.minX) * (b.maxY - b.minY);
           const dist2 = (px - b.cx) ** 2 + (py - b.cy) ** 2;
-          const score = area * 0.24 + dist2 + b.z * 160;
-          if (score < bestScore) {
-            bestScore = score;
-            best = d.id;
-          }
+          const score = 36 + area * 0.2 + dist2 + b.z * 140;
+          if (score < bestScore) { bestScore = score; best = id; }
         }
       }
       return best;
@@ -914,16 +965,19 @@ import { heroRobots } from '../data/hero-robots';
       dragStartY = e.clientY;
       canvas.setPointerCapture(e.pointerId);
     });
+
     canvas.addEventListener('pointermove', (e) => {
       const rect = canvas.getBoundingClientRect();
       const lx = e.clientX - rect.left;
       const ly = e.clientY - rect.top;
+
       if (dragActive) {
         const dx = e.clientX - dragStartX;
         const dy = e.clientY - dragStartY;
         if (Math.hypot(dx, dy) > 4) {
           dragMoved = true;
-          userInteracted = true;
+          autoDemo = false;
+          if (!pinnedDevId && displayedDevId) syncPopover();
         }
         userYawOffset -= dx * 0.0075;
         userPitchOffset = Math.max(-0.35, Math.min(0.45, userPitchOffset + dy * 0.0055));
@@ -933,180 +987,135 @@ import { heroRobots } from '../data/hero-robots';
         return;
       }
 
-      const miniHit = pickMiniAt(lx, ly);
-      if (miniHit !== hoveredMiniIdx) {
-        hoveredMiniIdx = miniHit;
-        if (miniHit !== null) hoveredDevId = null;
-        syncUI();
-      }
-      if (miniHit !== null) {
-        canvas.style.cursor = 'pointer';
-        return;
-      }
-
       const devHit = pickDeviceAt(lx, ly);
-      if (devHit !== hoveredDevId) {
-        if (devHit) userInteracted = true;
-        hoveredDevId = devHit;
-        syncUI();
+      if (devHit) {
+        autoDemo = false;
+        clearHideTimer();
+        if (devHit !== hoveredDevId) {
+          hoveredDevId = devHit;
+          if (!pinnedDevId) syncPopover();
+        }
+        canvas.style.cursor = 'pointer';
+      } else {
+        canvas.style.cursor = 'grab';
+        if (hoveredDevId && !pinnedDevId) {
+          scheduleHoverHide();
+        }
       }
-      canvas.style.cursor = devHit ? 'pointer' : 'grab';
     });
+
     canvas.addEventListener('pointerup', (e) => {
       if (!dragActive) return;
       dragActive = false;
       canvas.releasePointerCapture(e.pointerId);
+
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      const devHit = pickDeviceAt(lx, ly);
+
       if (!dragMoved) {
-        const rect = canvas.getBoundingClientRect();
-        const lx = e.clientX - rect.left;
-        const ly = e.clientY - rect.top;
-        const miniHit = pickMiniAt(lx, ly);
-        if (miniHit !== null) {
-          switchRobot(miniHit);
-          return;
+        autoDemo = false;
+        if (devHit) {
+          // Clicking toggles pinning so touch users or readers can lock the popover open
+          pinnedDevId = pinnedDevId === devHit ? null : devHit;
+          hoveredDevId = devHit;
+        } else {
+          pinnedDevId = null;
+          hoveredDevId = null;
         }
-        const devHit = pickDeviceAt(lx, ly);
-        if (devHit) selectDevice(devHit);
-        else if (selectedDevId) selectDevice(null);
+      } else if (pinnedDevId) {
+        // After orbiting while pinned, refresh popover position if needed
+        positionPopover(pinnedDevId);
       }
-      canvas.style.cursor = (hoveredDevId || hoveredMiniIdx !== null) ? 'pointer' : 'grab';
+
+      syncPopover();
+      canvas.style.cursor = devHit ? 'pointer' : 'grab';
     });
+
     canvas.addEventListener('pointerleave', () => {
-      if (!dragActive && (hoveredDevId || hoveredMiniIdx !== null)) {
-        hoveredDevId = null;
-        hoveredMiniIdx = null;
-        syncUI();
+      if (!dragActive && hoveredDevId && !pinnedDevId) {
+        scheduleHoverHide();
       }
     });
 
-    // ── Upgraded Fancy Multi-Channel Live Waveform & Live Numbers ─────
-    let lastNumTick = 0;
-    const drawLiveScope = (t: number) => {
-      if (!selectedDevId) return;
-      const key = `${heroRobots[activeRobotIdx].id}:${selectedDevId}`;
-      const activeCard = cards.find((c) => c.dataset.nodeCard === key);
-      if (!activeCard) return;
+    // ── Main 3D Render Loop ─────────────────────────────────────────────
+    let visible = true;
+    let lastNow = 0;
+    let simTime = 0;
 
-      // Update live ticking telemetry readout at ~10 Hz
-      if (t - lastNumTick > 0.1) {
-        lastNumTick = t;
-        const tel = activeCard.querySelector<HTMLElement>('[data-telemetry-txt]');
-        if (tel && tel.dataset.fmt) {
-          const v1 = (0.42 + Math.sin(t * 1.9) * 0.06).toFixed(2);
-          const v2 = (14.2 + Math.cos(t * 2.4) * 1.8).toFixed(1);
-          tel.textContent = tel.dataset.fmt.replace('{v1}', v1).replace('{v2}', v2);
+    const renderFrame = (now: number) => {
+      const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      if (!reducedMotion.matches) simTime += dt;
+
+      // Gentle automatic Explode -> pause -> Assemble showcase once on initial view
+      if (autoDemo && visible) {
+        autoElapsed += dt;
+        if (autoElapsed >= 1.2 && autoElapsed < 4.8 && !exploded) {
+          setExploded(true, false);
+        } else if (autoElapsed >= 4.8 && exploded) {
+          setExploded(false, false);
+          autoDemo = false;
         }
       }
 
-      const scv = activeCard.querySelector<HTMLCanvasElement>('[data-scope-cv]');
-      if (!scv) return;
-      const sctx = scv.getContext('2d')!;
-      const w = scv.width, h = scv.height;
-      sctx.clearRect(0, 0, w, h);
+      // Smooth spring for exploded factor (0 = assembled, 1 = exploded)
+      const expTarget = exploded ? 1 : 0;
+      const expF = (expTarget - explodeVal) * 105;
+      explodeVel = (explodeVel + expF * dt) * Math.exp(-15 * dt);
+      explodeVal = Math.max(0, Math.min(1.06, explodeVal + explodeVel * dt));
 
-      // Oscilloscope graticule grid
-      sctx.strokeStyle = mixRGB(palette.rule2, palette.ink3, 0.2, 0.35);
-      sctx.lineWidth = 1;
-      sctx.beginPath();
-      sctx.moveTo(0, h * 0.5);
-      sctx.lineTo(w, h * 0.5);
-      for (let gx = 64; gx < w; gx += 64) {
-        sctx.moveTo(gx, 0);
-        sctx.lineTo(gx, h);
+      const activeSpec = heroRobots[activeRobotIdx];
+      const focusDevId = pinnedDevId || hoveredDevId;
+
+      // Camera spring goals (smoothly zoom out slightly when exploded so all parts stay framed)
+      const idleSway = (focusDevId || dragActive) ? 0 : Math.sin(simTime * 0.52) * 0.22;
+      const goalYaw = activeSpec.defaultYaw + idleSway + userYawOffset;
+      const goalPitch = activeSpec.defaultPitch + userPitchOffset;
+      const goalDist = activeSpec.defaultDist * (1 + explodeVal * 0.36);
+
+      const kStiff = 95, kDamp = 15;
+      cam.vel.yaw = (cam.vel.yaw + (goalYaw - cam.yaw) * kStiff * dt) * Math.exp(-kDamp * dt);
+      cam.yaw += cam.vel.yaw * dt;
+      cam.vel.pitch = (cam.vel.pitch + (goalPitch - cam.pitch) * kStiff * dt) * Math.exp(-kDamp * dt);
+      cam.pitch += cam.vel.pitch * dt;
+      cam.vel.dist = (cam.vel.dist + (goalDist - cam.dist) * kStiff * dt) * Math.exp(-kDamp * dt);
+      cam.dist += cam.vel.dist * dt;
+
+      // Build current robot geometry (slow idle motion slightly when exploded or inspecting)
+      const motionScale = focusDevId ? 0.18 : 1 - explodeVal * 0.65;
+      const mesh = builders[activeRobotIdx](simTime + activeRobotIdx * 1.7, motionScale);
+
+      // Lookup local explode offsets per dev
+      const offsetMap: Record<string, Vec3> = { ...propExplodeOffsets };
+      for (const d of activeSpec.devices) {
+        offsetMap[d.id] = d.explodeOffset;
       }
-      sctx.stroke();
-
-      const tone = (scv.dataset.tone || 'devices') as ToneKey;
-      const col = toneRGB(tone);
-      const kind = scv.dataset.waveKind;
-      const endX = w - 8;
-
-      const evalY = (x: number, amp: number, freq: number, ph: number) => {
-        const u = x / endX;
-        return h * 0.5 + Math.sin(u * freq + t * 3.8 + ph) * amp + Math.cos(u * freq * 2.15 - t * 2.2) * (amp * 0.34);
+      const getOffset = (dev: string): Vec3 => offsetMap[dev] || [0, 0, 0];
+      const shiftPt = (p: Vec3, dev: string): Vec3 => {
+        if (explodeVal < 0.001) return p;
+        const o = getOffset(dev);
+        return [p[0] + o[0] * explodeVal, p[1] + o[1] * explodeVal, p[2] + o[2] * explodeVal];
       };
 
-      if (kind === 'rgbd' || kind === 'rgb' || kind === 'model') {
-        for (let i = 0; i < 34; i++) {
-          const bx = i * 9 + 2;
-          if (bx > endX) break;
-          const bh = 6 + 24 * (0.5 + 0.5 * Math.sin(i * 0.45 + t * 4.2) * Math.cos(i * 0.22 - t * 1.8));
-          sctx.fillStyle = mixRGB(col, col, 0, 0.2);
-          sctx.fillRect(bx, h - bh - 2, 5.5, bh);
-        }
-      }
-
-      // Secondary harmonic trace
-      sctx.strokeStyle = mixRGB(col, palette.ink3, 0.3, 0.42);
-      sctx.lineWidth = 1.25;
-      sctx.beginPath();
-      for (let x = 0; x <= endX; x += 3) {
-        const y = evalY(x, 8, 5.8, 1.9);
-        if (x === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
-      }
-      sctx.stroke();
-
-      // Primary trace + area gradient fill + live playhead bead
-      const grad = sctx.createLinearGradient(0, 4, 0, h);
-      grad.addColorStop(0, mixRGB(col, col, 0, 0.28));
-      grad.addColorStop(1, mixRGB(col, col, 0, 0.0));
-
-      sctx.beginPath();
-      let tipY = h * 0.5;
-      for (let x = 0; x <= endX; x += 3) {
-        const y = kind === 'gripper'
-          ? (() => {
-              const cyc = ((x / endX) * 1.8 + t * 0.6) % 1;
-              const val = cyc < 0.45 ? Math.sin((cyc * Math.PI) / 0.45) : 0.72 + 0.05 * Math.sin(x * 0.25 + t * 8);
-              return h - 6 - val * (h - 13);
-            })()
-          : evalY(x, 12.5, 8.4, 0);
-        if (x === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
-        tipY = y;
-      }
-      sctx.strokeStyle = mixRGB(col, col, 0, 0.96);
-      sctx.lineWidth = 1.85;
-      sctx.stroke();
-
-      sctx.lineTo(endX, h);
-      sctx.lineTo(0, h);
-      sctx.closePath();
-      sctx.fillStyle = grad;
-      sctx.fill();
-
-      // Glowing live tip bead
-      sctx.fillStyle = mixRGB(col, col, 0, 0.26);
-      sctx.beginPath();
-      sctx.arc(endX, tipY, 6.5, 0, Math.PI * 2);
-      sctx.fill();
-      sctx.fillStyle = mixRGB(col, col, 0, 1);
-      sctx.beginPath();
-      sctx.arc(endX, tipY, 2.8, 0, Math.PI * 2);
-      sctx.fill();
-    };
-
-    // Render a single 3D robot instance at its spring-interpolated viewport position & scale
-    const drawRobotInstance = (rIdx: number, simTime: number) => {
-      const st = rStates[rIdx];
-      if (st.alpha < 0.02) return null;
-
-      const isCenter = rIdx === activeRobotIdx;
-      const mesh = builders[rIdx](simTime + rIdx * 1.7, isCenter && selectedDevId ? 0.2 : 1.0, !isCenter);
-
-      const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
-      const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      // Camera basis & perspective projection
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const lx = 0, ly = -0.1, lz = 0.04;
       const camPos: Vec3 = [
-        st.lx + sy * cp * st.dist,
-        st.ly + sp * st.dist,
-        st.lz + cy * cp * st.dist,
+        lx + sy * cp * cam.dist,
+        ly + sp * cam.dist,
+        lz + cy * cp * cam.dist,
       ];
       const fwd: Vec3 = [-sy * cp, -sp, -cy * cp];
       const right: Vec3 = [cy, 0, -sy];
       const up: Vec3 = [-sy * sp, cp, -cy * sp];
 
-      const focal = Math.min(viewW, viewH) * 0.96 * st.scale;
-      const cxScr = viewW * st.u;
-      const cyScr = viewH * st.v;
+      // A stage a little narrower than it is tall still frames the robot by its height.
+      const focal = Math.min(viewW * 1.15, viewH) * 1.02;
+      const cxScr = viewW * 0.5;
+      const cyScr = viewH * 0.51;
 
       const project = (p: Vec3): [number, number, number] => {
         const dx = p[0] - camPos[0], dy = p[1] - camPos[1], dz = p[2] - camPos[2];
@@ -1116,14 +1125,8 @@ import { heroRobots } from '../data/hero-robots';
         return [x, y, z];
       };
 
-      const devList = heroRobots[rIdx].devices;
-      const spotId = isCenter
-        ? (selectedDevId || hoveredDevId || (!userInteracted ? devList[spotlightIdx % devList.length].id : null))
-        : null;
-
       const localBounds: typeof devHitBounds = {};
       const recordHit = (dev: string, sx: number, sy: number, sz: number) => {
-        if (!isCenter) return;
         const b = localBounds[dev];
         if (!b) localBounds[dev] = { minX: sx, maxX: sx, minY: sy, maxY: sy, cx: sx, cy: sy, z: sz };
         else {
@@ -1138,10 +1141,11 @@ import { heroRobots } from '../data/hero-robots';
       };
 
       const lightDir: Vec3 = [0.42, 0.78, 0.46];
-      const drawList: { z: number; pts2: [number, number][]; dev: string; tone: RenderTone; lit: number; darkVisor?: boolean }[] = [];
+      const drawList: DrawnFace[] = [];
 
       for (const f of mesh.faces) {
-        const p0 = f.pts[0], p1 = f.pts[1], p2 = f.pts[2];
+        const sPts = f.pts.map((p) => shiftPt(p, f.dev));
+        const p0 = sPts[0], p1 = sPts[1], p2 = sPts[2];
         const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
         const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -1152,60 +1156,99 @@ import { heroRobots } from '../data/hero-robots';
 
         let zSum = 0;
         const pts2: [number, number][] = [];
-        for (const p of f.pts) {
+        for (const p of sPts) {
           const [sx, sy, sz] = project(p);
           pts2.push([sx, sy]);
           zSum += sz;
           recordHit(f.dev, sx, sy, sz);
         }
         const lit = Math.max(0, Math.min(1, (nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) * 0.5 + 0.5));
-        drawList.push({ z: zSum / f.pts.length, pts2, dev: f.dev, tone: f.tone, lit, darkVisor: f.darkVisor });
+        drawList.push({ z: zSum / sPts.length, pts2, dev: f.dev, tone: f.tone, lit, darkVisor: f.darkVisor });
       }
       drawList.sort((a, b) => b.z - a.z);
+      lastDrawList = drawList;
+      devHitBounds = localBounds;
 
-      // Floor lines
-      const miniHover = !isCenter && hoveredMiniIdx === rIdx;
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      // 1) Floor turntable lines
       for (const ln of mesh.lines) {
         if (ln.dev !== 'env_floor') continue;
-        const flAlpha = st.alpha * (isCenter && selectedDevId ? 0.14 : miniHover ? 0.75 : 0.45);
-        ctx.strokeStyle = mixRGB(palette.rule2, miniHover ? palette.skills : palette.ink3, miniHover ? 0.65 : 0.2, flAlpha);
-        ctx.lineWidth = miniHover ? 1.3 : 1;
+        const flAlpha = focusDevId ? 0.22 : 0.44;
+        ctx.strokeStyle = mixRGB(palette.rule2, palette.ink3, 0.2, flAlpha);
+        ctx.lineWidth = 1;
         ctx.setLineDash(ln.kind === 'dashed' ? [4, 5] : []);
         ctx.beginPath();
         ln.pts.forEach((p, i) => {
-          const [sx, sy] = project(p);
+          const [sx, sy] = project(shiftPt(p, ln.dev));
           if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
         });
         ctx.stroke();
       }
       ctx.setLineDash([]);
 
-      // Solid CAD faces
+      // 2) Exploded CAD Assembly Guide Lines (behind parts)
+      if (explodeVal > 0.03) {
+        const guideA = Math.min(1, (explodeVal - 0.03) / 0.25);
+        for (const d of activeSpec.devices) {
+          if (!d.parentDev) continue;
+          const baseAnchor = mesh.anchors[d.id];
+          if (!baseAnchor) continue;
+          const parentOff = getOffset(d.parentDev);
+          const fromPt: Vec3 = [
+            baseAnchor[0] + parentOff[0] * explodeVal,
+            baseAnchor[1] + parentOff[1] * explodeVal,
+            baseAnchor[2] + parentOff[2] * explodeVal,
+          ];
+          const toPt = shiftPt(baseAnchor, d.id);
+          const [x1, y1] = project(fromPt);
+          const [x2, y2] = project(toPt);
+          const isAct = d.id === focusDevId;
+          const isDim = Boolean(focusDevId && !isAct);
+          const acc = toneRGB(d.tone);
+
+          ctx.strokeStyle = mixRGB(palette.rule2, acc, isAct ? 0.85 : 0.45, guideA * (isDim ? 0.22 : isAct ? 0.88 : 0.56));
+          ctx.lineWidth = isAct ? 1.35 : 1.0;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = mixRGB(palette.rule2, acc, isAct ? 0.85 : 0.5, guideA * (isDim ? 0.25 : 0.72));
+          ctx.beginPath();
+          ctx.arc(x1, y1, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3) Solid CAD Faces
       for (const item of drawList) {
-        const isActive = isCenter && item.dev === spotId;
-        const isDimmed = isCenter && ((selectedDevId && item.dev !== selectedDevId) || (!selectedDevId && hoveredDevId && item.dev !== hoveredDevId));
-        const alpha = st.alpha * (selectedDevId && isDimmed ? 0.13 : isDimmed ? 0.45 : 1);
+        const isProp = item.dev.startsWith('prop_');
+        const isActive = item.dev === focusDevId;
+        const isDimmed = Boolean(focusDevId && !isActive);
+        const propFade = isProp ? Math.max(0.18, 1 - explodeVal * 0.82) : 1;
+        const alpha = propFade * (isDimmed ? 0.34 : 1);
         const acc = toneRGB(item.tone);
 
         let fill: string;
         let stroke: string;
         if (item.darkVisor) {
-          const vb: [number, number, number] = palette.dark ? [14, 15, 20] : [34, 36, 46];
-          fill = mixRGB(vb, acc, isActive ? 0.28 : 0.08, alpha);
-          stroke = mixRGB(palette.ink3, acc, isActive ? 0.85 : 0.35, alpha);
+          fill = mixRGB(palette.darkPart, acc, isActive ? 0.3 : 0.08, alpha);
+          stroke = mixRGB(palette.ink3, acc, isActive ? 0.9 : 0.35, alpha);
         } else {
-          const paperRGB = parseRGB(mixRGB(palette.bg2, palette.panel, item.lit));
-          fill = isActive || miniHover
-            ? mixRGB(paperRGB, acc, palette.dark ? 0.22 : 0.13, alpha)
-            : mixRGB(paperRGB, acc, 0.03, alpha);
-          stroke = isActive || miniHover
-            ? mixRGB(palette.rule2, acc, 0.8, alpha)
-            : mixRGB(palette.rule2, palette.ink3, 0.32, alpha * 0.9);
+          const paperRGB = parseRGB(mixRGB(palette.shellLo, palette.shellHi, item.lit));
+          const tint = isActive ? (palette.dark ? 0.26 : 0.16) : (explodeVal > 0.15 ? 0.065 : 0.035);
+          fill = mixRGB(paperRGB, acc, tint, alpha);
+          stroke = isActive
+            ? mixRGB(palette.rule2, acc, 0.88, alpha)
+            : mixRGB(palette.rule2, isDimmed ? palette.rule : palette.ink3, 0.32, alpha * 0.9);
         }
 
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = isCenter ? (isActive ? 1.35 : 0.95) : 0.75;
+        ctx.lineWidth = isActive ? 1.45 : 0.95;
         ctx.lineJoin = 'round';
         ctx.beginPath();
         item.pts2.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
@@ -1214,274 +1257,151 @@ import { heroRobots } from '../data/hero-robots';
         ctx.stroke();
       }
 
-      // Technical lines & FOV cones
-      if (isCenter) {
-        for (const ln of mesh.lines) {
-          if (ln.dev === 'env_floor') continue;
-          const isActive = ln.dev === spotId;
-          const isDimmed = (selectedDevId && ln.dev !== selectedDevId) || (!selectedDevId && hoveredDevId && ln.dev !== hoveredDevId);
-          if (ln.kind === 'fov' && isDimmed) continue;
-          const acc = toneRGB(ln.tone);
-          const baseA = ln.kind === 'fov' ? (isActive ? 0.55 : 0.2) : (isActive ? 0.9 : 0.55);
-          ctx.strokeStyle = mixRGB(palette.ink3, acc, ln.kind === 'wire' && !isActive ? 0.35 : 0.9, st.alpha * (isDimmed ? baseA * 0.2 : baseA));
-          ctx.lineWidth = ln.kind === 'accent' && isActive ? 1.45 : 1.0;
-          ctx.setLineDash(ln.kind === 'dashed' || ln.kind === 'fov' ? [3, 4] : []);
-          ctx.beginPath();
-          ln.pts.forEach((p, i) => {
-            const [sx, sy] = project(p);
-            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-          });
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      return { mesh, project, localBounds, cxScr, cyScr, spotId };
-    };
-
-    let visible = true;
-    let lastNow = 0;
-    let simTime = 0;
-
-    const renderFrame = (now: number) => {
-      const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
-      lastNow = now;
-      if (!reducedMotion.matches) simTime += dt;
-
-      const narrow = narrowMedia.matches;
-      const activeSpec = heroRobots[activeRobotIdx];
-
-      // Sample active robot anchors for fly-to target
-      const activePreview = builders[activeRobotIdx](simTime + activeRobotIdx * 1.7, selectedDevId ? 0.2 : 1.0, true);
-
-      // Update spring goals for all 4 robots
-      let slotCounter = 0;
-      heroRobots.forEach((r, idx) => {
-        const st = rStates[idx];
-        let goal: Omit<typeof st, 'vel'>;
-
-        if (idx === activeRobotIdx) {
-          const idleSway = selectedDevId ? 0 : Math.sin(simTime * 0.55) * 0.2;
-          goal = {
-            u: 0.5,
-            v: 0.39,
-            scale: 0.86,
-            alpha: 1,
-            yaw: r.defaultYaw + idleSway + userYawOffset,
-            pitch: r.defaultPitch + userPitchOffset,
-            dist: r.defaultDist,
-            lx: 0, ly: -0.1, lz: 0.04,
-          };
-
-          if (selectedDevId) {
-            const dSpec = r.devices.find((d) => d.id === selectedDevId);
-            const b3 = getDeviceBounds3D(activePreview.faces, selectedDevId);
-            if (dSpec && b3) {
-              const targetYaw = dSpec.yaw + userYawOffset;
-              const targetPitch = dSpec.pitch + userPitchOffset;
-              const targetScale = 0.94;
-              const focal = Math.min(viewW, viewH) * 0.96 * targetScale;
-
-              // Exact unobstructed screen rectangle outside .ros-panel (reads live DOM width)
-              const panelW = panel.offsetWidth || Math.min(viewW * 0.47, 304);
-              const openLeft = narrow ? 18 : (panelSide === 'left' ? panelW + 26 : 14);
-              const openRight = narrow ? viewW - 18 : (panelSide === 'right' ? viewW - panelW - 26 : viewW - 14);
-              const openTop = narrow ? 16 : 24;
-              const openBottom = narrow ? viewH * 0.43 - 16 : viewH - 24;
-
-              const zoomU = ((openLeft + openRight) * 0.5) / viewW;
-              const zoomV = ((openTop + openBottom) * 0.5) / viewH;
-              const safeHalfW = Math.max(36, (openRight - openLeft) * 0.5 * 0.78);
-              const safeHalfH = Math.max(36, (openBottom - openTop) * 0.5 * 0.78);
-
-              // Solve minimum camera distance so EVERY 3D vertex of selectedDevId stays strictly inside safeHalfW/H
-              const cyw = Math.cos(targetYaw), syw = Math.sin(targetYaw);
-              const cpt = Math.cos(targetPitch), spt = Math.sin(targetPitch);
-              const fwd: Vec3 = [-syw * cpt, -spt, -cyw * cpt];
-              const right: Vec3 = [cyw, 0, -syw];
-              const up: Vec3 = [-syw * spt, cpt, -cyw * spt];
-
-              let fitDist = Math.max(1.22, dSpec.dist * 0.92);
-              const [cx, cy, cz] = b3.center;
-              for (const p of b3.verts) {
-                const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz;
-                const rxAbs = Math.abs(dx * right[0] + dy * right[1] + dz * right[2]);
-                const uyAbs = Math.abs(dx * up[0] + dy * up[1] + dz * up[2]);
-                const fz = dx * fwd[0] + dy * fwd[1] + dz * fwd[2];
-                const reqW = rxAbs * (focal / safeHalfW) - fz;
-                const reqH = uyAbs * (focal / safeHalfH) - fz;
-                if (reqW > fitDist) fitDist = reqW;
-                if (reqH > fitDist) fitDist = reqH;
-                if (0.5 - fz > fitDist) fitDist = 0.5 - fz;
-              }
-
-              goal = {
-                u: zoomU,
-                v: zoomV,
-                scale: targetScale,
-                alpha: 1,
-                yaw: targetYaw,
-                pitch: targetPitch,
-                dist: fitDist,
-                lx: cx, ly: cy, lz: cz,
-              };
-            }
-          }
-        } else {
-          const sPos = slotCoords[slotCounter++] || [0.5, 0.86];
-          const isHov = hoveredMiniIdx === idx;
-          goal = {
-            u: sPos[0],
-            v: sPos[1],
-            scale: isHov ? 0.285 : 0.245,
-            alpha: selectedDevId ? 0 : (isHov ? 1 : 0.76),
-            yaw: r.defaultYaw + simTime * 0.38,
-            pitch: 0.24,
-            dist: r.defaultDist,
-            lx: 0, ly: -0.1, lz: 0,
-          };
-        }
-
-        const kStiff = 115;
-        const kDamp = 16;
-        (Object.keys(st.vel) as (keyof typeof st.vel)[]).forEach((k) => {
-          const f = (goal[k] - st[k]) * kStiff;
-          st.vel[k] = (st.vel[k] + f * dt) * Math.exp(-kDamp * dt);
-          st[k] += st.vel[k] * dt;
+      // 4) Technical accent lines & FOV cones
+      for (const ln of mesh.lines) {
+        if (ln.dev === 'env_floor') continue;
+        const isActive = ln.dev === focusDevId;
+        const isDimmed = Boolean(focusDevId && !isActive);
+        if (ln.kind === 'fov' && (isDimmed || explodeVal > 0.35)) continue;
+        const acc = toneRGB(ln.tone);
+        const baseA = ln.kind === 'fov' ? (isActive ? 0.55 : 0.18) : (isActive ? 0.92 : 0.52);
+        ctx.strokeStyle = mixRGB(palette.ink3, acc, ln.kind === 'wire' && !isActive ? 0.35 : 0.88, isDimmed ? baseA * 0.2 : baseA);
+        ctx.lineWidth = ln.kind === 'accent' && isActive ? 1.45 : 1.0;
+        ctx.setLineDash(ln.kind === 'dashed' || ln.kind === 'fov' ? [3, 4] : []);
+        ctx.beginPath();
+        ln.pts.forEach((p, i) => {
+          const [sx, sy] = project(shiftPt(p, ln.dev));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
         });
-      });
-
-      ctx.clearRect(0, 0, viewW, viewH);
-
-      // Draw peripheral miniature robots first, then active center robot on top
-      miniHitCenters = [];
-      for (let i = 0; i < heroRobots.length; i++) {
-        if (i === activeRobotIdx) continue;
-        const res = drawRobotInstance(i, simTime);
-        if (res && !selectedDevId) {
-          miniHitCenters.push({ idx: i, x: res.cxScr, y: res.cyScr + 6, r: Math.min(viewW, viewH) * 0.12 });
-          const mBtn = miniBtns[i];
-          if (mBtn) {
-            mBtn.style.left = `${res.cxScr}px`;
-            mBtn.style.top = `${Math.min(viewH - 22, res.cyScr + viewH * 0.085)}px`;
-          }
-        }
+        ctx.stroke();
       }
+      ctx.setLineDash([]);
 
-      const centerRes = drawRobotInstance(activeRobotIdx, simTime);
-      if (centerRes) {
-        devHitBounds = centerRes.localBounds;
-        const { mesh, project, spotId } = centerRes;
+      // 5) Compute screen anchors & render clean, subtle interactive node markers (+ lightweight tags when exploded)
+      const nextAnchors: Record<string, [number, number]> = {};
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 2.8);
+      const labelAlpha = Math.max(0, Math.min(1, (explodeVal - 0.32) / 0.45));
 
-        // Draw 3D tf2 coordinate triad + bidirectional DDS tether to left/right panel!
-        if (spotId && mesh.anchors[spotId]) {
-          const origin = mesh.anchors[spotId];
-          const [ox, oy] = project(origin);
-          const axLen = selectedDevId ? 0.14 : 0.1;
-          const axes: [Vec3, string][] = [
-            [[origin[0] + axLen, origin[1], origin[2]], '#c0362c'],
-            [[origin[0], origin[1] + axLen, origin[2]], '#1f8a4c'],
-            [[origin[0], origin[1], origin[2] + axLen], '#1f77bd'],
-          ];
-          for (const [endPt, col] of axes) {
-            const [ex, ey] = project(endPt);
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(ox, oy);
-            ctx.lineTo(ex, ey);
-            ctx.stroke();
-          }
-          ctx.fillStyle = mixRGB(palette.panel, palette.ink, 0.85);
+      for (const d of activeSpec.devices) {
+        const baseAnchor = mesh.anchors[d.id];
+        if (!baseAnchor) continue;
+        const worldPt = shiftPt(baseAnchor, d.id);
+        const [ax, ay] = project(worldPt);
+        nextAnchors[d.id] = [ax, ay];
+
+        const isAct = d.id === focusDevId;
+        const isDim = Boolean(focusDevId && !isAct);
+        const acc = toneRGB(d.tone);
+
+        // Subtle interactive anchor dot
+        if (!isDim) {
+          ctx.fillStyle = mixRGB(acc, acc, 0, isAct ? 0.26 : 0.12 + pulse * 0.08);
           ctx.beginPath();
-          ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
+          ctx.arc(ax, ay, isAct ? 8.5 : 5.5 + pulse * 1.6, 0, Math.PI * 2);
           ctx.fill();
 
-          if (selectedDevId && !narrow) {
-            const dSpec = activeSpec.devices.find((d) => d.id === selectedDevId);
-            const acc = toneRGB(dSpec?.tone || 'devices');
-            const pWidth = panel.offsetWidth || Math.min(viewW * 0.47, 304);
-            const b = devHitBounds[selectedDevId];
-            const endX = panelSide === 'right' ? viewW - pWidth - 6 : pWidth + 6;
-            const startX = panelSide === 'right'
-              ? Math.min(endX - 14, (b ? b.maxX : ox) + 10)
-              : Math.max(endX + 14, (b ? b.minX : ox) - 10);
-            const tetherY = b ? b.cy : oy;
+          ctx.fillStyle = mixRGB(palette.panel, acc, 0.92, isAct ? 1 : 0.85);
+          ctx.strokeStyle = mixRGB(palette.panel, palette.panel, 0, 0.95);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(ax, ay, isAct ? 3.5 : 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
 
-            ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.78, 0.85);
-            ctx.lineWidth = 1.25;
+        // In exploded mode, show clean minimal part name beside each separated hardware module
+        if (labelAlpha > 0.02 && !isAct) {
+          const a = labelAlpha * (isDim ? 0.26 : 0.88);
+          ctx.font = '500 10px "Commit Mono", ui-monospace, Menlo, monospace';
+          const tw = ctx.measureText(d.label).width;
+          const bw = tw + 12;
+          const bh = 18;
+          const b = localBounds[d.id];
+          const lxPos = Math.max(6, Math.min(viewW - bw - 6, ax - bw * 0.5));
+          const lyPos = Math.max(6, Math.min(viewH - bh - 6, (b ? b.maxY + 5 : ay + 12)));
+
+          ctx.fillStyle = mixRGB(palette.panel, palette.panel, 0, 0.82 * a);
+          ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.35, 0.75 * a);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lxPos, lyPos, bw, bh, 9);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = mixRGB(palette.ink2, acc, 0.22, a);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(d.label, lxPos + bw * 0.5, lyPos + bh * 0.5 + 0.5);
+        }
+      }
+      devScreenAnchors = nextAnchors;
+
+      // 6) Active device tf2 coordinate triad + clean tether to floating popover
+      if (focusDevId && mesh.anchors[focusDevId]) {
+        const origin = shiftPt(mesh.anchors[focusDevId], focusDevId);
+        const [ox, oy] = project(origin);
+        const axLen = 0.12;
+        const axes: [Vec3, string][] = [
+          [[origin[0] + axLen, origin[1], origin[2]], '#c0362c'],
+          [[origin[0], origin[1] + axLen, origin[2]], '#1f8a4c'],
+          [[origin[0], origin[1], origin[2] + axLen], '#1f77bd'],
+        ];
+        for (const [endPt, col] of axes) {
+          const [ex, ey] = project(endPt);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+        ctx.fillStyle = mixRGB(palette.panel, palette.ink, 0.88);
+        ctx.beginPath();
+        ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tether from 3D anchor to floating popover edge
+        if (!popover.hidden && !narrowMedia.matches) {
+          const vpRect = viewport.getBoundingClientRect();
+          const popRect = popover.getBoundingClientRect();
+          if (popRect.width > 0) {
+            const pLeft = popRect.left - vpRect.left;
+            const pRight = popRect.right - vpRect.left;
+            const pTop = popRect.top - vpRect.top;
+            const pBot = popRect.bottom - vpRect.top;
+            const targetX = ox < pLeft ? pLeft : ox > pRight ? pRight : (pLeft + pRight) * 0.5;
+            const targetY = Math.max(pTop + 18, Math.min(pBot - 18, oy));
+
+            const dSpec = activeSpec.devices.find((d) => d.id === focusDevId);
+            const acc = toneRGB(dSpec?.tone || 'devices');
+
+            ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.8, 0.85);
+            ctx.lineWidth = 1.2;
             ctx.setLineDash([4, 4]);
             ctx.beginPath();
-            ctx.moveTo(startX, tetherY);
-            ctx.lineTo(endX, tetherY);
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(targetX, targetY);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            const u = (simTime * 1.15) % 1;
-            const pktX = startX + (endX - startX) * u;
+            const u = (simTime * 1.1) % 1;
+            const pktX = ox + (targetX - ox) * u;
+            const pktY = oy + (targetY - oy) * u;
             ctx.fillStyle = mixRGB(acc, acc, 0, 1);
             ctx.beginPath();
-            ctx.arc(pktX, tetherY, 3.2, 0, Math.PI * 2);
+            ctx.arc(pktX, pktY, 2.8, 0, Math.PI * 2);
             ctx.fill();
           }
         }
-
-        // Draw Overview Callout Leader Lines for Active Robot
-        if (!selectedDevId && viewW >= 460) {
-          const activeGroup = pinGroups.find((g) => g.dataset.robotPins === activeSpec.id);
-          if (activeGroup) {
-            const btns = Array.from(activeGroup.querySelectorAll<HTMLButtonElement>('[data-cad-pin]'));
-            for (const btn of btns) {
-              const id = btn.dataset.cadPin!;
-              const dSpec = activeSpec.devices.find((d) => d.id === id);
-              const anchor = mesh.anchors[id];
-              if (!dSpec || !anchor) continue;
-              const [ax, ay] = project(anchor);
-              const isLeft = dSpec.side === 'left';
-              const py = viewH * dSpec.slotY;
-              const px = isLeft ? 4 : viewW - 4;
-              const bw = btn.offsetWidth || 114;
-              const pinEdgeX = isLeft ? px + bw : px - bw;
-              const elbowX = isLeft ? pinEdgeX + 16 : pinEdgeX - 16;
-
-              const active = id === spotId;
-              const acc = toneRGB(dSpec.tone);
-              ctx.strokeStyle = active
-                ? mixRGB(palette.rule2, acc, 0.85, 0.95)
-                : mixRGB(palette.rule2, palette.ink3, 0.25, 0.62);
-              ctx.lineWidth = active ? 1.4 : 1.0;
-              ctx.beginPath();
-              ctx.moveTo(ax, ay);
-              ctx.lineTo(elbowX, py);
-              ctx.lineTo(pinEdgeX, py);
-              ctx.stroke();
-
-              ctx.fillStyle = mixRGB(acc, acc, 0, active ? 1 : 0.75);
-              ctx.beginPath();
-              ctx.arc(ax, ay, active ? 3.2 : 2.4, 0, Math.PI * 2);
-              ctx.fill();
-
-              btn.style.top = `${py}px`;
-              if (isLeft) {
-                btn.style.left = `${px}px`;
-                btn.style.right = 'auto';
-              } else {
-                btn.style.right = `${viewW - px}px`;
-                btn.style.left = 'auto';
-              }
-            }
-          }
-        }
       }
-
-      drawLiveScope(simTime);
 
       if (visible && !document.hidden) {
         requestAnimationFrame(renderFrame);
       }
     };
 
-    syncUI();
+    syncToolbar();
+    syncPopover();
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) {
@@ -1507,7 +1427,8 @@ import { heroRobots } from '../data/hero-robots';
   }
   .cad-viewport {
     position: relative;
-    height: clamp(420px, 55svh, 515px);
+    /* The page can size the stage with --cad-h; the robot scales with it. */
+    height: var(--cad-h, clamp(410px, 56svh, 505px));
   }
   .cad-canvas {
     width: 100%;
@@ -1517,200 +1438,146 @@ import { heroRobots } from '../data/hero-robots';
     cursor: grab;
   }
 
-  /* ── Active Robot Device Callout Pills ──────────────────────────── */
-  .cad-pins {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    transition: opacity .2s;
+  /* ── Clean Bottom Toolbar ────────────────────────────────────────── */
+  .cad-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 2px;
   }
-  .cad-pins.is-hidden {
-    opacity: 0;
-  }
-  .cad-pins.is-hidden .cad-pin {
-    pointer-events: none;
-  }
-  .cad-pin {
-    --c: var(--devices);
-    pointer-events: auto;
-    position: absolute;
-    transform: translateY(-50%);
+  .robot-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 23px;
-    padding: 0 8px;
+    padding: 3px;
     border-radius: 999px;
     background: var(--panel);
-    border: 1px solid var(--rule-2);
+    border: 1px solid var(--rule);
+    box-shadow: 0 1px 2px rgb(23 23 28 / 0.03);
+  }
+  .robot-tab {
+    height: 26px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     color: var(--ink-2);
     font-family: var(--font-mono);
     font-size: 11px;
     letter-spacing: var(--tracking);
     cursor: pointer;
-    box-shadow: 0 1px 2px rgb(23 23 28 / 0.04);
-    transition: border-color .15s, background .15s, color .15s;
+    transition: background .15s, color .15s;
   }
+  .robot-tab:hover {
+    color: var(--ink);
+  }
+  .robot-tab.active {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .explode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--rule-2));
+    background: var(--panel);
+    color: var(--accent-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: var(--tracking);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgb(23 23 28 / 0.04);
+    transition: background .15s, border-color .15s, color .15s, transform .12s;
+  }
+  .explode-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  }
+  .explode-btn:active {
+    transform: scale(0.98);
+  }
+  .explode-btn .ic-assemble { display: none; }
+  .explode-btn.is-exploded {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+  .explode-btn.is-exploded:hover {
+    background: var(--accent-ink);
+    border-color: var(--accent-ink);
+  }
+  .explode-btn.is-exploded .ic-explode { display: none; }
+  .explode-btn.is-exploded .ic-assemble { display: block; }
+
+  /* ── Floating Hover / Pinned ROS 2 Inspector Popover ─────────────── */
+  .ros-popover {
+    position: absolute;
+    z-index: 20;
+    width: min(378px, calc(100% - 12px));
+    background: color-mix(in srgb, var(--panel) 95%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--rule-2);
+    border-radius: 11px;
+    box-shadow: 0 4px 12px rgb(23 23 28 / 0.08), 0 18px 40px -14px rgb(23 23 28 / 0.22);
+    overflow: hidden;
+    user-select: text;
+    animation: popIn .16s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .ros-popover[hidden] {
+    display: none;
+  }
+  .ros-popover.is-pinned {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--rule-2));
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .pop-card {
+    --c: var(--devices);
+    padding: 11px 12px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .pop-card[hidden] { display: none; }
   .tone-devices { --c: var(--devices); }
   .tone-graph { --c: var(--graph); }
   .tone-skills { --c: var(--skills); }
   .tone-env { --c: var(--env); }
 
-  .cad-pin i {
-    width: 5.5px;
-    height: 5.5px;
+  .pop-head {
+    display: grid;
+    gap: 3px;
+  }
+  .pop-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pop-dot {
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--c);
     flex-shrink: 0;
   }
-  .p-name { font-weight: 600; color: var(--ink); }
-  .p-type { font-size: 9.5px; color: var(--ink-3); }
-
-  .cad-pin:hover,
-  .cad-pin.is-spot {
-    border-color: color-mix(in srgb, var(--c) 70%, var(--rule));
-    background: color-mix(in srgb, var(--c) 7%, var(--panel));
-  }
-  .cad-pin:hover .p-type,
-  .cad-pin.is-spot .p-type {
-    color: var(--c);
-  }
-
-  /* ── Peripheral Miniature Robot Nameplates ──────────────────────── */
-  .mini-labels {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    transition: opacity .2s;
-  }
-  .mini-labels.is-hidden {
-    opacity: 0;
-  }
-  .mini-labels.is-hidden .mini-tag {
-    pointer-events: none;
-  }
-  .mini-tag {
-    pointer-events: auto;
-    position: absolute;
-    transform: translate(-50%, 0);
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: var(--panel);
-    border: 1px solid var(--rule);
+  .pop-title-row strong {
     font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: var(--tracking);
-    color: var(--ink-2);
+    font-size: 12.5px;
+    color: var(--ink);
     white-space: nowrap;
-    cursor: pointer;
-    transition: border-color .15s, background .15s, transform .15s;
   }
-  .mini-tag[hidden] { display: none; }
-  .mini-tag strong { font-weight: 600; color: var(--ink); }
-  .mini-tag span { font-size: 9px; color: var(--ink-3); }
-  .mini-tag:hover,
-  .mini-tag.is-hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-    transform: translate(-50%, -1px);
-  }
-  .mini-tag:hover span,
-  .mini-tag.is-hover span {
-    color: var(--accent-ink);
-  }
-
-  .cad-caption {
-    margin: 2px 0 0;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: var(--tracking);
-    color: var(--ink-3);
-    transition: opacity .2s;
-  }
-  .cad-caption.is-hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* ── Dynamic Left/Right Non-Occluding ROS 2 Inspector Panel ─────── */
-  .ros-panel {
-    position: absolute;
-    top: 10px;
-    bottom: 10px;
-    right: 0;
-    left: auto;
-    width: min(47%, 304px);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: var(--panel);
-    border: 1px solid var(--rule-2);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-    animation: panelInR .28s cubic-bezier(.2, .7, .2, 1) both;
-  }
-  .ros-panel[data-side='left'] {
-    left: 0;
-    right: auto;
-    animation-name: panelInL;
-  }
-  .ros-panel[hidden] { display: none; }
-
-  @keyframes panelInR {
-    from { opacity: 0; transform: translateX(12px); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes panelInL {
-    from { opacity: 0; transform: translateX(-12px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .rp-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 7px 11px;
-    border-bottom: 1px solid var(--rule);
-    background: var(--bg-2);
-  }
-  .rp-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 4px;
-    border: 1px solid var(--rule-2);
-    background: var(--panel);
-    color: var(--ink-2);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    cursor: pointer;
-  }
-  .rp-back:hover { color: var(--ink); border-color: var(--ink); }
-  .rp-back kbd { font-size: 9.5px; padding: 0 4px; }
-
-  .rp-body {
-    --c: var(--devices);
-    padding: 10px 12px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .rp-body[hidden] { display: none; }
-
-  .rp-head { display: grid; gap: 3px; flex-shrink: 0; }
-  .rp-title { display: flex; align-items: center; gap: 6px; }
-  .rp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
-  .rp-title strong { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); white-space: nowrap; }
-  .rp-chip {
+  .pop-chip {
     font-family: var(--font-mono);
     font-size: 9.5px;
     padding: 1px 6px;
@@ -1719,10 +1586,34 @@ import { heroRobots } from '../data/hero-robots';
     background: color-mix(in srgb, var(--c) 11%, transparent);
     border: 1px solid color-mix(in srgb, var(--c) 35%, var(--rule));
     white-space: nowrap;
-    flex-shrink: 0;
   }
-  .rp-hz { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; flex-shrink: 0; }
-  .rp-meta-row {
+  .pop-hz {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .pop-close {
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--bg-2);
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pop-close[hidden] { display: none; }
+  .pop-close:hover { color: var(--ink); border-color: var(--ink-3); }
+
+  .pop-meta {
     display: flex;
     align-items: center;
     gap: 5px;
@@ -1732,203 +1623,138 @@ import { heroRobots } from '../data/hero-robots';
     overflow: hidden;
     white-space: nowrap;
   }
-  .rp-meta-row code { color: var(--ink-2); }
+  .pop-meta code { color: var(--ink-2); }
   .tf-txt { overflow: hidden; text-overflow: ellipsis; }
 
-  /* ── Fancy Live Telemetry Waveform Scope ────────────────────────── */
-  .rp-scope {
-    padding: 5px 8px 3px;
-    border-radius: 7px;
-    background: var(--bg);
-    border: 1px solid var(--rule);
-    flex-shrink: 0;
-  }
-  .rp-scope-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 3px;
-  }
-  .scope-live {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--c);
-    white-space: nowrap;
-  }
-  .scope-live i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--c);
-    animation: liveBlink 1.4s ease-in-out infinite;
-  }
-  @keyframes liveBlink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
-  }
-  .rp-scope-bar code {
-    font-size: 9.5px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .scope-cv {
-    width: 100%;
-    height: 44px;
-    display: block;
-  }
-
-  /* ── Concrete Kinex API <-> ROS 2 Wire Mapping ──────────────────── */
-  .map-block {
+  /* ── ROS 2 Topic / Service / Action Operation Table ─────────────── */
+  .pop-ops {
     display: grid;
-    gap: 3px;
-    flex-shrink: 0;
+    gap: 4px;
   }
-  .map-head {
-    display: flex;
-    justify-content: space-between;
+  .pop-ops-head {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 8px;
+    padding: 0 3px;
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 8.5px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--ink-3);
-    padding: 0 2px;
   }
-  .ep-rows {
+  .op-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 3.5px;
+    gap: 4px;
   }
-  .ep-rows li {
+  .op-row {
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) 28px minmax(0, 1.08fr);
+    grid-template-columns: 68px minmax(0, 1fr);
     align-items: center;
-    gap: 6px;
-    padding: 4px 7px;
-    border-radius: 5px;
+    gap: 8px;
+    padding: 5px 7px;
+    border-radius: 6px;
     background: var(--bg);
     border: 1px solid var(--rule);
   }
-  .op-call {
-    font-size: 10px;
+  .ros-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .ros-badge .dir-arrow {
+    font-size: 9.5px;
+    line-height: 1;
+    opacity: 0.85;
+  }
+  .ros-badge.kind-topic {
+    color: var(--devices);
+    background: color-mix(in srgb, var(--devices) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--devices) 32%, transparent);
+  }
+  .ros-badge.kind-service {
+    color: var(--skills);
+    background: color-mix(in srgb, var(--skills) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--skills) 32%, transparent);
+  }
+  .ros-badge.kind-action {
+    color: var(--graph);
+    background: color-mix(in srgb, var(--graph) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--graph) 32%, transparent);
+  }
+
+  .op-detail {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .op-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .op-name {
+    font-size: 10.5px;
     font-weight: 600;
     color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .op-ep {
+    font-size: 9.5px;
+    color: var(--ink-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dir {
+  .op-type {
     font-family: var(--font-mono);
     font-size: 8.5px;
-    font-weight: 700;
-    text-align: center;
-    padding: 1px 0;
-    border-radius: 3px;
-  }
-  .dir-pub { color: var(--devices); background: color-mix(in srgb, var(--devices) 12%, transparent); }
-  .dir-sub { color: var(--env); background: color-mix(in srgb, var(--env) 13%, transparent); }
-  .dir-act { color: var(--graph); background: color-mix(in srgb, var(--graph) 12%, transparent); }
-  .dir-srv { color: var(--skills); background: color-mix(in srgb, var(--skills) 12%, transparent); }
-
-  .ep-col { display: grid; min-width: 0; text-align: right; }
-  .ep-col code { font-size: 9.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ep-col small { font-family: var(--font-mono); font-size: 8.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  /* ── Inline Code + profile.yaml Box ─────────────────────────────── */
-  .code-box {
-    border-radius: 7px;
+    color: var(--ink-3);
     overflow: hidden;
-    border: 1px solid var(--rule-2);
-    background: var(--term-bg);
-    flex-shrink: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .code-bar {
-    display: flex;
-    gap: 2px;
-    padding: 3px 6px;
-    background: rgb(255 255 255 / 0.05);
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  }
-  .cb-tab {
-    padding: 2px 7px;
-    border-radius: 4px;
-    border: 0;
-    background: transparent;
-    color: var(--term-dim);
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    cursor: pointer;
-  }
-  .cb-tab:hover { color: var(--term-ink); }
-  .cb-tab.active {
-    background: rgb(255 255 255 / 0.12);
-    color: #fff;
-    font-weight: 600;
-  }
-  .rp-code {
+
+  .pop-code {
     margin: 0;
     padding: 7px 9px;
+    border-radius: 6px;
+    background: var(--term-bg);
     color: var(--term-ink);
-    font-size: 10px;
+    font-size: 9.5px;
     line-height: 1.48;
-    overflow-x: auto;
-  }
-  .rp-code[hidden] { display: none; }
-
-  .rp-dock {
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 6px 10px;
-    border-top: 1px solid var(--rule);
-    background: var(--bg-2);
-  }
-  .rp-dock[hidden] { display: none; }
-  .dock-chip {
-    --c: var(--devices);
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: hidden;
     border: 1px solid var(--rule-2);
-    background: var(--panel);
-    color: var(--ink-2);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .dock-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
-  .dock-chip:hover { color: var(--ink); border-color: var(--ink-3); }
-  .dock-chip.active {
-    color: var(--ink);
-    font-weight: 600;
-    border-color: color-mix(in srgb, var(--c) 70%, var(--rule));
-    background: color-mix(in srgb, var(--c) 9%, var(--panel));
   }
 
   @media (max-width: 620px) {
-    .cad-viewport { height: 560px; }
-    .ros-panel,
-    .ros-panel[data-side='left'] {
+    .cad-viewport {
+      height: 440px;
+    }
+    .ros-popover {
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
       top: auto;
-      left: 0;
-      right: 0;
-      bottom: 0;
       width: auto;
-      height: 58%;
+      max-height: 62%;
+      overflow-y: auto;
     }
   }
 </style>
