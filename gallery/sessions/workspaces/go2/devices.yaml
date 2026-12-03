@@ -1,0 +1,47 @@
+# The Go2 with its D1 arm as the re-expressed go2-trash-clean session assumes it is
+# registered in Kinex 1.1.4: each device's type and the operations its profile declares.
+base:
+  type: locomotion
+  description: >-
+    Unitree Go2. Modes: static_walk, which walks under velocity, and crouched_down, which
+    lowers the body so that the arm reaches the ground. It stops when no velocity arrives
+    within 0.5 s of world time.
+  operations:
+    velocity: {transport: topic, type: geometry_msgs/msg/Twist}
+    mode_target: {transport: topic, type: std_msgs/msg/String}
+    mode: {transport: topic, type: std_msgs/msg/String}
+    odometry: {transport: topic, type: nav_msgs/msg/Odometry}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+arm:
+  type: joint
+  description: D1 arm on the Go2's back; its URDF tip is the gripper's grasp point
+  stop: {behavior: hold}
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    joint_target: {transport: topic, type: trajectory_msgs/msg/JointTrajectory}
+    move:
+      transport: action
+      type: custom_interfaces/action/Json
+      description: >-
+        Move to `joints` (URDF radians) on the D1 controller's own rest-to-rest plan,
+        within max_velocity (rad/s) and max_acceleration (rad/s²). Ends when the controller
+        reports the move complete, with {duration_s}; aborts with the controller's reason.
+      goal: [joints, max_velocity, max_acceleration]
+      result: [duration_s]
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+gripper:
+  type: gripper
+  description: D1 gripper
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    target: {transport: topic, type: std_msgs/msg/Float64, description: grip joint angle in radians, -0.349 closed to 0.838 open}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+d435: &camera
+  type: rgbd
+  description: RealSense D435 in the Go2's head
+  operations:
+    image: {transport: topic, type: sensor_msgs/msg/Image}
+    depth: {transport: topic, type: sensor_msgs/msg/Image, description: 16UC1 millimetres registered to image}
+d405:
+  <<: *camera
+  description: RealSense D405 on the D1 wrist

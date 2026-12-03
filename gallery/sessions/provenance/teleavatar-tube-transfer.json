@@ -1,0 +1,1967 @@
+{
+  "schema": "kinex/gallery-session-redraw/1",
+  "video": "teleavatar-tube-transfer",
+  "kinex": "1.1.4",
+  "duration_s": 75,
+  "fps": 30,
+  "frames": 2250,
+  "recorded_provenance": "stacx-lab.github.io: gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.provenance.json",
+  "recorded_provenance_sha256": "2f14df5a6aab7a147aa320818fa237b5f1b34c11fa9748c57a331af4db67b842",
+  "recorded_master_sha256": "9ed93bfac3579dcc020d8925fa0f9dbf2049959fd4a733846eabb0508fe086eb",
+  "session": "gallery/sessions/teleavatar-tube-transfer.yaml",
+  "session_sha256": "669c28c8bdd78e3b138f1755b02cfe9ef7c16160c6a572a6ca72ef9f51a2eaa2",
+  "renderer_sha256": "775defa0a94cc0898d5e7eca6898adaa3ad7e27d247fb7b11ba1efc8e9f76e2c",
+  "layout_check": {
+    "frames_checked": 130,
+    "max_mean_abs_difference": 2.006
+  },
+  "layout_sha256": "1281ab36c1e5feda1439335c0259eb0923d74e2cb804e29826c5fc54fc62e6da",
+  "frame": {
+    "width": 1920,
+    "height": 808,
+    "footage": {
+      "master_crop": [
+        40,
+        226,
+        1128,
+        838
+      ],
+      "box": [
+        40,
+        172,
+        1128,
+        784
+      ]
+    }
+  },
+  "workspace": {
+    "gallery/sessions/workspaces/teleavatar/.kinex/programs/tube_move.py": "414ac7d42dec82d6e8d88ce79459bc3298bbd87d8023878c0d5c4f77877edbb5",
+    "gallery/sessions/workspaces/teleavatar/devices.yaml": "8ac99cfdedf8686d56c5e138efe6df31bce0eed7af7a084d1e05c759a6ccdc1d"
+  },
+  "fonts": {
+    "Lato-Regular.ttf": "48e41b24e50b79aad7deebcf208eb092e384d4ceed31ee65db7ed5a6ba256097",
+    "Lato-Bold.ttf": "33169f7da07ed5daefb4fdbe96f322976fb70fcfcb0c9befefdd43bdf36ff149",
+    "CommitMono-Regular.ttf": "886715ed4f20e75c98afdb2c19b7e82a73293724e7fd2ac3a5a6d92d0bea68c8",
+    "CommitMono-Bold.ttf": "f05cc12540792bc069419c2e1bae6f5750367a51ea557b5b6b46b610a22824a8"
+  },
+  "notes": [
+    "The recording, its retiming, the title and the status line are cut unchanged from the recorded master and set on one grid in a 1920×808 frame: title, subtitle and status line beside the device map; the recording beside the session panel, with the same top and bottom. A recording taller than 16:9 loses the excess equally at top and bottom. The master's Kinex heading, session prompt line and rules are left out.",
+    "The device map is a compact drawing of the setup the master showed: the same devices, names and highlighting, with the names in rails at the session panel's edges.",
+    "The session column is redrawn: each card re-expresses the recorded call(s) it spans in the Kinex 1.1.4 tools, at the times those calls ran and returned. Programs are written to do what the recorded calls did, with devices, world time and the builtin kinex.lib only, against the device profiles in the workspace listed here; they are not the recorded source.",
+    "Messages from the user and the agent are recorded text. Errors occur where the recorded calls failed; an error card shows the last line of the failure. Results are shown where the recording kept them.",
+    "Camera observations are the recorded ones, cut from the master where the rebuilt original panel shows them whole, as the median of up to five frames, and scaled down where a program needs the room."
+  ],
+  "cards": [
+    {
+      "title": "you",
+      "error": false,
+      "devices": [],
+      "start": 0.0,
+      "end": 2.511733568307267,
+      "typing_fraction": 0.09555153581107857,
+      "result_fraction": 0.1990656996064137,
+      "recorded": [
+        {
+          "index": 0,
+          "entry": 5,
+          "title": "you",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "user",
+      "body": "there is a tube on the rack on the desk in front of you. Pick it up and move it to another rack on the right, rotate\nthe base to check if you cannot find it. Prioritize task efficiency and proceed until the task is finshed. Fully\nleverage the omniwheel on the base and do minimum check. Do insertion precisely and slowly, use the other arm to check\nclearance. Do not give up the task."
+    },
+    {
+      "title": "exec",
+      "subject": "look at the desk through the head camera",
+      "code": "import asyncio, shutil\nfrom pathlib import Path\nfrom kinex import finish, lib\nasync def main():\n    Path(\"task-images/tube\").mkdir(parents=True, exist_ok=True)\n    left, _ = await lib.images.stereo_frame(\"head_stereo\")\n    path = \"task-images/tube/head_stereo.png\"\n    finish(file=[shutil.copy(lib.images.save_image(left), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo"
+      ],
+      "start": 2.511733568307267,
+      "end": 3.399522457450469,
+      "typing_fraction": 0.005116331831109992,
+      "result_fraction": 0.0063954147888874895,
+      "recorded": [
+        {
+          "index": 1,
+          "entry": 32,
+          "title": "devices",
+          "tool_call_id": "call_uQr6o1uF2QzCJ5KsBQxJ6r0Q|fc_04360cda70f220cf016ad081e20e9487d2ad0da3726a3009ff"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0033-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 1,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0033-01.png",
+        "sha256": "04024e88b0c2e58ac0036ef8eb0ba134fc9ffb99c2057cd004053df0be68fd55",
+        "master_frames": [
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          547,
+          342
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "localize tube and current tool poses",
+      "code": "import asyncio\nimport numpy as np\nfrom kinex import device, finish, lib\nasync def main():\n    tips = {}\n    for arm in (\"right_arm\", \"left_arm\"):\n        q = (await device(arm).topic(\"joint_state\").next()).position\n        tips[arm] = lib.kinematics.joint_model(arm).fk(q)\n    stereo = await lib.images.camera_geometry(\"head_stereo\")\n    left = (await stereo.unproject([[493, 643]], \"left\"))[0]\n    right = (await stereo.unproject([[404, 640]], \"right\"))[0]\n    # Both rays in the left eye; the tube is where they pass closest.\n    eyes = await lib.frames.lookup_transform(\"head_stereo:left\",\n                                             \"head_stereo:right\")\n    right = eyes.rotation.apply(right)\n    pair = np.column_stack([left, -right])\n    s, t = np.linalg.lstsq(pair, eyes.translation, rcond=None)[0]\n    seen = (s * left + eyes.translation + t * right) / 2\n    to_arm = await lib.frames.lookup_transform(\"right_arm:base\",\n                                               \"head_stereo:left\")\n    finish({\"tube\": to_arm.apply(seen), **tips})\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "left_arm",
+        "right_arm"
+      ],
+      "start": 3.399522457450469,
+      "end": 6.0233165764056675,
+      "typing_fraction": 0.0009197875853157018,
+      "result_fraction": 0.001149734481644627,
+      "recorded": [
+        {
+          "index": 2,
+          "entry": 39,
+          "title": "exec",
+          "tool_call_id": "call_VegiPoSNhAdabPB1JPQ4VMAH|fc_04360cda70f220cf016ad081f0199887d28ca5e5735ec865ee"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "checked tube approach",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "xyz": [
+          0.585,
+          0.08,
+          -0.28
+        ],
+        "quat": [
+          0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "speed": 0.22,
+        "linear_speed": 0.045
+      },
+      "result": "RuntimeError: no motion submitted",
+      "error": true,
+      "devices": [
+        "right_arm"
+      ],
+      "start": 6.0233165764056675,
+      "end": 6.666330553531883,
+      "typing_fraction": 0.00642471549452337,
+      "result_fraction": 0.008030894368154212,
+      "recorded": [
+        {
+          "index": 3,
+          "entry": 63,
+          "title": "exec",
+          "tool_call_id": "call_U5WlhdayqmQQ4Oor3eAt4byf|fc_04360cda70f220cf016ad08255b5f887d2b47e666f8d43551f"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "edit",
+      "subject": ".kinex/programs/tube_move.py",
+      "code": "-TOOL = pose([0, 0, 0, 0, 0, 0, 1])\n+TOOL = pose([0.233, 0, 0, 0, 0, 0, 1])\n",
+      "result": "Successfully replaced 1 block(s) in .kinex/programs/tube_move.py.",
+      "error": false,
+      "devices": [],
+      "start": 6.666330553531883,
+      "end": 7.153652752193178,
+      "typing_fraction": 0.0008,
+      "result_fraction": 0.001,
+      "recorded": [
+        {
+          "index": 4,
+          "entry": 65,
+          "title": "edit",
+          "tool_call_id": "call_byHdifrJuivX7mDVe25GvleE|fc_04360cda70f220cf016ad0825db33c87d28e627d396c0942ef"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "approach source tube with level fingers",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "xyz": [
+          0.585,
+          0.08,
+          -0.28
+        ],
+        "quat": [
+          0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "speed": 0.22,
+        "linear_speed": 0.045
+      },
+      "files": [
+        "task-images/tube/head_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 7.153652752193178,
+      "end": 9.07551251449935,
+      "typing_fraction": 0.12487903889095815,
+      "result_fraction": 0.7259242374269899,
+      "recorded": [
+        {
+          "index": 5,
+          "entry": 67,
+          "title": "exec",
+          "tool_call_id": "call_7hIfcakQNsuZhSSEkrQytsJ7|fc_04360cda70f220cf016ad0826b5b3887d28a9f44bf1b8e941f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0068-03.png",
+        "label": "right_wrist_stereo · left eye",
+        "from_old": 5,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0068-03.png",
+        "sha256": "9ad047f4a3bb0755b289b2bff0858c35efd01454806426495468a34169db777a",
+        "master_frames": [
+          257,
+          258,
+          259,
+          260,
+          261
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "position left wrist for clearance view",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "left_arm",
+        "xyz": [
+          0.55,
+          -0.1,
+          -0.19
+        ],
+        "quat": [
+          -0.7071067811865475,
+          0,
+          0,
+          0.7071067811865476
+        ],
+        "speed": 0.22,
+        "linear_speed": 0.04,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_arm",
+        "left_wrist_stereo"
+      ],
+      "start": 9.07551251449935,
+      "end": 13.047891232111294,
+      "typing_fraction": 0.0604172001365166,
+      "result_fraction": 0.3173937763988128,
+      "recorded": [
+        {
+          "index": 6,
+          "entry": 72,
+          "title": "exec",
+          "tool_call_id": "call_VQJz8pDfmgXW3tvIDvVcNz23|fc_04360cda70f220cf016ad08291464c87d2b72c3c5cca2860d5"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0073-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 6,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0073-01.png",
+        "sha256": "c3ecf9d2039b10f2dd5d4ec5c4f2eefea00f2162ad5e8aa02b3132f6463f8c72",
+        "master_frames": [
+          311,
+          312,
+          313,
+          314,
+          315
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "grasp tube and perform short test lift",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, pose, world\nasync def main():\n    grip = device(\"right_gripper\")\n    await grip.topic(\"target\").publish({\"data\": 0.0})\n    await world.wait(2.0)\n    if not (await grip.topic(\"grasped\").next()).data:\n        raise RuntimeError(\"right_gripper closed on nothing\")\n    arm = device(\"right_arm\")\n    model = lib.kinematics.joint_model(\"right_arm\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    up = pose([0, 0, 0.015, 0, 0, 0, 1]) * model.fk(q)\n    plan = lib.motion.cartesian(model, q, up, 0.01, fraction=0.07)\n    # 15 mm with the fingertips no faster than 6 mm/s\n    dt = max(plan.duration_s, 1.875 * 0.015 / 0.006) / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(len(points) * dt + 0.3)\n    files = []\n    for camera in (\"right_wrist_stereo\", \"left_wrist_stereo\"):\n        left, _ = await lib.images.stereo_frame(camera)\n        path = f\"task-images/tube/{camera}.png\"\n        files.append(shutil.copy(lib.images.save_image(left), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/right_wrist_stereo.png",
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm",
+        "right_gripper",
+        "right_wrist_stereo"
+      ],
+      "start": 13.047891232111294,
+      "end": 15.201524641304285,
+      "typing_fraction": 0.11143957879532183,
+      "result_fraction": 0.653630996887162,
+      "recorded": [
+        {
+          "index": 7,
+          "entry": 78,
+          "title": "exec",
+          "tool_call_id": "call_vBpGLIwfgO4r2TuMRQAAznJZ|fc_04360cda70f220cf016ad082d07f2487d2b0f691079a3c079f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0079-03.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 7,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0079-03.png",
+        "sha256": "fc74639e0d3c6593005f665eb5422ddcd5ac5607118f0b1ae4fbeadce3647030",
+        "master_frames": [
+          434,
+          435,
+          436,
+          437,
+          438
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          451,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "correct fingertip reach for grasp",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "xyz": [
+          0.654,
+          0.08,
+          -0.318
+        ],
+        "speed": 0.08,
+        "linear_speed": 0.008,
+        "cameras": [
+          "right_wrist_stereo",
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/right_wrist_stereo.png",
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "right_arm",
+        "right_wrist_stereo",
+        "left_wrist_stereo"
+      ],
+      "start": 15.201524641304285,
+      "end": 16.48540324350682,
+      "typing_fraction": 0.18693356177778206,
+      "result_fraction": 0.8162826740647608,
+      "recorded": [
+        {
+          "index": 8,
+          "entry": 82,
+          "title": "exec",
+          "tool_call_id": "call_mWu46b1heXhj3vpwB3BUBSQZ|fc_04360cda70f220cf016ad082ee959c87d29b715e91be838040"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0083-01.png",
+        "label": "right_wrist_stereo · left eye",
+        "from_old": 8,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0083-01.png",
+        "sha256": "be879f351397e26d20df246aec8871628f5af1d0732d4d79699cd46250ec9271",
+        "master_frames": [
+          488,
+          489,
+          490,
+          491,
+          492
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "grasp corrected tube position and verify lift",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, pose, world\nasync def main():\n    grip = device(\"right_gripper\")\n    await grip.topic(\"target\").publish({\"data\": 0.0})\n    await world.wait(2.0)\n    if not (await grip.topic(\"grasped\").next()).data:\n        raise RuntimeError(\"right_gripper closed on nothing\")\n    arm = device(\"right_arm\")\n    model = lib.kinematics.joint_model(\"right_arm\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    up = pose([0, 0, 0.015, 0, 0, 0, 1]) * model.fk(q)\n    plan = lib.motion.cartesian(model, q, up, 0.01, fraction=0.07)\n    # 15 mm with the fingertips no faster than 6 mm/s\n    dt = max(plan.duration_s, 1.875 * 0.015 / 0.006) / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(len(points) * dt + 0.3)\n    files = []\n    for camera in (\"right_wrist_stereo\", \"left_wrist_stereo\"):\n        left, _ = await lib.images.stereo_frame(camera)\n        path = f\"task-images/tube/{camera}.png\"\n        files.append(shutil.copy(lib.images.save_image(left), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/right_wrist_stereo.png",
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm",
+        "right_gripper",
+        "right_wrist_stereo"
+      ],
+      "start": 16.48540324350682,
+      "end": 18.886331263157032,
+      "typing_fraction": 0.09996134746053954,
+      "result_fraction": 0.7101369436292156,
+      "recorded": [
+        {
+          "index": 9,
+          "entry": 84,
+          "title": "exec",
+          "tool_call_id": "call_xxOhkC1aJe9zn170wHlPyAQZ|fc_04360cda70f220cf016ad08300d69887d293e2abbfbe81c83a"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0085-03.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 9,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0085-03.png",
+        "sha256": "00c0d201f992806bf3d5f36979e013cbd94afd9c8389e8853f57fe28ad523014",
+        "master_frames": [
+          546,
+          547,
+          548,
+          549,
+          550
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          451,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "lift tube clear of source rack",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          0.115
+        ],
+        "speed": 0.14,
+        "linear_speed": 0.018,
+        "cameras": [
+          "head_stereo",
+          "left_wrist_stereo",
+          "right_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/head_stereo.png",
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "left_wrist_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 18.886331263157032,
+      "end": 22.38893861923019,
+      "typing_fraction": 0.0685203837032618,
+      "result_fraction": 0.6693012854515433,
+      "recorded": [
+        {
+          "index": 10,
+          "entry": 86,
+          "title": "exec",
+          "tool_call_id": "call_3jtmKahW4XRRZPvZKDCbUQC5|fc_04360cda70f220cf016ad0831740c887d2a09f3b58d65d4e77"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0087-03.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 10,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0087-03.png",
+        "sha256": "a59792a7e231cd196228df3c06cf16e6cfa2560beb111f1ce6362adef947296e",
+        "master_frames": [
+          637,
+          638,
+          639,
+          640,
+          641
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "turn right to locate destination rack",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    base = device(\"base\")\n    velocity = base.topic(\"velocity\")\n    for _ in range(30):  # 3 s, re-sent within the watchdog\n        await velocity.publish({\"angular\": {\"z\": -0.15}})\n        await world.wait(0.1)\n    await base.service(\"stop\")()\n    await world.wait(0.4)\n    left, _ = await lib.images.stereo_frame(\"head_stereo\")\n    path = \"task-images/tube/head_stereo.png\"\n    finish(file=[shutil.copy(lib.images.save_image(left), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "base",
+        "head_stereo"
+      ],
+      "start": 22.38893861923019,
+      "end": 23.896856590519715,
+      "typing_fraction": 0.1591598512449316,
+      "result_fraction": 0.29530846701977137,
+      "recorded": [
+        {
+          "index": 11,
+          "entry": 88,
+          "title": "exec",
+          "tool_call_id": "call_OYcQVYcHzzNzECsbndpr4wte|fc_04360cda70f220cf016ad08334ed6087d292d8cd3c9cf28a2d"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0089-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 11,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0089-01.png",
+        "sha256": "4dde7d92587cc7df8bb9d4974239d5234eb666ceecdd443470f6a58fcff6784b",
+        "master_frames": [
+          686,
+          687,
+          688,
+          689,
+          690
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          483,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "scan right-side work surface",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    base = device(\"base\")\n    velocity = base.topic(\"velocity\")\n    for _ in range(40):  # 4 s, re-sent within the watchdog\n        await velocity.publish({\"angular\": {\"z\": -0.15}})\n        await world.wait(0.1)\n    await base.service(\"stop\")()\n    await world.wait(0.4)\n    left, _ = await lib.images.stereo_frame(\"head_stereo\")\n    path = \"task-images/tube/head_stereo.png\"\n    finish(file=[shutil.copy(lib.images.save_image(left), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "base",
+        "head_stereo"
+      ],
+      "start": 23.896856590519715,
+      "end": 25.10953952297064,
+      "typing_fraction": 0.1979082854864146,
+      "result_fraction": 0.44448786217613423,
+      "recorded": [
+        {
+          "index": 12,
+          "entry": 92,
+          "title": "exec",
+          "tool_call_id": "call_KUdPEhIDLTNJvsa6ULnZMtYE|fc_04360cda70f220cf016ad0835722bc87d2a3b75897b651fd09"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0093-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 12,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0093-01.png",
+        "sha256": "45d8a4b56d8cb9c8d2d491f5f45ef5f0a1bc75b93749311622628a932560c970",
+        "master_frames": [
+          734,
+          735,
+          736,
+          737,
+          738
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          483,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "orient toward destination and advance across clear floor",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    base = device(\"base\")\n    velocity = base.topic(\"velocity\")\n    # Turn for 2.4 s, then slide sideways on the omniwheels for 6 s.\n    for twist, ticks in (({\"angular\": {\"z\": -0.15}}, 24),\n                         ({\"linear\": {\"y\": 0.1}}, 60)):\n        for _ in range(ticks):\n            await velocity.publish(twist)\n            await world.wait(0.1)\n    await base.service(\"stop\")()\n    await world.wait(0.4)\n    left, _ = await lib.images.stereo_frame(\"head_stereo\")\n    path = \"task-images/tube/head_stereo.png\"\n    finish(file=[shutil.copy(lib.images.save_image(left), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "base",
+        "head_stereo"
+      ],
+      "start": 25.10953952297064,
+      "end": 27.114686107871815,
+      "typing_fraction": 0.11969199748647225,
+      "result_fraction": 0.5167252078691665,
+      "recorded": [
+        {
+          "index": 13,
+          "entry": 96,
+          "title": "exec",
+          "tool_call_id": "call_AusBhIu8ceorEw7ZbDbcYpZd|fc_04360cda70f220cf016ad08378a58487d2b25ae4b6f9f76efd"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0097-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 13,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0097-01.png",
+        "sha256": "46dfd39b1c8018e8691cc3e5ebe1ddcd370dc366e8ecd8d6f2cf8ca44e96952e",
+        "master_frames": [
+          785,
+          786,
+          787,
+          788,
+          789
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          483,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "raise carried tube and observation arm above counter height",
+      "code": "import asyncio, shutil\nimport numpy as np\nfrom kinex import device, finish, lib, pose, world\nasync def main():\n    raise_by = {\"right_arm\": [-0.04, 0, 0.24],\n                \"left_arm\": [0, 0, 0.23]}\n    plans = {}  # plan both paths before either arm moves\n    for arm, delta in raise_by.items():\n        model = lib.kinematics.joint_model(arm)\n        q = (await device(arm).topic(\"joint_state\").next()).position\n        up = pose([*delta, 0, 0, 0, 1]) * model.fk(q)\n        try:\n            plans[arm] = lib.motion.cartesian(model, q, up, 0.01,\n                                              fraction=0.2)\n        except lib.kinematics.IKError as error:\n            raise RuntimeError(f\"IK {error.details['reason']}\") from error\n    await asyncio.gather(*(follow(arm, plans[arm], raise_by[arm])\n                           for arm in plans))\n    files = []\n    for camera in (\"head_stereo\", \"left_wrist_stereo\"):\n        left, _ = await lib.images.stereo_frame(camera)\n        path = f\"task-images/tube/{camera}.png\"\n        files.append(shutil.copy(lib.images.save_image(left), path))\n    finish(file=files)\nasync def follow(arm, plan, delta):\n    \"\"\"Send the plan with the fingertips no faster than 4 cm/s.\"\"\"\n    seconds = 1.875 * np.linalg.norm(delta) / 0.04\n    dt = max(plan.duration_s, seconds) / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    names = lib.kinematics.joint_model(arm).names\n    await device(arm).topic(\"joint_target\").publish(\n        {\"joint_names\": names, \"points\": points})\n    await world.wait(len(points) * dt + 0.3)\nasyncio.run(main())\n",
+      "result": "RuntimeError: IK discontinuity",
+      "error": true,
+      "devices": [
+        "head_stereo",
+        "left_arm",
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 27.114686107871815,
+      "end": 27.441345416671137,
+      "typing_fraction": 0.010136281175194918,
+      "result_fraction": 0.012670351468993648,
+      "recorded": [
+        {
+          "index": 14,
+          "entry": 100,
+          "title": "exec",
+          "tool_call_id": "call_pkUwW2AkcT3M514HkOinaBWf|fc_04360cda70f220cf016ad083a0020c87d2bf5fd5e0bdbd3b7b"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "raise lift for countertop clearance",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    lift = device(\"lift_velocity\")\n    for _ in range(20):  # up at full speed for 2 s\n        await lift.topic(\"velocity\").publish({\"data\": 1.0})\n        await world.wait(0.1)\n    await lift.service(\"stop\")()\n    left, _ = await lib.images.stereo_frame(\"head_stereo\")\n    path = \"task-images/tube/head_stereo.png\"\n    finish(file=[shutil.copy(lib.images.save_image(left), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "lift_velocity"
+      ],
+      "start": 27.441345416671137,
+      "end": 27.92882640289819,
+      "typing_fraction": 0.4878260556278693,
+      "result_fraction": 0.6097825695348366,
+      "recorded": [
+        {
+          "index": 15,
+          "entry": 108,
+          "title": "exec",
+          "tool_call_id": "call_4vYwCyuUB48haXsJjlobrhmW|fc_04360cda70f220cf016ad083c8348887d2afdb5316cd5cfb6a"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0109-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 15,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0109-01.png",
+        "sha256": "107a81dc781a84c575dd3c1dfeea199ab0ddd4b46d2043cd0fe360592b3f20f1",
+        "master_frames": [
+          833,
+          834,
+          835,
+          836,
+          837
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          483,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "raise tube to clear destination rack",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          0.12
+        ],
+        "speed": 0.17,
+        "linear_speed": 0.03,
+        "cameras": [
+          "head_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/head_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "right_arm"
+      ],
+      "start": 27.92882640289819,
+      "end": 31.162138060686832,
+      "typing_fraction": 0.07422730172696776,
+      "result_fraction": 0.279246227100693,
+      "recorded": [
+        {
+          "index": 16,
+          "entry": 110,
+          "title": "exec",
+          "tool_call_id": "call_otyeYYn0YDzTmPU9fFlBEnod|fc_04360cda70f220cf016ad083d7e98887d2894b90c9679a57d8"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0111-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 16,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0111-01.png",
+        "sha256": "104723c6f53958dcb564edf1c1666028757455f8f6fa67526655c759e8444da9",
+        "master_frames": [
+          865,
+          866,
+          867,
+          868,
+          869
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "omniwheel final approach to destination counter",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    base = device(\"base\")\n    velocity = base.topic(\"velocity\")\n    for _ in range(35):  # sideways for 3.5 s\n        await velocity.publish({\"linear\": {\"y\": 0.08}})\n        await world.wait(0.1)\n    await base.service(\"stop\")()\n    await world.wait(0.4)\n    files = []\n    for camera in (\"head_stereo\", \"left_wrist_stereo\"):\n        left, _ = await lib.images.stereo_frame(camera)\n        path = f\"task-images/tube/{camera}.png\"\n        files.append(shutil.copy(lib.images.save_image(left), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/head_stereo.png",
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "base",
+        "head_stereo",
+        "left_wrist_stereo"
+      ],
+      "start": 31.162138060686832,
+      "end": 31.987729287521027,
+      "typing_fraction": 0.29070076352470686,
+      "result_fraction": 0.6330476424029593,
+      "recorded": [
+        {
+          "index": 17,
+          "entry": 116,
+          "title": "exec",
+          "tool_call_id": "call_ktdNHisx7Acjm8N1FypRuMS3|fc_04360cda70f220cf016ad08415578c87d2b0674967f6843b93"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0117-01.png",
+        "label": "head_stereo · left eye",
+        "from_old": 17,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0117-01.png",
+        "sha256": "2971bea10b413a7ff92f9d3667d9fa49577a7be9b0084718c61d66d1c1a8a651",
+        "master_frames": [
+          951,
+          952,
+          953,
+          954,
+          955
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          451,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "raise left wrist for unobstructed insertion view",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "left_arm",
+        "delta": [
+          0,
+          0,
+          0.1
+        ],
+        "speed": 0.16,
+        "linear_speed": 0.03,
+        "cameras": [
+          "left_wrist_stereo",
+          "right_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_arm",
+        "left_wrist_stereo",
+        "right_wrist_stereo"
+      ],
+      "start": 31.987729287521027,
+      "end": 35.144612354499046,
+      "typing_fraction": 0.07602435532391898,
+      "result_fraction": 0.2442704639630683,
+      "recorded": [
+        {
+          "index": 18,
+          "entry": 118,
+          "title": "exec",
+          "tool_call_id": "call_uk3BXdHqyIFzmyjzA5lyr4kj|fc_04360cda70f220cf016ad0842985d487d2a4176c63c61c5709"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0119-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 18,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0119-01.png",
+        "sha256": "c2b703c8f262e514b19c764585b8f1e95dd70f93f966fe539ac4a47c4f381a8b",
+        "master_frames": [
+          983,
+          984,
+          985,
+          986,
+          987
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "align tube above selected destination hole",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "xyz": [
+          0.684,
+          0.085,
+          -0.145
+        ],
+        "speed": 0.1,
+        "linear_speed": 0.012,
+        "cameras": [
+          "left_wrist_stereo",
+          "head_stereo",
+          "right_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/head_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "left_wrist_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 35.144612354499046,
+      "end": 37.580927447968854,
+      "typing_fraction": 0.09850942542008849,
+      "result_fraction": 0.9034665021495295,
+      "recorded": [
+        {
+          "index": 19,
+          "entry": 126,
+          "title": "exec",
+          "tool_call_id": "call_J4tBKlummSPoXAJVSD5PxA7s|fc_04360cda70f220cf016ad08493e22087d2a816b39ed90e7661"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0127-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 19,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0127-01.png",
+        "sha256": "2310372cb4f3d2f9a232d78f024d29cc6f05eeecf55151f3fc9443546e65d3fd",
+        "master_frames": [
+          1121,
+          1122,
+          1123,
+          1124,
+          1125
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "slow descent toward destination guide",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.022
+        ],
+        "speed": 0.07,
+        "linear_speed": 0.004,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 37.580927447968854,
+      "end": 41.545355700449626,
+      "typing_fraction": 0.0605383638485116,
+      "result_fraction": 0.4474159659697415,
+      "recorded": [
+        {
+          "index": 20,
+          "entry": 128,
+          "title": "exec",
+          "tool_call_id": "call_IO3deX0ofAGiYlK7RBuKmbTF|fc_04360cda70f220cf016ad084c4434c87d29e67df94e657f578"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0129-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 20,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0129-01.png",
+        "sha256": "cfec9fd8137da332a37bfc0221c7c133e65600bc83915526de28b9b67fafb9dc",
+        "master_frames": [
+          1181,
+          1182,
+          1183,
+          1184,
+          1185
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "test insertion with four-millimetre descent",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.004
+        ],
+        "speed": 0.05,
+        "linear_speed": 0.002,
+        "cameras": [
+          "left_wrist_stereo",
+          "right_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 41.545355700449626,
+      "end": 42.50016731280153,
+      "typing_fraction": 0.2513584846426711,
+      "result_fraction": 0.8146083734752464,
+      "recorded": [
+        {
+          "index": 21,
+          "entry": 136,
+          "title": "exec",
+          "tool_call_id": "call_NKHiQhsE5AkapzL5LyDuvnTQ|fc_04360cda70f220cf016ad08523854c87d28494a1ca69215a96"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0137-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 21,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0137-01.png",
+        "sha256": "2807edba02a3ab75f4b5a1221c3c01f0d70848226e174e79c60f97d91d4b0dc4",
+        "master_frames": [
+          1270,
+          1271,
+          1272,
+          1273,
+          1274
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "device_stop",
+      "subject": "right_arm",
+      "json": {
+        "deviceID": "right_arm",
+        "reason": "Tube tip appears at rear rim rather than centered in destination guide; stop before alignment correction."
+      },
+      "result": "right_arm: stopped (hold; affects right_arm)",
+      "error": false,
+      "devices": [
+        "right_arm"
+      ],
+      "start": 42.50016731280153,
+      "end": 44.798432260042595,
+      "typing_fraction": 0.0011858002690692277,
+      "result_fraction": 0.0014822503363365344,
+      "recorded": [
+        {
+          "index": 22,
+          "entry": 140,
+          "title": "device_stop",
+          "tool_call_id": "call_cFQkBWT2CShTzndKvwZcpeah|fc_04360cda70f220cf016ad08544864887d2b32385fb4b2b3c6c"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "center tube over guide after clear retreat",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          -0.012,
+          0,
+          0
+        ],
+        "speed": 0.05,
+        "linear_speed": 0.003,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 44.798432260042595,
+      "end": 47.81027844212754,
+      "typing_fraction": 0.07968534430063771,
+      "result_fraction": 0.44728404652496107,
+      "recorded": [
+        {
+          "index": 23,
+          "entry": 144,
+          "title": "exec",
+          "tool_call_id": "call_JjgZMgD1Dx4oIJdXLku6BFPq|fc_04360cda70f220cf016ad0856a031c87d2a503f7610072e99d"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0145-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 23,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0145-01.png",
+        "sha256": "2eefc1feec439ecff68d9312f8dff29868998a0669db0eb878e0ca21c11cb2fe",
+        "master_frames": [
+          1385,
+          1386,
+          1387,
+          1388,
+          1389
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "device_stop",
+      "subject": "right_arm",
+      "json": {
+        "deviceID": "right_arm",
+        "reason": "Possible guide-rim resistance: effort changed during short descent and tip remains at entrance; inspect before further insertion."
+      },
+      "result": "right_arm: stopped (hold; affects right_arm)",
+      "error": false,
+      "devices": [
+        "right_arm"
+      ],
+      "start": 47.81027844212754,
+      "end": 48.874693022497866,
+      "typing_fraction": 0.0027060221778433995,
+      "result_fraction": 0.003382527722304249,
+      "recorded": [
+        {
+          "index": 24,
+          "entry": 148,
+          "title": "device_stop",
+          "tool_call_id": "call_Qlo2CEEgTEBixGXyAuDV2YM7|fc_04360cda70f220cf016ad0859caaec87d28fe22cea05c47fd6"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "retract from rim and correct alignment clear of contact",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          [
+            0,
+            0,
+            0.012
+          ],
+          [
+            -0.012,
+            0,
+            0
+          ]
+        ],
+        "speed": 0.05,
+        "linear_speed": 0.003,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 48.874693022497866,
+      "end": 53.96386675570018,
+      "typing_fraction": 0.04715893238900733,
+      "result_fraction": 0.5439653373304713,
+      "recorded": [
+        {
+          "index": 25,
+          "entry": 152,
+          "title": "exec",
+          "tool_call_id": "call_qGrf5PAwa3CM4yxteqsxhAD0|fc_04360cda70f220cf016ad085cf8b4087d2bf100e8378deaef5"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0153-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 25,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0153-01.png",
+        "sha256": "9c6e3d3598ab8e839216312d61426c089f9b102382bfb3a989c99e7c300f5d1c",
+        "master_frames": [
+          1550,
+          1551,
+          1552,
+          1553,
+          1554
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "enter guide with a small controlled descent",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.006
+        ],
+        "speed": 0.04,
+        "linear_speed": 0.002,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 53.96386675570018,
+      "end": 57.260614447354556,
+      "typing_fraction": 0.07279901965429546,
+      "result_fraction": 0.3159981680518459,
+      "recorded": [
+        {
+          "index": 26,
+          "entry": 156,
+          "title": "exec",
+          "tool_call_id": "call_WtUPK2vV2d8bRgVMYwjUHsIc|fc_04360cda70f220cf016ad08610411887d28d34f45fe6d0929f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0157-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 26,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0157-01.png",
+        "sha256": "073316a0743b72aae19cc75287df3658b38c792d318a9058967b63e1f154e93a",
+        "master_frames": [
+          1651,
+          1652,
+          1653,
+          1654,
+          1655
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "lower tube within first guide slowly",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.012
+        ],
+        "speed": 0.04,
+        "linear_speed": 0.003,
+        "cameras": [
+          "left_wrist_stereo",
+          "right_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 57.260614447354556,
+      "end": 61.673354641109626,
+      "typing_fraction": 0.05438797424322626,
+      "result_fraction": 0.3060773874439832,
+      "recorded": [
+        {
+          "index": 27,
+          "entry": 162,
+          "title": "exec",
+          "tool_call_id": "call_eb4Qy3oVPgv772Bxop1tkerp|fc_04360cda70f220cf016ad0864b3d3887d2abe628d0efd96f30"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0163-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 27,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0163-01.png",
+        "sha256": "91635ae93f4587e080900b10a3a262b3b3dccedd478c23e256a61ce69590def5",
+        "master_frames": [
+          1759,
+          1760,
+          1761,
+          1762,
+          1763
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "lower observation wrist to inspect both guide levels",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "left_arm",
+        "delta": [
+          0,
+          0,
+          -0.08
+        ],
+        "speed": 0.14,
+        "linear_speed": 0.025,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_arm",
+        "left_wrist_stereo"
+      ],
+      "start": 61.673354641109626,
+      "end": 64.43513711072293,
+      "typing_fraction": 0.08690039952118446,
+      "result_fraction": 0.410550759974735,
+      "recorded": [
+        {
+          "index": 28,
+          "entry": 166,
+          "title": "exec",
+          "tool_call_id": "call_ywKqqnXO4uLyRwNedIx4yAcJ|fc_04360cda70f220cf016ad0868050e887d29cc02df4d95128ba"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0167-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 28,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0167-01.png",
+        "sha256": "642bc12ef08f9332d97fa3122fe0a3f35fde919fe3d1a39c8fa2beeb60e73024",
+        "master_frames": [
+          1885,
+          1886,
+          1887,
+          1888,
+          1889
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "continue supported insertion slowly",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.008
+        ],
+        "speed": 0.04,
+        "linear_speed": 0.0025,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 64.43513711072293,
+      "end": 67.28656192394263,
+      "typing_fraction": 0.08416844760812871,
+      "result_fraction": 0.3890249745745268,
+      "recorded": [
+        {
+          "index": 29,
+          "entry": 170,
+          "title": "exec",
+          "tool_call_id": "call_IDFMO4E6rqXTInXTmuQa6z3e|fc_04360cda70f220cf016ad086a9b4e087d2bf191bb5b501aca2"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0171-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 29,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0171-01.png",
+        "sha256": "10ebbdc776b258046e484a3e332f12468940e2f4af2bb662fc34f222d04a953a",
+        "master_frames": [
+          1967,
+          1968,
+          1969,
+          1970,
+          1971
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "final slow seating step",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          0,
+          0,
+          -0.008
+        ],
+        "speed": 0.04,
+        "linear_speed": 0.002,
+        "cameras": [
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm"
+      ],
+      "start": 67.28656192394263,
+      "end": 68.92649816312253,
+      "typing_fraction": 0.14634715317957658,
+      "result_fraction": 0.8067566578255385,
+      "recorded": [
+        {
+          "index": 30,
+          "entry": 174,
+          "title": "exec",
+          "tool_call_id": "call_nL5L3WEbT497xQcn828IjItZ|fc_04360cda70f220cf016ad086d78fc887d2ad166cb975a5deab"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0175-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 30,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0175-01.png",
+        "sha256": "ffeb74101a937f325e8d333780be055ef0bbe66e06f30e05220e5c97f0b41899",
+        "master_frames": [
+          2059,
+          2060,
+          2061,
+          2062,
+          2063
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "release tube into destination rack support",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"right_gripper\")\n    await grip.topic(\"target\").publish({\"data\": 0.5638})\n    await world.wait(3.0)\n    if (await grip.topic(\"grasped\").next()).data:\n        raise RuntimeError(\"right_gripper still holds the tube\")\n    files = []\n    for camera in (\"left_wrist_stereo\", \"right_wrist_stereo\"):\n        left, _ = await lib.images.stereo_frame(camera)\n        path = f\"task-images/tube/{camera}.png\"\n        files.append(shutil.copy(lib.images.save_image(left), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/tube/left_wrist_stereo.png",
+        "task-images/tube/right_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "left_wrist_stereo",
+        "right_arm",
+        "right_gripper",
+        "right_wrist_stereo"
+      ],
+      "start": 68.92649816312253,
+      "end": 69.86859890875084,
+      "typing_fraction": 0.25474982491382947,
+      "result_fraction": 0.6641265756158439,
+      "recorded": [
+        {
+          "index": 31,
+          "entry": 176,
+          "title": "exec",
+          "tool_call_id": "call_pEi4GdEIWb7ONW3NU6ETyNrE|fc_04360cda70f220cf016ad086f0ce8887d2895caf7ed0ba5aea"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0177-01.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 31,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0177-01.png",
+        "sha256": "92f606c379acc14fca980fa6cb9dc97b28b269edf1404cb480405f046d3e0e02",
+        "master_frames": [
+          2087,
+          2088,
+          2089,
+          2090,
+          2091
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          451,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "withdraw open gripper and verify independent placement",
+      "file": ".kinex/programs/tube_move.py",
+      "args": {
+        "arm": "right_arm",
+        "delta": [
+          -0.08,
+          0,
+          0.04
+        ],
+        "speed": 0.12,
+        "linear_speed": 0.02,
+        "cameras": [
+          "head_stereo",
+          "right_wrist_stereo",
+          "left_wrist_stereo"
+        ]
+      },
+      "files": [
+        "task-images/tube/head_stereo.png",
+        "task-images/tube/right_wrist_stereo.png",
+        "task-images/tube/left_wrist_stereo.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "head_stereo",
+        "left_wrist_stereo",
+        "right_arm",
+        "right_wrist_stereo"
+      ],
+      "start": 69.86859890875084,
+      "end": 75.0,
+      "typing_fraction": 0.04677085180678709,
+      "result_fraction": 0.3540501476569114,
+      "recorded": [
+        {
+          "index": 32,
+          "entry": 178,
+          "title": "exec",
+          "tool_call_id": "call_rUA7CibUNbdPgtWd7r4ObD8f|fc_04360cda70f220cf016ad08705841c87d297a596f4075689e5"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0179-05.png",
+        "label": "left_wrist_stereo · left eye",
+        "from_old": 32,
+        "file": "gallery/sessions/.cache/teleavatar-tube-transfer/observations/message-0179-05.png",
+        "sha256": "af0f46e3994d7cebc2acee4a82f39c45ff134d999e816ce7c631172a0e7f1a36",
+        "master_frames": [
+          2151,
+          2152,
+          2153,
+          2154,
+          2155
+        ],
+        "panel_box": [
+          17,
+          236,
+          574,
+          584
+        ],
+        "size": [
+          557,
+          348
+        ],
+        "displayed_size": [
+          557,
+          348
+        ]
+      }
+    }
+  ],
+  "delivery": {
+    "files": {
+      "mp4": {
+        "bytes": 5847459,
+        "sha256": "0b91e90d54e48f056b3d12268898922d4a249118a9b29f5ebc75fd673a0bc18f"
+      },
+      "webm": {
+        "bytes": 5799358,
+        "sha256": "cd321c2b2f6749d992abb354ab3de944118e72f1de6461ef34707958d3543181"
+      },
+      "poster.jpg": {
+        "bytes": 397404,
+        "sha256": "ba3d6731a31bbabf11aa6571f01ab9be2f74ce8b0a97fee8e159b2a9e6010a89"
+      }
+    },
+    "master": {
+      "file": "gallery/sessions/.cache/teleavatar-tube-transfer/stage/teleavatar-tube-transfer.master.mp4",
+      "sha256": "b32761f9b27f4d48031fe95efbe63e9631685b81b1b5ecb968420c12a0b046ca"
+    }
+  }
+}

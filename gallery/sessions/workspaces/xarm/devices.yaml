@@ -1,0 +1,33 @@
+# The xArm sorting cell as the re-expressed xarm-sort session assumes it is registered in
+# Kinex 1.1.4: each device's type and the operations its profile declares.
+xarm:
+  type: joint
+  stop: {behavior: halt, affected_devices: [xarm]}
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    move:
+      transport: action
+      type: custom_interfaces/action/Json
+      description: >-
+        Move the tool centre point to `pose` ([x, y, z, qx, qy, qz, qw] in xarm/base)
+        along the controller's own straight-line plan at `speed`, a fraction of its
+        Cartesian limit (default 0.2). Ends when the controller reports the motion
+        complete; aborts with the controller's reason, such as IK when the pose is out of
+        reach or buffer_failed when its command buffer rejects the plan.
+      goal: [pose, speed]
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+gripper:
+  type: gripper
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    target: {transport: topic, type: std_msgs/msg/Float64, description: soft-tip opening, 0 closed to 1 open}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+third_person_camera: &camera
+  type: rgbd
+  description: fixed camera facing the table and both baskets
+  operations:
+    image: {transport: topic, type: sensor_msgs/msg/Image}
+    depth: {transport: topic, type: sensor_msgs/msg/Image, description: 16UC1 millimetres registered to image}
+wrist_camera:
+  <<: *camera
+  description: RGB-D camera on the xArm's wrist

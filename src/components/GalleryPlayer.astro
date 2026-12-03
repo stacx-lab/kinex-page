@@ -219,7 +219,8 @@ const media = (extension: string) => url(`/media/gallery/${id}/${id}.${extension
 <style>
   gallery-player { display: block; background: var(--panel); color: var(--ink); }
   .screen { position: relative; }
-  video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #f3f0e9; }
+  /* The gallery videos are 1920×808 (public/media/gallery/manifest.json). */
+  video { display: block; width: 100%; aspect-ratio: 1920 / 808; object-fit: contain; background: #f3f0e9; }
   .launch, .player-dock { display: none; }
   [data-ready] video { cursor: pointer; }
   [data-ready] .launch { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 8px; transform: translate(-50%, -50%); padding: 10px 16px 10px 12px; border: 1px solid rgb(255 255 255 / .3); border-radius: 40px; background: rgb(21 21 28 / .8); backdrop-filter: blur(16px); color: #f5f3ff; font: 12px var(--font-mono); box-shadow: 0 8px 32px #0003; cursor: pointer; transition: background 180ms, opacity 180ms; }

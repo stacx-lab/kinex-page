@@ -1,0 +1,1160 @@
+{
+  "schema": "kinex/gallery-session-redraw/1",
+  "video": "go2-trash-clean",
+  "kinex": "1.1.4",
+  "duration_s": 89,
+  "fps": 30,
+  "frames": 2670,
+  "recorded_provenance": "stacx-lab.github.io: gallery/go2-trash-clean/go2-trash-clean.provenance.json",
+  "recorded_provenance_sha256": "7c0f21bc16a477297078c40ed9538fd882bb0e82f517966fa5c5a161f903719e",
+  "recorded_master_sha256": "31961f393eff23d1a955d015be468e86c395be5d029fe001df3f31d072551f0d",
+  "session": "gallery/sessions/go2-trash-clean.yaml",
+  "session_sha256": "645a6224169b9f3d76a7e2cd4d074387211a6840986f594bac85a771f0875fc7",
+  "renderer_sha256": "775defa0a94cc0898d5e7eca6898adaa3ad7e27d247fb7b11ba1efc8e9f76e2c",
+  "layout_check": {
+    "frames_checked": 45,
+    "max_mean_abs_difference": 1.413
+  },
+  "layout_sha256": "1281ab36c1e5feda1439335c0259eb0923d74e2cb804e29826c5fc54fc62e6da",
+  "frame": {
+    "width": 1920,
+    "height": 808,
+    "footage": {
+      "master_crop": [
+        40,
+        226,
+        1128,
+        838
+      ],
+      "box": [
+        40,
+        172,
+        1128,
+        784
+      ]
+    }
+  },
+  "workspace": {
+    "gallery/sessions/workspaces/go2/.kinex/programs/trash_localize.py": "97b6fa58cb6de81df6fbbd7e42b23466f346ce87995980676c48e4b23d9e5882",
+    "gallery/sessions/workspaces/go2/devices.yaml": "313e2acbd786ebb4c3817edcfb79dec296c8db763b404efd9da9602bbb856cf6"
+  },
+  "fonts": {
+    "Lato-Regular.ttf": "48e41b24e50b79aad7deebcf208eb092e384d4ceed31ee65db7ed5a6ba256097",
+    "Lato-Bold.ttf": "33169f7da07ed5daefb4fdbe96f322976fb70fcfcb0c9befefdd43bdf36ff149",
+    "CommitMono-Regular.ttf": "886715ed4f20e75c98afdb2c19b7e82a73293724e7fd2ac3a5a6d92d0bea68c8",
+    "CommitMono-Bold.ttf": "f05cc12540792bc069419c2e1bae6f5750367a51ea557b5b6b46b610a22824a8"
+  },
+  "notes": [
+    "The recording, its retiming, the title and the status line are cut unchanged from the recorded master and set on one grid in a 1920×808 frame: title, subtitle and status line beside the device map; the recording beside the session panel, with the same top and bottom. A recording taller than 16:9 loses the excess equally at top and bottom. The master's Kinex heading, session prompt line and rules are left out.",
+    "The device map is a compact drawing of the setup the master showed: the same devices, names and highlighting, with the names in rails at the session panel's edges.",
+    "The session column is redrawn: each card re-expresses the recorded call(s) it spans in the Kinex 1.1.4 tools, at the times those calls ran and returned. Programs are written to do what the recorded calls did, with devices, world time and the builtin kinex.lib only, against the device profiles in the workspace listed here; they are not the recorded source.",
+    "Messages from the user and the agent are recorded text. Errors occur where the recorded calls failed; an error card shows the last line of the failure. Results are shown where the recording kept them.",
+    "Camera observations are the recorded ones, cut from the master where the rebuilt original panel shows them whole, as the median of up to five frames, and scaled down where a program needs the room."
+  ],
+  "cards": [
+    {
+      "title": "you",
+      "error": false,
+      "devices": [],
+      "start": 0.0,
+      "end": 1.5916500000158946,
+      "typing_fraction": 0.15078691923325058,
+      "result_fraction": 0.31413941506927207,
+      "recorded": [
+        {
+          "index": 0,
+          "entry": 4,
+          "title": "you",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "user",
+      "body": "pick up all the trash on the ground and throw them into the gray bin, pick up from the side to avoid arm colliding with the head camera, prioritize task efficiency"
+    },
+    {
+      "title": "exec",
+      "subject": "look at the ground through the head camera",
+      "code": "import asyncio, shutil\nfrom pathlib import Path\nfrom kinex import finish, lib\nasync def main():\n    Path(\"task-images/trash\").mkdir(parents=True, exist_ok=True)\n    image, _ = await lib.images.camera_frame(\"d435\")\n    path = \"task-images/trash/d435.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d435.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "d435"
+      ],
+      "start": 1.5916500000158946,
+      "end": 2.3875916663805645,
+      "typing_fraction": 0.02541224726813786,
+      "result_fraction": 0.031765309085172326,
+      "recorded": [
+        {
+          "index": 1,
+          "entry": 16,
+          "title": "devices",
+          "tool_call_id": "call_TzpvEh12Mq7rBg7lGiIphhvb|fc_0ad1431e38b742cc016acbee49569c87d285295e0afbd351ba"
+        },
+        {
+          "index": 2,
+          "entry": 18,
+          "title": "read",
+          "tool_call_id": "call_vWZoxCkkEh1JawdLvvzW1X92|fc_0ad1431e38b742cc016acbee4ba2f087d2bd3faa7d1dabacab"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0019-01.png",
+        "label": "d435 · head camera",
+        "from_old": 2,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0019-01.png",
+        "sha256": "2d1f62a57f17179f116767d76b3beb1415fe442e3d17b148842d13266a2a8c85",
+        "master_frames": [
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          456,
+          342
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "locate the paper in the head camera",
+      "file": ".kinex/programs/trash_localize.py",
+      "args": {
+        "camera": "d435",
+        "box": [
+          241,
+          258,
+          245,
+          260
+        ]
+      },
+      "result": "",
+      "error": false,
+      "devices": [
+        "d435",
+        "host"
+      ],
+      "start": 2.3875916663805645,
+      "end": 3.3703160144706468,
+      "typing_fraction": 0.021816901734169947,
+      "result_fraction": 0.027271127167712433,
+      "recorded": [
+        {
+          "index": 3,
+          "entry": 24,
+          "title": "bash",
+          "tool_call_id": "call_FT3Og4GfUw4VEr2UommTVERt|fc_0ad1431e38b742cc016acbee5a4b7c87d282ba971ea7b756de"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "walk up to the paper and crouch",
+      "code": "import asyncio\nfrom kinex import device, finish, world\nasync def main():\n    base = device(\"base\")\n    await mode(base, \"static_walk\")\n    velocity = base.topic(\"velocity\")\n    for _ in range(20):  # 2 s, re-sent within the watchdog\n        await velocity.publish({\"linear\": {\"x\": 0.3}})\n        await world.wait(0.1)\n    await base.service(\"stop\")()\n    await mode(base, \"crouched_down\")\n    finish()\nasync def mode(base, name):\n    \"\"\"Switch the base's mode and wait until it reports it.\"\"\"\n    await base.topic(\"mode_target\").publish({\"data\": name})\n    for _ in range(30):\n        if (await base.topic(\"mode\").next()).data == name:\n            return\n        await world.wait(0.1)\n    raise RuntimeError(f\"base did not reach {name}\")\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "base"
+      ],
+      "start": 3.3703160144706468,
+      "end": 5.179547157698747,
+      "typing_fraction": 0.13265303380295715,
+      "result_fraction": 0.7095179636308838,
+      "recorded": [
+        {
+          "index": 4,
+          "entry": 44,
+          "title": "device",
+          "tool_call_id": "call_seLjzBKfuofvTvIvNBM8NNAM|fc_0ad1431e38b742cc016acbee96cfd487d2b21847e8dd4c8798"
+        },
+        {
+          "index": 5,
+          "entry": 66,
+          "title": "device",
+          "tool_call_id": "call_zfA39KucXXhqtQ9ci9xQXxRi|fc_0ad1431e38b742cc016acbeec984a887d2a0d4eb34dd2010c6"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "locate the paper in the wrist camera",
+      "file": ".kinex/programs/trash_localize.py",
+      "args": {
+        "camera": "d405",
+        "box": [
+          493,
+          506,
+          215,
+          230
+        ]
+      },
+      "result": "",
+      "error": false,
+      "devices": [
+        "d405",
+        "host"
+      ],
+      "start": 5.179547157698747,
+      "end": 7.944673693181274,
+      "typing_fraction": 0.0074234095177324825,
+      "result_fraction": 0.009279261897165603,
+      "recorded": [
+        {
+          "index": 6,
+          "entry": 74,
+          "title": "bash",
+          "tool_call_id": "call_EirwxAUiRGYbA4XENQloVoXV|fc_0ad1431e38b742cc016acbeed6b84c87d2bf8d1c38f7dd44d9"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "swing the arm out to the side and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [1.2, -1.56905, 1.5673, -0.02443, 0.13788, -0.06807]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.4, max_acceleration=0.6)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405"
+      ],
+      "start": 7.944673693181274,
+      "end": 10.424943496876907,
+      "typing_fraction": 0.09676366645370477,
+      "result_fraction": 0.6041015773030393,
+      "recorded": [
+        {
+          "index": 7,
+          "entry": 106,
+          "title": "servo",
+          "tool_call_id": "call_vX90mcPhbT2tk9yEDDCkEHl8|fc_0ad1431e38b742cc016acbef1c129c87d28281b2de89a2a5aa"
+        },
+        {
+          "index": 8,
+          "entry": 114,
+          "title": "read",
+          "tool_call_id": "call_4WOsYqjddYKxBo0ZbZyVtFM4|fc_0ad1431e38b742cc016acbef33e8f087d281f3c4e752ec7ab8"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0115-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 8,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0115-01.png",
+        "sha256": "05604c1b033a27763e3b410e8b48cde01fa79d4095c23b7923a9cb1bf4abdfb1",
+        "master_frames": [
+          284,
+          285,
+          286,
+          287,
+          288
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "reach down beside the paper",
+      "code": "import asyncio\nfrom kinex import device, finish\nasync def main():\n    q = [0.7209349, 1.2975342, -0.2464922,\n         -0.0042109, -0.4010444, 0.0026271]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.3, max_acceleration=0.5)\n    finish()\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm"
+      ],
+      "start": 10.424943496876907,
+      "end": 17.24109054392783,
+      "typing_fraction": 0.035210507981021114,
+      "result_fraction": 0.33482992681549595,
+      "recorded": [
+        {
+          "index": 9,
+          "entry": 126,
+          "title": "servo",
+          "tool_call_id": "call_wNSglqfo3k2kCOwC2USXK2L0|fc_0ad1431e38b742cc016acbef59256c87d2bd276d85d6842180"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "solve the grasp pose",
+      "code": "import asyncio\nfrom kinex import device, finish, lib\nasync def main():\n    model = lib.kinematics.joint_model(\"arm\")\n    q = (await device(\"arm\").topic(\"joint_state\").next()).position\n    grasp = [0.31183, -0.28447, -0.13549,\n             0.1129324, 0.298671, -0.335163, 0.886402]\n    try:\n        joints = model.ik(grasp, q)\n    except lib.kinematics.IKError as error:\n        reason = error.details[\"reason\"]\n        raise RuntimeError(f\"no IK solution: {reason}\") from error\n    finish({\"joints\": joints})\nasyncio.run(main())\n",
+      "result": "RuntimeError: no IK solution: out_of_reach",
+      "error": true,
+      "devices": [
+        "arm"
+      ],
+      "start": 17.24109054392783,
+      "end": 18.1620452757245,
+      "typing_fraction": 0.00543638683923801,
+      "result_fraction": 0.006795483549047512,
+      "recorded": [
+        {
+          "index": 10,
+          "entry": 136,
+          "title": "device",
+          "tool_call_id": "call_3c4apl9RZTXwjXawK0xh9ILa|fc_0ad1431e38b742cc016acbef82496c87d2990302ec1686c4e5"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "grip the paper and lift it",
+      "code": "import asyncio\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper\").topic(\"target\")\n    await grip.publish({\"data\": -0.34906585})  # closed\n    await world.wait(1.0)\n    lift = [0.31183, -0.28447, 0.10451,\n            0.1129324, 0.298671, -0.335163, 0.886402]\n    await move_to(lift, max_velocity=0.3, max_acceleration=0.5)\n    finish()\nasync def move_to(pose, max_velocity, max_acceleration):\n    \"\"\"A joint move to the IK solution for pose, in arm/base.\"\"\"\n    arm, model = device(\"arm\"), lib.kinematics.joint_model(\"arm\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,\n                                 max_velocity=max_velocity,\n                                 max_acceleration=max_acceleration)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s + 0.3)\nasyncio.run(main())\n",
+      "result": "ValueError: target outside joint limits recovery tolerance",
+      "error": true,
+      "devices": [
+        "arm",
+        "gripper"
+      ],
+      "start": 18.1620452757245,
+      "end": 19.92119634112777,
+      "typing_fraction": 0.13642944299668866,
+      "result_fraction": 0.6050462354893265,
+      "recorded": [
+        {
+          "index": 11,
+          "entry": 152,
+          "title": "device",
+          "tool_call_id": "call_uIUFv0FSjsAaDBN8GCo3Y3Vx|fc_0ad1431e38b742cc016acbefae3db487d2be204af05d309827"
+        },
+        {
+          "index": 12,
+          "entry": 158,
+          "title": "servo",
+          "tool_call_id": "call_5PJlTsRgttnJGd4oPWQk1gU2|fc_0ad1431e38b742cc016acbefb89e1c87d29119a2f85e0fe879"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "device_stop",
+      "subject": "arm",
+      "json": {
+        "deviceID": "arm",
+        "reason": "Measured shoulder overshoot prevents trajectory planning; hold before recovery diagnosis."
+      },
+      "result": "arm: stopped (hold; affects arm)",
+      "error": false,
+      "devices": [
+        "arm"
+      ],
+      "start": 19.92119634112777,
+      "end": 20.037455886656357,
+      "typing_fraction": 0.006021012072374509,
+      "result_fraction": 0.007526265090468136,
+      "recorded": [
+        {
+          "index": 13,
+          "entry": 160,
+          "title": "device_stop",
+          "tool_call_id": "call_ZEFFklWAgKqOFJXGWNalbXz7|fc_0ad1431e38b742cc016acbefbf06cc87d2af9748cdef7f32f6"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "bring the shoulder back within limits and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    # One point in 1 s, the shoulder back inside its limit.\n    q = [0.7347836, 1.55, -0.2199115,\n         0.0191986, -0.6614798, -0.005236]\n    point = {\"positions\": q, \"time_from_start\": 1.0}\n    names = lib.kinematics.joint_model(\"arm\").names\n    await device(\"arm\").topic(\"joint_target\").publish(\n        {\"joint_names\": names, \"points\": [point]})\n    await world.wait(1.3)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405"
+      ],
+      "start": 20.037455886656357,
+      "end": 22.70139502916923,
+      "typing_fraction": 0.09009214819134713,
+      "result_fraction": 0.6377226149197883,
+      "recorded": [
+        {
+          "index": 14,
+          "entry": 164,
+          "title": "device",
+          "tool_call_id": "call_n5Hh0nDdGePmp87Ki0czCLHT|fc_0ad1431e38b742cc016acbefc7bce887d2bc4c281c906d6293"
+        },
+        {
+          "index": 15,
+          "entry": 182,
+          "title": "read",
+          "tool_call_id": "call_5WKHZOrQ03dRR8ielauE0e54|fc_0ad1431e38b742cc016acbefeb830c87d28aebfe3e4849277a"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0183-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 15,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0183-01.png",
+        "sha256": "16a5607ee1c4e44e655bf8a223ce8cb6e528e18635ea93151f3b943c9479e542",
+        "master_frames": [
+          653,
+          654,
+          655,
+          656,
+          657
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "bring the arm back to the side",
+      "code": "import asyncio\nfrom kinex import device, finish\nasync def main():\n    q = [0.74, -1.55, 1.55, -0.025, 0.135, -0.068]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.35, max_acceleration=0.5)\n    finish()\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm"
+      ],
+      "start": 22.70139502916923,
+      "end": 27.467280300747525,
+      "typing_fraction": 0.05035790547272666,
+      "result_fraction": 0.35746244327835386,
+      "recorded": [
+        {
+          "index": 16,
+          "entry": 190,
+          "title": "servo",
+          "tool_call_id": "call_Uv25owIY8Bjn2EvO2o3cMqAF|fc_0ad1431e38b742cc016acbf00e900487d2b11e8e412330db47"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "solve a grasp from the other side",
+      "code": "import asyncio\nfrom kinex import device, finish, lib\nasync def main():\n    model = lib.kinematics.joint_model(\"arm\")\n    q = (await device(\"arm\").topic(\"joint_state\").next()).position\n    grasp = [-0.161431, -0.308964, -0.090486,\n             0.273249, 0.165207, -0.810953, 0.490304]\n    try:\n        joints = model.ik(grasp, q)\n    except lib.kinematics.IKError as error:\n        reason = error.details[\"reason\"]\n        raise RuntimeError(f\"no IK solution: {reason}\") from error\n    finish({\"joints\": joints})\nasyncio.run(main())\n",
+      "result": "RuntimeError: no IK solution: not_found",
+      "error": true,
+      "devices": [
+        "arm"
+      ],
+      "start": 27.467280300747525,
+      "end": 27.867582514786477,
+      "typing_fraction": 0.003863749343993081,
+      "result_fraction": 0.004829686679991351,
+      "recorded": [
+        {
+          "index": 17,
+          "entry": 238,
+          "title": "device",
+          "tool_call_id": "call_aTvstZ7MnUrh4wNOceTg3mvP|fc_0ad1431e38b742cc016acbf0a2361887d284cf6324d3af1bf1"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "reach the paper from the side and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [2.050906, 0.926864, 0.105776,\n         0.020841, 0.067377, -0.023551]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.3, max_acceleration=0.5)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405"
+      ],
+      "start": 27.867582514786477,
+      "end": 34.458240267033894,
+      "typing_fraction": 0.036415181765152335,
+      "result_fraction": 0.6318606425922593,
+      "recorded": [
+        {
+          "index": 18,
+          "entry": 250,
+          "title": "servo",
+          "tool_call_id": "call_581a7a4e3cea4b3b9f45d0e113ad0967|fc_0ad1431e38b742cc016acbf0cd6a1087d2b389db6983ab2e28"
+        },
+        {
+          "index": 19,
+          "entry": 254,
+          "title": "read",
+          "tool_call_id": "call_4b52cab68390441d87a336728006526a|fc_0ad1431e38b742cc016acbf0e5fa1887d2bc4da6f6bcfaf84d"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0255-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 19,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0255-01.png",
+        "sha256": "ce2d3eebacb0807798070906240cc58de44f3808cc86bad3208233d60498374b",
+        "master_frames": [
+          961,
+          962,
+          963,
+          964,
+          965
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "grip the paper, lift it and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper\").topic(\"target\")\n    await grip.publish({\"data\": -0.34906585})  # closed\n    await world.wait(1.0)\n    lift = [-0.188993, -0.354247, 0.069443,\n            0.44729, 0.270432, -0.729548, 0.441086]\n    await move_to(lift, max_velocity=0.2, max_acceleration=0.4)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def move_to(pose, max_velocity, max_acceleration):\n    \"\"\"A joint move to the IK solution for pose, in arm/base.\"\"\"\n    arm, model = device(\"arm\"), lib.kinematics.joint_model(\"arm\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,\n                                 max_velocity=max_velocity,\n                                 max_acceleration=max_acceleration)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s + 0.3)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405",
+        "gripper"
+      ],
+      "start": 34.458240267033894,
+      "end": 38.02709446593373,
+      "typing_fraction": 0.06724847433497967,
+      "result_fraction": 0.7874126546095963,
+      "recorded": [
+        {
+          "index": 20,
+          "entry": 266,
+          "title": "device",
+          "tool_call_id": "call_8vIFUuBNsXz3D4UH6Oycvsn5|fc_0ad1431e38b742cc016acbf111e68c87d2a9a09c93d42c402d"
+        },
+        {
+          "index": 21,
+          "entry": 272,
+          "title": "servo",
+          "tool_call_id": "call_HBwiDKYGhMxIM2QzY5Bf4MlA|fc_0ad1431e38b742cc016acbf121045487d2b7bc1611d685b599"
+        },
+        {
+          "index": 22,
+          "entry": 276,
+          "title": "read",
+          "tool_call_id": "call_8e373e029e1f4d8bb6e0e731761fdea5|fc_0ad1431e38b742cc016acbf12ef8e487d2a5e85894d4ab478f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0277-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 22,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0277-01.png",
+        "sha256": "c995c522f546545cfcf1d920a5852ce35ee1afd401380a40e57f27aa88329d01",
+        "master_frames": [
+          1119,
+          1120,
+          1121,
+          1122,
+          1123
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 38.02709446593373,
+      "end": 42.19233825228562,
+      "typing_fraction": 0.05761967661686441,
+      "result_fraction": 0.12004099295180085,
+      "recorded": [
+        {
+          "index": 23,
+          "entry": 278,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The brown paper is visibly held after lifting. I’ll carry it folded, move to the bin, and release it over the opening rather than throw it across the room."
+    },
+    {
+      "title": "exec",
+      "subject": "turn toward the gray bin",
+      "code": "import asyncio\nfrom kinex import device, finish, world\nasync def main():\n    base = device(\"base\")\n    await mode(base, \"static_walk\")\n    velocity = base.topic(\"velocity\")\n    for _ in range(30):  # 3 s, re-sent within the watchdog\n        await velocity.publish({\"angular\": {\"z\": -0.3}})\n        await world.wait(0.1)\n    await base.service(\"stop\")()\n    finish()\nasync def mode(base, name):\n    \"\"\"Switch the base's mode and wait until it reports it.\"\"\"\n    await base.topic(\"mode_target\").publish({\"data\": name})\n    for _ in range(30):\n        if (await base.topic(\"mode\").next()).data == name:\n            return\n        await world.wait(0.1)\n    raise RuntimeError(f\"base did not reach {name}\")\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "base"
+      ],
+      "start": 42.19233825228562,
+      "end": 44.680548744220616,
+      "typing_fraction": 0.004359159403228686,
+      "result_fraction": 0.005448949254035857,
+      "recorded": [
+        {
+          "index": 24,
+          "entry": 302,
+          "title": "device",
+          "tool_call_id": "call_f066400289b043a0b8fd5caf23a22c7d|fc_0ad1431e38b742cc016acbf1a5163487d284b78a209408b954"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "locate the bin opening",
+      "file": ".kinex/programs/trash_localize.py",
+      "args": {
+        "camera": "d405",
+        "box": [
+          215,
+          229,
+          171,
+          185
+        ]
+      },
+      "result": "ValueError: too little valid depth in the box",
+      "error": true,
+      "devices": [
+        "d405",
+        "host"
+      ],
+      "start": 44.680548744220616,
+      "end": 44.965615412413165,
+      "typing_fraction": 0.07202993792419007,
+      "result_fraction": 0.09003742240523759,
+      "recorded": [
+        {
+          "index": 25,
+          "entry": 328,
+          "title": "bash",
+          "tool_call_id": "call_rIAOVg29P0ou5ZWnHEmH9wbt|fc_0ad1431e38b742cc016acbf23311f487d2900b60468b882311"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "locate the bin opening",
+      "file": ".kinex/programs/trash_localize.py",
+      "args": {
+        "camera": "d405",
+        "box": [
+          205,
+          305,
+          140,
+          340
+        ]
+      },
+      "result": "",
+      "error": false,
+      "devices": [
+        "d405",
+        "host"
+      ],
+      "start": 44.965615412413165,
+      "end": 46.994328456876914,
+      "typing_fraction": 0.010594565475585613,
+      "result_fraction": 0.013243206844482014,
+      "recorded": [
+        {
+          "index": 26,
+          "entry": 334,
+          "title": "bash",
+          "tool_call_id": "call_cd0d9044dfa64691a185c7959a6939bf|fc_0ad1431e38b742cc016acbf2561a2c87d28d413e64d69a14e2"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "hold the paper over the bin, release it and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    q = [0.9446364, 1.1137686, -0.3620667,\n         -0.0044192, -0.5517059, 0.003294]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.25, max_acceleration=0.5)\n    grip = device(\"gripper\").topic(\"target\")\n    await grip.publish({\"data\": 0.837758})  # open\n    await world.wait(1.0)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405",
+        "gripper"
+      ],
+      "start": 46.994328456876914,
+      "end": 50.238817061145305,
+      "typing_fraction": 0.07397159591938783,
+      "result_fraction": 0.7605781161061947,
+      "recorded": [
+        {
+          "index": 27,
+          "entry": 352,
+          "title": "servo",
+          "tool_call_id": "call_587cefd3568948aa9e75f90b91a04e72|fc_0ad1431e38b742cc016acbf2ad4cf887d2b20eea5f6e4fdb4a"
+        },
+        {
+          "index": 28,
+          "entry": 358,
+          "title": "device",
+          "tool_call_id": "call_tYNzgzvVIiHzHyY7QFlt7nRy|fc_0ad1431e38b742cc016acbf2c8412887d2aa204355928c4769"
+        },
+        {
+          "index": 29,
+          "entry": 364,
+          "title": "read",
+          "tool_call_id": "call_1b6c744868844ab19814111435974a98|fc_0ad1431e38b742cc016acbf2da7ca887d2af33da7078406e61"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0365-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 29,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0365-01.png",
+        "sha256": "ab85ed5bad3ec8ba517a01661de50b7e6e1a6ae1ad530c543eb9533f6705a32d",
+        "master_frames": [
+          1484,
+          1485,
+          1486,
+          1487,
+          1488
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 50.238817061145305,
+      "end": 55.449752650060354,
+      "typing_fraction": 0.04605698840541024,
+      "result_fraction": 0.095952059177938,
+      "recorded": [
+        {
+          "index": 30,
+          "entry": 366,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The brown paper is confirmed inside the gray bin. I’m returning for the remaining visible pieces."
+    },
+    {
+      "title": "exec",
+      "subject": "look for the remaining pieces",
+      "code": "import asyncio, shutil\nfrom kinex import finish, lib\nasync def main():\n    image, _ = await lib.images.camera_frame(\"d435\")\n    path = \"task-images/trash/d435.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d435.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "d435"
+      ],
+      "start": 55.449752650060354,
+      "end": 59.484046145533426,
+      "typing_fraction": 0.0008,
+      "result_fraction": 0.001,
+      "recorded": [
+        {
+          "index": 31,
+          "entry": 402,
+          "title": "read",
+          "tool_call_id": "call_77b9d3e71770473ca045f6e1027a10d6|fc_0ad1431e38b742cc016acbf378405487d2a4702d84acb5e983"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0403-01.png",
+        "label": "d435 · head camera",
+        "from_old": 31,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0403-01.png",
+        "sha256": "e020ecfa7db5781c96e05e89988fc205d6058311ef685f0459129cc9bcd7a719",
+        "master_frames": [
+          1664,
+          1665,
+          1666,
+          1667,
+          1668
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          461,
+          346
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "locate the next piece in the wrist camera",
+      "file": ".kinex/programs/trash_localize.py",
+      "args": {
+        "camera": "d405",
+        "box": [
+          445,
+          462,
+          383,
+          400
+        ]
+      },
+      "result": "ValueError: too little valid depth in the box",
+      "error": true,
+      "devices": [
+        "d405",
+        "host"
+      ],
+      "start": 59.484046145533426,
+      "end": 59.61290109468225,
+      "typing_fraction": 0.15309204290937484,
+      "result_fraction": 0.19136505363671855,
+      "recorded": [
+        {
+          "index": 32,
+          "entry": 432,
+          "title": "bash",
+          "tool_call_id": "call_526f700177ed40cdaa81bf46c93a0e14|fc_0ad1431e38b742cc016acbf3feeb3487d2ac08affb2f740255"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "turn the wrist camera toward the next piece",
+      "code": "import asyncio\nfrom kinex import device, finish\nasync def main():\n    q = [-0.65, -1.5, 1.5, -0.025, 0.5, -0.068]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.3, max_acceleration=0.5)\n    finish()\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm"
+      ],
+      "start": 59.61290109468225,
+      "end": 60.30471054138771,
+      "typing_fraction": 0.3469163382242447,
+      "result_fraction": 0.528232503498074,
+      "recorded": [
+        {
+          "index": 33,
+          "entry": 434,
+          "title": "servo",
+          "tool_call_id": "call_014333a0f0e844adb8320f487011f1e5|fc_0ad1431e38b742cc016acbf40b334487d2adf7ca826e649ba1"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "device_stop",
+      "subject": "arm",
+      "json": {
+        "deviceID": "arm",
+        "reason": "Wrist stopped short of target across fresh readings; possible obstruction. Hold before inspection."
+      },
+      "result": "arm: stopped (hold; affects arm)",
+      "error": false,
+      "devices": [
+        "arm"
+      ],
+      "start": 60.30471054138771,
+      "end": 61.138963445544185,
+      "typing_fraction": 0.003770274741359188,
+      "result_fraction": 0.004712843426698985,
+      "recorded": [
+        {
+          "index": 34,
+          "entry": 442,
+          "title": "device_stop",
+          "tool_call_id": "call_a3OcOFbngcxiSgnnnj5dmDOw|fc_0ad1431e38b742cc016acbf42bbf7087d29f4511ad7d0f4e23"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 61.138963445544185,
+      "end": 61.869990358509945,
+      "typing_fraction": 0.32830528636261197,
+      "result_fraction": 0.683969346588775,
+      "recorded": [
+        {
+          "index": 35,
+          "entry": 446,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The wrist stopped short of its viewing angle, so I stopped the arm. I’ll back out along the last motion rather than force it."
+    },
+    {
+      "title": "you",
+      "error": false,
+      "devices": [],
+      "start": 61.869990358509945,
+      "end": 63.93916757662905,
+      "typing_fraction": 0.11598813185182906,
+      "result_fraction": 0.2416419413579772,
+      "recorded": [
+        {
+          "index": 36,
+          "entry": 453,
+          "title": "you",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "user",
+      "body": "checked, continue"
+    },
+    {
+      "title": "exec",
+      "subject": "reach, grip and lift the next piece, and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    q = [-0.733998, 0.693744, 0.785166,\n         -0.003677, -0.37891, 0.000745]\n    await device(\"arm\").action(\"move\")(\n        joints=q, max_velocity=0.3, max_acceleration=0.5)\n    grip = device(\"gripper\").topic(\"target\")\n    await grip.publish({\"data\": -0.34906585})  # closed\n    await world.wait(1.0)\n    lift = [0.20261, 0.163393, 0.069443,\n            -0.186817, 0.488161, 0.304706, 0.796211]\n    await move_to(lift, max_velocity=0.22, max_acceleration=0.4)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def move_to(pose, max_velocity, max_acceleration):\n    \"\"\"A joint move to the IK solution for pose, in arm/base.\"\"\"\n    arm, model = device(\"arm\"), lib.kinematics.joint_model(\"arm\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,\n                                 max_velocity=max_velocity,\n                                 max_acceleration=max_acceleration)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s + 0.3)\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm",
+        "d405",
+        "gripper"
+      ],
+      "start": 63.93916757662905,
+      "end": 79.98822310788736,
+      "typing_fraction": 0.014954151011102085,
+      "result_fraction": 0.6395257026019773,
+      "recorded": [
+        {
+          "index": 37,
+          "entry": 468,
+          "title": "servo",
+          "tool_call_id": "call_37839963812347b9936683e5767f13c0|fc_0ad1431e38b742cc016acbf4a2a3f887d28473d8128b698f0d"
+        },
+        {
+          "index": 38,
+          "entry": 484,
+          "title": "device",
+          "tool_call_id": "call_21f83a87130546db9042e625044a978e|fc_0ad1431e38b742cc016acbf4f6ddd887d2a06ebd2448c8ec5a"
+        },
+        {
+          "index": 39,
+          "entry": 490,
+          "title": "servo",
+          "tool_call_id": "call_26c7c7183d4040de8bc1c43f598c5e2e|fc_0ad1431e38b742cc016acbf52947fc87d2a7eb5e21d1718186"
+        },
+        {
+          "index": 40,
+          "entry": 494,
+          "title": "read",
+          "tool_call_id": "call_zumTrL1OqN2rMcLRXRShKjsW|fc_0ad1431e38b742cc016acbf540809087d2bc53f15377b26ef8"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0495-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 40,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0495-01.png",
+        "sha256": "493564586aca60bd26de4e1c7a3447fa5d11e149f649882543811a982add3633",
+        "master_frames": [
+          2227,
+          2228,
+          2229,
+          2230,
+          2231
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "carry it to the bin, release it and look",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    velocity = device(\"base\").topic(\"velocity\")\n    for _ in range(30):  # 3 s, re-sent within the watchdog\n        await velocity.publish({\"linear\": {\"x\": 0.3}})\n        await world.wait(0.1)\n    await device(\"base\").service(\"stop\")()\n    grip = device(\"gripper\").topic(\"target\")\n    await grip.publish({\"data\": 0.837758})  # open\n    await world.wait(1.0)\n    image, _ = await lib.images.camera_frame(\"d405\")\n    path = \"task-images/trash/d405.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "task-images/trash/d405.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "base",
+        "d405",
+        "gripper"
+      ],
+      "start": 79.98822310788736,
+      "end": 89.0,
+      "typing_fraction": 0.02663181777281402,
+      "result_fraction": 0.7434981433990077,
+      "recorded": [
+        {
+          "index": 41,
+          "entry": 530,
+          "title": "device",
+          "tool_call_id": "call_DAumon1uU3rnfkcQBc3Bdkqp|fc_0ad1431e38b742cc016acbf5f1190487d2a0a5c129e89bc33f"
+        },
+        {
+          "index": 42,
+          "entry": 560,
+          "title": "device",
+          "tool_call_id": "call_9e0f8675249640879ef396455629ab5a|fc_0ad1431e38b742cc016acbf68fa24087d2a63c5e76f62fc153"
+        },
+        {
+          "index": 43,
+          "entry": 566,
+          "title": "read",
+          "tool_call_id": "call_c7d1c6ebfefa46f5b8ee88ca5be957c1|fc_0ad1431e38b742cc016acbf6a7a43887d2bad6cf2a65062ae4"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0567-01.png",
+        "label": "d405 · wrist camera",
+        "from_old": 43,
+        "file": "gallery/sessions/.cache/go2-trash-clean/observations/message-0567-01.png",
+        "sha256": "3d4493c71926eff4d8646fee236d0c005700ac199c255e60d3a2c65b1562cdcb",
+        "master_frames": [
+          2601,
+          2602,
+          2603,
+          2604,
+          2605
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    }
+  ],
+  "delivery": {
+    "files": {
+      "mp4": {
+        "bytes": 5647738,
+        "sha256": "a02866a94ce1865a7354ec252687f583c798598aa655743cc2b90c942d9de45b"
+      },
+      "webm": {
+        "bytes": 6431569,
+        "sha256": "a88ba0d0a20165a22a0ed90693e7eb449bfa4b7df49eea1ce190ae90d2d3059a"
+      },
+      "poster.jpg": {
+        "bytes": 310182,
+        "sha256": "c41f4aa4002fdcded93ed290e9f1dd48b2d2353c38951e09ef9a232b7f4c433d"
+      }
+    },
+    "master": {
+      "file": "gallery/sessions/.cache/go2-trash-clean/stage/go2-trash-clean.master.mp4",
+      "sha256": "587bfcd8a523fd791772c4ed2371410a50394392b29db87e4a6f4c7d867dc541"
+    }
+  }
+}

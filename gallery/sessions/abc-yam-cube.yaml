@@ -1,0 +1,788 @@
+# The cube session in the Kinex 1.1.4 contract. Each card re-expresses the recorded call(s)
+# in `old` (indices into the recorded provenance events) as one exec program that uses only
+# devices, world time and the builtin kinex.lib (frames, images, kinematics, motion).
+#
+# Devices (workspaces/yam/devices.yaml): arm_1 and arm_2 (joint: joint_state, joint_target, and
+# a `move` action that plans one rest-to-rest move and ends when the arm has settled),
+# gripper_1 and gripper_2 (gripper: joint_state, target), cameras (rgbd: image, depth).
+# Single targets use `move`; a layer turn is planned with lib.motion.trajectory and sent on
+# joint_target as one trajectory. The solver is a saved program, .kinex/programs/solve_cube.py.
+id: abc-yam-cube
+kinex: 1.1.4
+cards:
+  - old: 0
+
+  - old: [1, 2]
+    tool: exec
+    description: capture the starting scene
+    code: |
+      import asyncio, shutil
+      from pathlib import Path
+      from kinex import finish, lib
+      async def main():
+          Path("images").mkdir(exist_ok=True)
+          files = []
+          for cam in ("camera_261122276272", "camera_261922276652",
+                      "camera_261122276271"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/01-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      asyncio.run(main())
+    files: [images/01-camera_261122276272.png, images/01-camera_261922276652.png,
+            images/01-camera_261122276271.png]
+
+  - old: 3
+    tool: exec
+    description: inspect cube up close
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [-0.6056, 0.7679, 0.6587, -0.5281, 0.1777, 0.0355]
+          await device("arm_2").action("move")(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/02-close-inspection.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: [images/02-close-inspection.png]
+
+  - old: 4
+    tool: exec
+    description: secure cube and verify small lift
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.53, 0.50):
+              await grip.publish({"data": opening})
+              await world.wait(0.5)
+          if not (await device("gripper_2").topic("grasped").next()).data:
+              raise RuntimeError("gripper_2 closed without the cube")
+          lift = [0.2245, -0.3334, 0.185, 0, 1, 0, 0]
+          await device("arm_2").action("move")(pose=lift, fraction=0.12)
+          files = []
+          for cam in ("camera_261122276272", "camera_261922276652"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/03-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      asyncio.run(main())
+    files: [images/03-camera_261122276272.png, images/03-camera_261922276652.png]
+
+  - old: 5
+    tool: exec
+    description: present held cube to opposing camera
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib
+      async def main():
+          p = load("presentation")
+          move_1 = device("arm_1").action("move")
+          move_2 = device("arm_2").action("move")
+          await move_2(joints=p["arm2"], fraction=0.2)
+          await move_1(joints=p["arm1"], fraction=0.25)
+          files = []
+          for cam in ("camera_261122276271", "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/04-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/04-camera_261122276271.png, images/04-camera_261122276272.png]
+
+  - old: 6
+    tool: exec
+    description: reveal bottom face
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib
+      async def main():
+          plan = load("bottom-plan")
+          move = device("arm_2").action("move")
+          for segment in plan["segments"][2:]:
+              await move(joints=segment["joints"], fraction=0.25)
+          files = []
+          for cam in ("camera_261122276271", "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/05-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/05-camera_261122276271.png, images/05-camera_261122276272.png]
+
+  - old: 7
+    tool: exec
+    description: inspect remaining side stickers
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          arm = device("arm_2")
+          q = list((await arm.topic("joint_state").next()).position)
+          q[-1] = -1.5708  # roll the wrist a quarter turn
+          await arm.action("move")(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/06-opposite-side.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: [images/06-opposite-side.png]
+
+  - old: 8
+    tool: exec
+    description: solve the sticker state
+    file: .kinex/programs/solve_cube.py
+    args: {state: ORYROBRWGBGOBGYBYRWGWWYO, max_depth: 10}
+    result: {moves: ["R", "U'", "F", "R'"], solved: true}
+
+  - old: 9
+
+  - old: 10
+    tool: exec
+    description: present first turn axis
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      async def main():
+          path = plan("first-axis-plan")
+          gap, low = await sweep("arm_2", path, "arm_1", samples=41)
+          if gap < 0.04 or low < 0.05:
+              raise RuntimeError((gap, low))
+          move = device("arm_2").action("move")
+          for q in path:
+              await move(joints=q, fraction=0.3)
+          files = []
+          for cam in ("camera_261122276271", "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/07-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      def plan(name):
+          return [segment["joints"] for segment in load(name)["segments"]]
+      asyncio.run(main())
+    result: "RuntimeError: (0.02362797416669027, 0.06800009923117335)"
+
+  - old: 11
+    tool: exec
+    description: orient cube for first turn
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      async def main():
+          path = plan("first-axis-plan")
+          gap, _ = await sweep("arm_2", path, "arm_1")
+          if gap < 0.04:
+              raise RuntimeError(gap)
+          move = device("arm_2").action("move")
+          for q in path:
+              await move(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261122276272")
+          path = "images/07-r-axis-presented.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      def plan(name):
+          return [segment["joints"] for segment in load(name)["segments"]]
+      asyncio.run(main())
+    files: [images/07-r-axis-presented.png]
+
+  - old: 12
+    tool: exec
+    description: transfer support to opposing gripper
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.60, 0.72):
+              await grip.publish({"data": opening})
+              await world.wait(0.5)
+          files = []
+          for cam in ("camera_261122276271", "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/08-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      asyncio.run(main())
+    files: [images/08-camera_261122276271.png, images/08-camera_261122276272.png]
+
+  - old: 13
+    tool: exec
+    description: complete first quarter turn
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          turn = load("first-contact-turn")["segments"][1:]
+          q = (await arm.topic("joint_state").next()).position
+          points, t = [], 0.0
+          for seg in turn:
+              plan = lib.motion.trajectory(model.joints, q, seg["joints"],
+                                           0.01, fraction=0.18)
+              dt = plan.duration_s / len(plan.actions)
+              points += [{"positions": a, "time_from_start": t + (i + 1) * dt}
+                         for i, a in enumerate(plan.actions)]
+              q, t = seg["joints"], t + plan.duration_s
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(t + 0.2)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, q)) > 0.01:
+              raise RuntimeError("arm_2 did not finish the turn")
+          files = []
+          for cam in ("camera_261122276271", "camera_261922276652",
+                      "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/09-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/09-camera_261122276271.png, images/09-camera_261922276652.png,
+            images/09-camera_261122276272.png]
+
+  - old: 14
+    tool: exec
+    description: present next turn axis with the supporting arm
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      REST = [-0.0727, 0.0044, 0.0071, -0.0704, -0.0113, 0.0490]
+      async def main():
+          gap, _ = await sweep("arm_2", [REST], "arm_1", samples=41)
+          if gap < 0.025:
+              raise RuntimeError(gap)
+          await device("arm_2").action("move")(joints=REST, fraction=0.35)
+          path = plan("second-axis-plan")
+          gap, low = await sweep("arm_1", path, "arm_2")
+          if gap < 0.025 or low < 0.04:
+              raise RuntimeError((gap, low))
+          move = device("arm_1").action("move")
+          for q in path:
+              await move(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261122276272")
+          path = "images/10-u-axis-presented.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      def plan(name):
+          return [segment["joints"] for segment in load(name)["segments"]]
+      asyncio.run(main())
+    files: [images/10-u-axis-presented.png]
+
+  - old: 15
+    tool: exec
+    description: complete U prime turn
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          turn = load("second-turn-plan")["segments"][1:]
+          q = (await arm.topic("joint_state").next()).position
+          points, t = [], 0.0
+          for seg in turn:
+              plan = lib.motion.trajectory(model.joints, q, seg["joints"],
+                                           0.01, fraction=0.17)
+              dt = plan.duration_s / len(plan.actions)
+              points += [{"positions": a, "time_from_start": t + (i + 1) * dt}
+                         for i, a in enumerate(plan.actions)]
+              q, t = seg["joints"], t + plan.duration_s
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(t + 0.2)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, q)) > 0.01:
+              raise RuntimeError("arm_2 did not finish the turn")
+          files = []
+          for cam in ("camera_261922276652", "camera_261122276271",
+                      "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/11-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/11-camera_261922276652.png, images/11-camera_261122276271.png,
+            images/11-camera_261122276272.png]
+
+  - old: 16
+    tool: exec
+    description: check the equivalent B D' finish
+    file: .kinex/programs/solve_cube.py
+    args: {state: ORYROBRWGBGOBGYBYRWGWWYO, moves: ["R", "U'", "B", "D'"]}
+    result: {solved: true}
+
+  - old: 17
+    tool: exec
+    description: present B axis for the two-turn finish
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      REST = [-0.0727, 0.0044, 0.0071, -0.0704, -0.0113, 0.0490]
+      async def main():
+          gap, _ = await sweep("arm_2", [REST], "arm_1", samples=41)
+          if gap < 0.02:
+              raise RuntimeError(gap)
+          await device("arm_2").action("move")(joints=REST, fraction=0.35)
+          path = plan("third-B-axis-plan")
+          gap, low = await sweep("arm_1", path, "arm_2")
+          if gap < 0.025 or low < 0.04:
+              raise RuntimeError((gap, low))
+          move = device("arm_1").action("move")
+          for q in path:
+              await move(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261122276272")
+          path = "images/12-b-axis-presented.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      def plan(name):
+          return [segment["joints"] for segment in load(name)["segments"]]
+      asyncio.run(main())
+    files: [images/12-b-axis-presented.png]
+
+  - old: 18
+    tool: exec
+    description: complete B quarter turn
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          turn = load("third-B-turn")["segments"][1:]
+          q = (await arm.topic("joint_state").next()).position
+          points, t = [], 0.0
+          for seg in turn:
+              plan = lib.motion.trajectory(model.joints, q, seg["joints"],
+                                           0.01, fraction=0.18)
+              dt = plan.duration_s / len(plan.actions)
+              points += [{"positions": a, "time_from_start": t + (i + 1) * dt}
+                         for i, a in enumerate(plan.actions)]
+              q, t = seg["joints"], t + plan.duration_s
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(t + 0.2)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, q)) > 0.01:
+              raise RuntimeError("arm_2 did not finish the turn")
+          files = []
+          for cam in ("camera_261122276271", "camera_261922276652"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/13-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/13-camera_261122276271.png, images/13-camera_261922276652.png]
+
+  - old: 19
+
+  - old: 20
+    tool: exec
+    description: approach final receiver using a clear staged route
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      async def main():
+          q = await joints("arm_2")
+          goal = np.array(load("final-receiver-pre")["joints"])
+          a, b = q.copy(), goal.copy()
+          a[0] = b[0] = 0.5  # swing out at the base, then back in
+          gap, _ = await sweep("arm_2", [a, b, goal], "arm_1")
+          if gap < 0.02:
+              raise RuntimeError(gap)
+          move = device("arm_2").action("move")
+          for target in (a, b, goal):
+              await move(joints=target, fraction=0.35)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/14-final-d-receiver.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    result: "RuntimeError: 0.01623944782232789"
+
+  - old: 21
+    tool: exec
+    description: use a setback final inspection pose
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib
+      async def main():
+          model = lib.kinematics.joint_model("arm_2")
+          seed = load("final-receiver-pre")["joints"]
+          setback = [0.26, -0.045, 0.18, 0.5, 0.5, -0.5, 0.5]
+          q = model.ik(setback, seed)
+          gap, _ = await sweep("arm_2", [q], "arm_1", samples=41)
+          if gap < 0.02:
+              raise RuntimeError(gap)
+          await device("arm_2").action("move")(joints=q, fraction=0.3)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/14-final-d-receiver.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/14-final-d-receiver.png]
+
+  - old: 22
+    tool: exec
+    description: establish D support with shallow fingers
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib, world
+      async def main():
+          p = load("final-D-support-refined")
+          target = np.array(p["target"])
+          target[:3] += 0.004 * np.array(p["normal"])  # 4 mm off the face
+          model = lib.kinematics.joint_model("arm_2")
+          q = model.ik(target, await joints("arm_2"))
+          gap, _ = await sweep("arm_2", [q], "arm_1", samples=15)
+          if gap < 0.004:
+              raise RuntimeError(gap)
+          await device("arm_2").action("move")(joints=q, fraction=0.12)
+          tip = model.fk(await joints("arm_2"))
+          d = tip.rotation.inv().apply(np.array(p["center"]) - tip.translation)
+          depth = 0.16965 - d[2]  # how far the fingers reach over the cube
+          if not (0.004 < depth < 0.013 and np.abs(d[:2]).max() < 0.006):
+              raise RuntimeError(d)
+          grip = device("gripper_2").topic("target")
+          for opening in (0.60, 0.54, 0.50):
+              await grip.publish({"data": opening})
+              await world.wait(0.5)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/15-d-support-grip.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def joints(name):
+          return np.array((await device(name).topic("joint_state").next()).position)
+      async def links(arm, q):
+          """Link origins of an arm at joint positions q, in arm_2's base."""
+          model = lib.kinematics.joint_model(arm)
+          base = await lib.frames.lookup_transform("arm_2:base", f"{arm}:base")
+          return np.array([(base * model.fk(q, link)).translation
+                           for link in model.tree["links"]])
+      async def sweep(arm, path, other, samples=31):
+          """Least gap to the other arm, and lowest link, along a joint path."""
+          q, fixed = await joints(arm), await links(other, await joints(other))
+          gap = low = np.inf
+          for goal in map(np.asarray, path):
+              for s in np.linspace(0, 1, samples):
+                  at = await links(arm, q + s * (goal - q))
+                  low = min(low, at[1:, 2].min() - 0.035)
+                  gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)
+              q = goal
+          return float(gap), float(low)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    result: "RuntimeError: 0.0006830499198220985"
+
+  - old: 23
+    tool: exec
+    description: close the offset D support grip
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib, world
+      async def main():
+          p = load("final-D-offset-support")
+          arm = device("arm_2")
+          q = p["support_joints"]
+          await arm.action("move")(joints=q, fraction=0.12)
+          q = (await arm.topic("joint_state").next()).position
+          tip = lib.kinematics.joint_model("arm_2").fk(q)
+          d = tip.rotation.inv().apply(np.array(p["center"]) - tip.translation)
+          depth = 0.16965 - d[2]  # how far the fingers reach over the cube
+          if not (0.004 < depth < 0.013 and abs(d[0]) < 0.005 and abs(d[1]) < 0.011):
+              raise RuntimeError(d)
+          grip = device("gripper_2").topic("target")
+          for opening in (0.60, 0.54, 0.50):
+              await grip.publish({"data": opening})
+              await world.wait(0.5)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/15-d-support-grip.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/15-d-support-grip.png]
+
+  - old: 24
+    tool: exec
+    description: transfer cube support to D
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_1").topic("target")
+          await grip.publish({"data": 0.85})
+          await world.wait(1.0)
+          away = load("final-F-withdraw")["joints"]
+          await device("arm_1").action("move")(joints=away, fraction=0.15)
+          files = []
+          for cam in ("camera_261922276652", "camera_261122276272"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/16-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/16-camera_261922276652.png, images/16-camera_261122276272.png]
+
+  - old: 25
+    tool: exec
+    description: complete the final quarter-turn
+    code: |
+      import asyncio, json, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_1")
+          model = lib.kinematics.joint_model("arm_1")
+          turn = load("final-U-execution")["segments"][1:]
+          q = (await arm.topic("joint_state").next()).position
+          points, t = [], 0.0
+          for seg in turn:
+              plan = lib.motion.trajectory(model.joints, q, seg["joints"],
+                                           0.01, fraction=0.17)
+              dt = plan.duration_s / len(plan.actions)
+              points += [{"positions": a, "time_from_start": t + (i + 1) * dt}
+                         for i, a in enumerate(plan.actions)]
+              q, t = seg["joints"], t + plan.duration_s
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(t + 0.2)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, q)) > 0.01:
+              raise RuntimeError("arm_1 did not finish the turn")
+          files = []
+          for cam in ("camera_261122276271", "camera_261922276652"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/17-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/17-camera_261122276271.png, images/17-camera_261922276652.png]
+
+  - old: 26
+    tool: exec
+    description: release the final turn for visual verification
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from kinex import device, finish, lib, world
+      async def main():
+          p = load("final-U-live-pivot")
+          arm = device("arm_1")
+          model = lib.kinematics.joint_model("arm_1")
+          q = (await arm.topic("joint_state").next()).position
+          tip = model.fk(q)
+          away = [*(tip.translation + 0.06 * np.array(p["normal"])),
+                  *tip.rotation.as_quat()]  # 6 cm out along the face normal
+          grip = device("gripper_1").topic("target")
+          await grip.publish({"data": 0.75})
+          await world.wait(1.0)
+          await arm.action("move")(joints=model.ik(away, q), fraction=0.2)
+          files = []
+          for cam in ("camera_261122276271", "camera_261922276652"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/18-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/18-camera_261122276271.png, images/18-camera_261922276652.png]
+
+  - old: 27
+    tool: exec
+    description: present the remaining faces without turning layers
+    code: |
+      import asyncio, json, shutil
+      import numpy as np
+      from scipy.spatial.transform import Rotation
+      from kinex import device, finish, lib, pose, world
+      async def main():
+          p = load("final-D-support-refined")
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          centre = pose([*p["center"], 0, 0, 0, 1])
+          tip = model.fk(q)
+          # Turn the held cube about the D face normal through its centre.
+          poses = []
+          for angle in (-45, -90):
+              turn = Rotation.from_rotvec(np.radians(angle) * np.array(p["normal"]))
+              about = centre * pose([0, 0, 0, *turn.as_quat()]) * centre.inv()
+              poses.append(about * tip)
+          plan = lib.motion.cartesian(model, q, poses, 0.01, fraction=0.22)
+          dt = plan.duration_s / len(plan.actions)
+          await arm.topic("joint_target").publish({"joint_names": model.names, "points": [
+              {"positions": a, "time_from_start": (i + 1) * dt}
+              for i, a in enumerate(plan.actions)]})
+          await world.wait(plan.duration_s + 0.2)
+          files = []
+          for cam in ("camera_261122276271", "camera_261922276652"):
+              image, _ = await lib.images.camera_frame(cam)
+              path = f"images/19-{cam}.png"
+              files.append(shutil.copy(lib.images.save_image(image), path))
+          finish(file=files)
+      def load(name):
+          with open(f".kinex/data/cube-runs/{name}.json") as file:
+              return json.load(file)
+      asyncio.run(main())
+    files: [images/19-camera_261122276271.png, images/19-camera_261922276652.png]

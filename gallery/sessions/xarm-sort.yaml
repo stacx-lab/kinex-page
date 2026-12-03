@@ -1,0 +1,316 @@
+# The xArm sorting session in the Kinex 1.1.4 contract. Each card re-expresses the recorded
+# call in `old` (an index into the recorded provenance events).
+#
+# Devices: workspaces/xarm/devices.yaml. The session already ran saved programs through
+# exec with args; they are now .kinex/programs/{move_stage,measure_scene,wrist_measure}.py
+# (workspaces/xarm), written with devices, world time and the builtin kinex.lib only. A
+# move is the arm's `move` action, so a pose the controller cannot reach or a plan its
+# buffer rejects aborts the goal, and the program fails with the controller's reason,
+# as the recorded calls did. A device read is a program reading the camera.
+id: xarm-sort
+kinex: 1.1.4
+cards:
+  - old: 0
+
+  - old: 1
+    tool: "exec"
+    description: "look at the table and the baskets"
+    code: |
+      import asyncio, shutil
+      from pathlib import Path
+      from kinex import finish, lib
+      async def main():
+          out = Path("task-images/color-sort")
+          out.mkdir(parents=True, exist_ok=True)
+          image, _ = await lib.images.camera_frame("third_person_camera")
+          path = str(out / "000-scene-color.png")
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/000-scene-color.png"]
+
+  - old: 2
+    tool: "question"
+    subject: "Basket assignment, Multicolored objects, Gripper geometry"
+    result: "Any blue goes left"
+
+  - old: 3
+    tool: "exec"
+    description: "save gripper inspection images"
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          camera = "third_person_camera"
+          image, depth = await lib.images.camera_frame(camera)
+          out = "task-images/color-sort/001-open"
+          shutil.copy(lib.images.save_image(depth), f"{out}-depth.png")
+          path = f"{out}-color.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/001-open-color.png"]
+
+  - old: 4
+
+  - old: 5
+    tool: "exec"
+    description: "measure scene depth"
+    file: ".kinex/programs/measure_scene.py"
+
+  - old: 6
+    tool: "exec"
+    description: "approach yellow object"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.44, 0.174, 0.25], "label": "002-yellow-overhead"}, {"tcp": [0.44, 0.174, 0.1], "label": "003-yellow-approach"}]}
+    result: "xarm.move was aborted: buffer_failed"
+
+  - old: 7
+    tool: "device"
+    subject: "load xarm"
+
+  - old: 8
+    tool: "exec"
+    description: "approach yellow object"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.44, 0.174, 0.25], "label": "002-yellow-overhead"}, {"tcp": [0.44, 0.174, 0.1], "label": "003-yellow-approach"}]}
+    files: ["task-images/color-sort/002-yellow-overhead-color.png", "task-images/color-sort/003-yellow-approach-color.png"]
+
+  - old: 9
+    tool: "exec"
+    description: "grasp and lift yellow object"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.44, 0.174, 0.004], "speed": 0.12, "label": "004-yellow-at-grasp"}, {"grip": 0, "label": "005-yellow-closed"}, {"tcp": [0.44, 0.174, 0.15], "label": "006-yellow-lift"}]}
+    files: ["task-images/color-sort/004-yellow-at-grasp-color.png", "task-images/color-sort/005-yellow-closed-color.png", "task-images/color-sort/006-yellow-lift-color.png"]
+
+  - old: 10
+    tool: "exec"
+    description: "inspect wrist view"
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          image, depth = await lib.images.camera_frame("wrist_camera")
+          out = "task-images/color-sort/007-wrist"
+          shutil.copy(lib.images.save_image(depth), f"{out}-depth.png")
+          path = f"{out}-color.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/007-wrist-color.png"]
+
+  - old: 11
+    tool: "exec"
+    description: "refine yellow grasp from wrist depth"
+    file: ".kinex/programs/wrist_measure.py"
+    args: {"depth": "task-images/color-sort/007-wrist-depth.png", "pixels": {"corn": [350, 320], "cube": [390, 193], "pineapple": [350, 132], "blue_toy": [514, 123], "table": [245, 255]}}
+    result: {"corn": [0.4382258143474136, 0.1562715532019025, 0.006079281008827653]}
+
+  - old: 12
+    tool: "exec"
+    description: "retry yellow object across short dimension"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"grip": 1, "label": "008-yellow-reopen"}, {"tcp": [0.438, 0.156, 0.1], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "009-yellow-rotate"}, {"tcp": [0.438, 0.156, -0.002], "q": [0.7071067812, 0.7071067812, 0, 0], "speed": 0.12, "label": "010-yellow-grasp"}, {"grip": 0, "label": "011-yellow-close"}, {"tcp": [0.438, 0.156, 0.15], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "012-yellow-lift"}]}
+    files: ["task-images/color-sort/008-yellow-reopen-color.png", "task-images/color-sort/009-yellow-rotate-color.png", "task-images/color-sort/010-yellow-grasp-color.png", "task-images/color-sort/011-yellow-close-color.png", "task-images/color-sort/012-yellow-lift-color.png"]
+
+  - old: 13
+    tool: "exec"
+    description: "place yellow object in right basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.438, 0.156, 0.23], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "013-yellow-clear"}, {"tcp": [0.4, 0.5, 0.23], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "014-yellow-right"}, {"tcp": [0.4, 0.5, 0.09], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "015-yellow-lower"}, {"grip": 1, "label": "016-yellow-release"}, {"tcp": [0.4, 0.5, 0.23], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "017-yellow-retreat"}]}
+    files: ["task-images/color-sort/013-yellow-clear-color.png", "task-images/color-sort/014-yellow-right-color.png", "task-images/color-sort/015-yellow-lower-color.png", "task-images/color-sort/016-yellow-release-color.png", "task-images/color-sort/017-yellow-retreat-color.png"]
+
+  - old: 14
+    tool: "exec"
+    description: "pick red cube"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.538, 0.125, 0.23], "label": "018-cube-overhead"}, {"tcp": [0.538, 0.125, 0.07], "label": "019-cube-approach"}, {"tcp": [0.538, 0.125, 0.001], "speed": 0.12, "label": "020-cube-grasp"}, {"grip": 0, "label": "021-cube-close"}, {"tcp": [0.538, 0.125, 0.18], "label": "022-cube-lift"}]}
+    files: ["task-images/color-sort/018-cube-overhead-color.png", "task-images/color-sort/019-cube-approach-color.png", "task-images/color-sort/020-cube-grasp-color.png", "task-images/color-sort/021-cube-close-color.png", "task-images/color-sort/022-cube-lift-color.png"]
+
+  - old: 15
+    tool: "exec"
+    description: "place red cube in right basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.48, 0.51, 0.23], "label": "023-cube-right"}, {"tcp": [0.48, 0.51, 0.08], "label": "024-cube-lower"}, {"grip": 1, "label": "025-cube-release"}, {"tcp": [0.48, 0.51, 0.23], "label": "026-cube-retreat"}]}
+    result: "xarm.move was aborted: IK"
+
+  - old: 16
+    tool: "exec"
+    description: "place cube at reachable basket location"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.4, 0.45, 0.2], "label": "023-cube-right"}, {"tcp": [0.4, 0.45, 0.07], "label": "024-cube-lower"}, {"grip": 1, "label": "025-cube-release"}, {"tcp": [0.4, 0.45, 0.2], "label": "026-cube-retreat"}]}
+    files: ["task-images/color-sort/023-cube-right-color.png", "task-images/color-sort/024-cube-lower-color.png", "task-images/color-sort/025-cube-release-color.png", "task-images/color-sort/026-cube-retreat-color.png"]
+
+  - old: 17
+    tool: "device_stop"
+    subject: "all"
+    args: {"reason": "Visual feedback shows cube dropped during transfer and nearby objects displaced; stop to reassess scene."}
+    result: "xarm: stopped (halt; affects xarm)\ngripper: stopped (hold; affects gripper)"
+
+  - old: 18
+
+  - old: 19
+    tool: "exec"
+    description: "remeasure shifted objects"
+    file: ".kinex/programs/measure_scene.py"
+    args: {"depth": "task-images/color-sort/026-cube-retreat-depth.png", "pixels": {"cube": [216, 221], "pineapple": [280, 224], "blue_toy": [229, 199], "multicolor": [349, 220]}}
+
+  - old: 20
+    tool: "exec"
+    description: "approach blue-based figure"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.594, -0.013, 0.18], "label": "027-blue-overhead"}]}
+    files: ["task-images/color-sort/027-blue-overhead-color.png"]
+
+  - old: 21
+    tool: "exec"
+    description: "save overhead wrist image"
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          image, depth = await lib.images.camera_frame("wrist_camera")
+          out = "task-images/color-sort/028-wrist"
+          shutil.copy(lib.images.save_image(depth), f"{out}-depth.png")
+          path = f"{out}-color.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/028-wrist-color.png"]
+
+  - old: 22
+    tool: "exec"
+    description: "grasp blue-based figure"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.605, 0, 0.09], "label": "029-blue-approach"}, {"tcp": [0.605, 0, 0.012], "speed": 0.12, "label": "030-blue-grasp"}, {"grip": 0, "label": "031-blue-close"}, {"tcp": [0.605, 0, 0.13], "speed": 0.12, "label": "032-blue-lift"}]}
+    files: ["task-images/color-sort/029-blue-approach-color.png", "task-images/color-sort/030-blue-grasp-color.png", "task-images/color-sort/031-blue-close-color.png", "task-images/color-sort/032-blue-lift-color.png"]
+
+  - old: 23
+    tool: "exec"
+    description: "transfer blue figure to left basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.46, -0.3, 0.18], "speed": 0.12, "label": "033-blue-left"}]}
+    files: ["task-images/color-sort/033-blue-left-color.png"]
+
+  - old: 24
+    tool: "exec"
+    description: "release blue figure in left basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.46, -0.3, 0.045], "speed": 0.12, "label": "034-blue-lower"}, {"grip": 1, "label": "035-blue-release"}, {"tcp": [0.46, -0.3, 0.18], "label": "036-blue-retreat"}]}
+    files: ["task-images/color-sort/034-blue-lower-color.png", "task-images/color-sort/035-blue-release-color.png", "task-images/color-sort/036-blue-retreat-color.png"]
+
+  - old: 25
+    tool: "exec"
+    description: "regrasp cube more deeply"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.651, 0.073, 0.15], "label": "037-cube-overhead"}, {"tcp": [0.651, 0.073, -0.006], "speed": 0.12, "label": "038-cube-deeper"}, {"grip": 0, "label": "039-cube-close"}, {"tcp": [0.651, 0.073, 0.1], "speed": 0.1, "label": "040-cube-lift"}]}
+    files: ["task-images/color-sort/037-cube-overhead-color.png", "task-images/color-sort/038-cube-deeper-color.png", "task-images/color-sort/039-cube-close-color.png", "task-images/color-sort/040-cube-lift-color.png"]
+
+  - old: 26
+    tool: "exec"
+    description: "transfer red cube slowly"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.5, 0.26, 0.18], "speed": 0.1, "label": "041-cube-mid"}, {"tcp": [0.4, 0.45, 0.18], "speed": 0.1, "label": "042-cube-right"}]}
+    files: ["task-images/color-sort/041-cube-mid-color.png", "task-images/color-sort/042-cube-right-color.png"]
+
+  - old: 27
+    tool: "exec"
+    description: "release cube into right basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.4, 0.45, 0.045], "speed": 0.12, "label": "043-cube-lower"}, {"grip": 1, "label": "044-cube-release"}, {"tcp": [0.4, 0.45, 0.18], "label": "045-cube-retreat"}]}
+    files: ["task-images/color-sort/043-cube-lower-color.png", "task-images/color-sort/044-cube-release-color.png", "task-images/color-sort/045-cube-retreat-color.png"]
+
+  - old: 28
+    tool: "exec"
+    description: "approach pineapple"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.51, 0.13, 0.16], "label": "046-pineapple-overhead"}]}
+    files: ["task-images/color-sort/046-pineapple-overhead-color.png"]
+
+  - old: 29
+    tool: "exec"
+    description: "save pineapple wrist image"
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          image, depth = await lib.images.camera_frame("wrist_camera")
+          out = "task-images/color-sort/047-wrist"
+          shutil.copy(lib.images.save_image(depth), f"{out}-depth.png")
+          path = f"{out}-color.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/047-wrist-color.png"]
+
+  - old: 30
+    tool: "exec"
+    description: "grasp and lift pineapple"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.516, 0.118, 0.07], "label": "048-pineapple-approach"}, {"tcp": [0.516, 0.118, -0.002], "speed": 0.12, "label": "049-pineapple-grasp"}, {"grip": 0, "label": "050-pineapple-close"}, {"tcp": [0.516, 0.118, 0.14], "speed": 0.1, "label": "051-pineapple-lift"}]}
+    files: ["task-images/color-sort/048-pineapple-approach-color.png", "task-images/color-sort/049-pineapple-grasp-color.png", "task-images/color-sort/050-pineapple-close-color.png", "task-images/color-sort/051-pineapple-lift-color.png"]
+
+  - old: 31
+    tool: "exec"
+    description: "transfer pineapple to right basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.4, 0.54, 0.18], "speed": 0.1, "label": "052-pineapple-right"}]}
+    files: ["task-images/color-sort/052-pineapple-right-color.png"]
+
+  - old: 32
+    tool: "exec"
+    description: "release pineapple in right basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.4, 0.54, 0.055], "speed": 0.12, "label": "053-pineapple-lower"}, {"grip": 1, "label": "054-pineapple-release"}, {"tcp": [0.4, 0.54, 0.18], "label": "055-pineapple-retreat"}]}
+    files: ["task-images/color-sort/053-pineapple-lower-color.png", "task-images/color-sort/054-pineapple-release-color.png", "task-images/color-sort/055-pineapple-retreat-color.png"]
+
+  - old: 33
+    tool: "exec"
+    description: "approach final multicolored figure"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.356, 0.16, 0.16], "label": "056-multicolor-overhead"}]}
+    files: ["task-images/color-sort/056-multicolor-overhead-color.png"]
+
+  - old: 34
+    tool: "exec"
+    description: "save final figure wrist image"
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          image, depth = await lib.images.camera_frame("wrist_camera")
+          out = "task-images/color-sort/057-wrist"
+          shutil.copy(lib.images.save_image(depth), f"{out}-depth.png")
+          path = f"{out}-color.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["task-images/color-sort/057-wrist-color.png"]
+
+  - old: 35
+    tool: "exec"
+    description: "measure multicolored figure"
+    file: ".kinex/programs/wrist_measure.py"
+    args: {"depth": "task-images/color-sort/057-wrist-depth.png", "pixels": {"figure": [333, 310], "body": [312, 303]}}
+    result: {"figure": [0.3670751040981036, 0.15716184687453183, 0.04285259924302948]}
+
+  - old: 36
+    tool: "exec"
+    description: "grasp multicolored figure"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.368, 0.164, 0.1], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "058-multicolor-align"}, {"tcp": [0.368, 0.164, 0.006], "q": [0.7071067812, 0.7071067812, 0, 0], "speed": 0.12, "label": "059-multicolor-grasp"}, {"grip": 0, "label": "060-multicolor-close"}, {"tcp": [0.368, 0.164, 0.14], "q": [0.7071067812, 0.7071067812, 0, 0], "speed": 0.1, "label": "061-multicolor-lift"}]}
+    files: ["task-images/color-sort/058-multicolor-align-color.png", "task-images/color-sort/059-multicolor-grasp-color.png", "task-images/color-sort/060-multicolor-close-color.png", "task-images/color-sort/061-multicolor-lift-color.png"]
+
+  - old: 37
+    tool: "exec"
+    description: "transfer final figure to left basket"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.38, -0.28, 0.18], "q": [0.7071067812, 0.7071067812, 0, 0], "speed": 0.1, "label": "062-multicolor-left"}]}
+    files: ["task-images/color-sort/062-multicolor-left-color.png"]
+
+  - old: 38
+    tool: "exec"
+    description: "release final figure and retreat"
+    file: ".kinex/programs/move_stage.py"
+    args: {"steps": [{"tcp": [0.38, -0.28, 0.045], "q": [0.7071067812, 0.7071067812, 0, 0], "speed": 0.12, "label": "063-multicolor-lower"}, {"grip": 1, "label": "064-multicolor-release"}, {"tcp": [0.38, -0.28, 0.2], "q": [0.7071067812, 0.7071067812, 0, 0], "label": "065-final-retreat"}]}
+    files: ["task-images/color-sort/063-multicolor-lower-color.png", "task-images/color-sort/064-multicolor-release-color.png", "task-images/color-sort/065-final-retreat-color.png"]

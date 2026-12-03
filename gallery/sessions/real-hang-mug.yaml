@@ -1,0 +1,464 @@
+# The red mug session in the Kinex 1.1.4 contract. Each card re-expresses the recorded call(s)
+# in `old` (indices into the recorded provenance events) as one exec program that uses only
+# devices, world time and the builtin kinex.lib, or as the device_stop call it was.
+#
+# Devices: workspaces/yam/devices.yaml. Large moves to a joint target use the arm's `move`
+# action; slow moves near the mug and the peg are straight tool paths planned with
+# lib.motion.cartesian and sent on joint_target. A recorded servo and the camera read after
+# it are one program; recorded servo results are shown where a card has no observation.
+id: real-hang-mug
+kinex: 1.1.4
+cards:
+  - old: 0
+
+  - old: [1, 2]
+    tool: "exec"
+    description: "look at the mug and the tree"
+    code: |
+      import asyncio, shutil
+      from pathlib import Path
+      from kinex import finish, lib
+      async def main():
+          Path("images").mkdir(exist_ok=True)
+          image, _ = await lib.images.camera_frame("camera_261122276272")
+          path = "images/01-overhead.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/01-overhead.png"]
+
+  - old: 3
+
+  - old: [4, 5]
+    tool: "exec"
+    description: "bring the left wrist camera over the mug"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [-0.5693, 1.7069, 1.7666, -1.6305, 0.0, 1.0015]
+          await device("arm_2").action("move")(joints=q, fraction=0.15)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/02-mug-from-left-wrist.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/02-mug-from-left-wrist.png"]
+
+  - old: [6, 8]
+    tool: "exec"
+    description: "grasp the mug and lift it"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7):
+              await grip.publish({"data": opening})
+              await world.wait(2 / 6)
+          if not (await device("gripper_2").topic("grasped").next()).data:
+              raise RuntimeError("gripper_2 closed on nothing")
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.255, -0.165, 0.235, 0, 1, 0, 0]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.08)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the lift")
+          image, _ = await lib.images.camera_frame("camera_261122276272")
+          path = "images/03-mug-lifted.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/03-mug-lifted.png"]
+
+  - old: [9, 10]
+    tool: "exec"
+    description: "aim the right wrist camera at the tree"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [0.4154, 2.0034, 2.0691, -1.6374, 0.0, 1.9862]
+          await device("arm_1").action("move")(joints=q, fraction=0.15)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/04-tree-from-right-wrist.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/04-tree-from-right-wrist.png"]
+
+  - old: [11, 12]
+    tool: "exec"
+    description: "bring the right wrist camera close to the peg"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [0.6773, 0.545, 0.1841, 0.4136, -0.2226, 0.0116]
+          await device("arm_1").action("move")(joints=q, fraction=0.12)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/05-peg-close.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/05-peg-close.png"]
+
+  - old: 13
+    tool: "device_stop"
+    subject: "arm_2"
+    args: {"deviceID": "arm_2", "reason": "The mug is not advancing as expected near the peg; hold while checking possible rim/handle contact and alignment."}
+    result: "arm_2: stopped (hold; affects arm_2)"
+
+  - old: 14
+    tool: "exec"
+    description: "look at the hook close up"
+    code: |
+      import asyncio
+      from PIL import Image
+      from kinex import finish, lib
+      async def main():
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          pixels = lib.images.image_array(image)
+          h, w = pixels.shape[:2]
+          hook = pixels[h // 4:3 * h // 4, w // 4:3 * w // 4]
+          Image.fromarray(hook).save("images/06-hook-close.png")
+          finish(file=["images/06-hook-close.png"])
+      asyncio.run(main())
+    files: ["images/06-hook-close.png"]
+
+  - old: [15, 17]
+    tool: "exec"
+    description: "seat the handle on the peg and release"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.228, -0.252, 0.39, 0, 0.96592583, 0, 0.25881905]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the peg")
+          grip = device("gripper_2").topic("target")
+          for opening in (0.75, 0.8, 0.85):
+              await grip.publish({"data": opening})
+              await world.wait(1.5 / 3)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/07-released.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/07-released.png"]
+
+  - old: 18
+    tool: "device_stop"
+    subject: "all"
+    args: {"reason": "Mug slipped off the peg during release and fell onto the tabletop. Stop both arms before assessment."}
+    result: "arm_1: stopped (hold; affects arm_1)\narm_2: stopped (hold; affects arm_2)\ngripper_1: stopped (hold; affects gripper_1)\ngripper_2: stopped (hold; affects gripper_2)"
+
+  - old: 19
+
+  - old: 20
+
+  - old: 21
+    tool: "exec"
+    description: "move above the fallen mug"
+    code: |
+      import asyncio
+      from kinex import device, finish
+      async def main():
+          above = [0.23, -0.055, 0.3, 0, 1, 0, 0]
+          move = device("arm_2").action("move")
+          finish(await move(pose=above, fraction=0.1))
+      asyncio.run(main())
+    result: {"duration_s": 12.797721354772735, "points": 1280}
+
+  - old: [22, 25]
+    tool: "exec"
+    description: "regrasp the mug"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grasp = [0.249, -0.023, 0.2, 0.89879405, -0.43837115, 0, 0]
+          await straight("arm_2", grasp, fraction=0.08)
+          grip = device("gripper_2").topic("target")
+          for opening in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7):
+              await grip.publish({"data": opening})
+              await world.wait(2 / 6)
+          lift = [0.249, -0.023, 0.23, 0.89879405, -0.43837115, 0, 0]
+          await straight("arm_2", lift, fraction=0.07)
+          image, _ = await lib.images.camera_frame("camera_261922276652")
+          path = "images/08-regrasped.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      async def straight(name, goal, fraction):
+          """Move the arm's tip in a straight line to goal, a pose in its base."""
+          arm, model = device(name), lib.kinematics.joint_model(name)
+          q = (await arm.topic("joint_state").next()).position
+          plan = lib.motion.cartesian(model, q, goal, 0.01, fraction=fraction)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError(f"{name} stopped short of {goal}")
+      asyncio.run(main())
+    files: ["images/08-regrasped.png"]
+
+  - old: [26, 27]
+    tool: "exec"
+    description: "carry the mug to the tree"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [-0.76, 0.6665, 0.1598, 0.5047, -0.7617, -0.0036]
+          await device("arm_2").action("move")(joints=q, fraction=0.1)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/09-at-the-tree.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/09-at-the-tree.png"]
+
+  - old: [28, 29]
+    tool: "exec"
+    description: "insert the handle over the peg"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.1, -0.259, 0.25, 0.5, -0.5, 0.5, -0.5]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the peg")
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/10-handle-over-peg.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/10-handle-over-peg.png"]
+
+  - old: [30, 31]
+    tool: "exec"
+    description: "release in stages"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.71, 0.72, 0.73):
+              await grip.publish({"data": opening})
+              await world.wait(1.5 / 3)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/11-staged-release.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/11-staged-release.png"]
+
+  - old: 32
+    tool: "device_stop"
+    subject: "arm_2"
+    args: {"deviceID": "arm_2", "reason": "Mug shifted downward during staged release; the peg is not supporting the handle. Hold position before regrasping."}
+    result: "arm_2: stopped (hold; affects arm_2)"
+
+  - old: 33
+    tool: "exec"
+    description: "regrip the mug"
+    code: |
+      import asyncio
+      from kinex import device, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.77, 0.74, 0.7):
+              await grip.publish({"data": opening})
+              await world.wait(1 / 3)
+          if not (await device("gripper_2").topic("grasped").next()).data:
+              raise RuntimeError("gripper_2 lost the mug")
+      asyncio.run(main())
+
+  - old: 34
+
+  - old: [35, 36]
+    tool: "exec"
+    description: "view the handle head-on"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [1.4084, 1.3602, 0.3751, 1.1374, 1.1371, -0.1372]
+          await device("arm_1").action("move")(joints=q, fraction=0.08)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/12-handle-head-on.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/12-handle-head-on.png"]
+
+  - old: [37, 38]
+    tool: "exec"
+    description: "line the handle up with the peg"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.09, -0.249, 0.263, 0.5, -0.5, 0.5, -0.5]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the peg")
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/13-lined-up.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/13-lined-up.png"]
+
+  - old: [39, 40]
+    tool: "exec"
+    description: "slide the handle onto the peg"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.135, -0.259, 0.274, 0.5, -0.5, 0.5, -0.5]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the peg")
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/14-on-the-peg.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/14-on-the-peg.png"]
+
+  - old: [41, 43]
+    tool: "exec"
+    description: "slide further and ease the grip"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.175, -0.259, 0.269, 0.5, -0.5, 0.5, -0.5]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the peg")
+          grip = device("gripper_2").topic("target")
+          for opening in (0.73, 0.75, 0.77):
+              await grip.publish({"data": opening})
+              await world.wait(1.5 / 3)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/15-eased.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/15-eased.png"]
+
+  - old: [44, 45]
+    tool: "exec"
+    description: "open the gripper"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper_2").topic("target")
+          for opening in (0.79, 0.8, 0.82):
+              await grip.publish({"data": opening})
+              await world.wait(1.5 / 3)
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/16-opened.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/16-opened.png"]
+
+  - old: [46, 47]
+    tool: "exec"
+    description: "withdraw the gripper from the handle"
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          arm = device("arm_2")
+          model = lib.kinematics.joint_model("arm_2")
+          q = (await arm.topic("joint_state").next()).position
+          tip = [0.11635, -0.25689, 0.25636,
+             -0.48309588, 0.535111, -0.48069553, 0.49920576]
+          plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s)
+          now = (await arm.topic("joint_state").next()).position
+          if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:
+              raise RuntimeError("arm_2 stopped short of the withdrawal")
+          image, _ = await lib.images.camera_frame("camera_261122276271")
+          path = "images/17-withdrawn.png"
+          shutil.copy(lib.images.save_image(image), path)
+          finish(file=[path])
+      asyncio.run(main())
+    files: ["images/17-withdrawn.png"]
+
+  - old: 48

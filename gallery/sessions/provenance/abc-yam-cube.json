@@ -1,0 +1,1406 @@
+{
+  "schema": "kinex/gallery-session-redraw/1",
+  "video": "abc-yam-cube",
+  "kinex": "1.1.4",
+  "duration_s": 75,
+  "fps": 30,
+  "frames": 2250,
+  "recorded_provenance": "stacx-lab.github.io: gallery/abc-yam-cube/abc-yam-cube.provenance.json",
+  "recorded_provenance_sha256": "512b85aeee06aa40735170f86aa0e05f1ccc29b9f003da3da62397c76cef9893",
+  "recorded_master_sha256": "9ec41fbda1da34d6d8a88e890d369b33834673187b076986fd4af9cfad70268a",
+  "session": "gallery/sessions/abc-yam-cube.yaml",
+  "session_sha256": "d9f2b550c025f5fb2a141154af8313691d9b28980a35885f3645acc91fa67e65",
+  "renderer_sha256": "775defa0a94cc0898d5e7eca6898adaa3ad7e27d247fb7b11ba1efc8e9f76e2c",
+  "layout_check": {
+    "frames_checked": 96,
+    "max_mean_abs_difference": 2.178
+  },
+  "layout_sha256": "1281ab36c1e5feda1439335c0259eb0923d74e2cb804e29826c5fc54fc62e6da",
+  "frame": {
+    "width": 1920,
+    "height": 808,
+    "footage": {
+      "master_crop": [
+        40,
+        226,
+        1128,
+        838
+      ],
+      "box": [
+        40,
+        172,
+        1128,
+        784
+      ]
+    }
+  },
+  "workspace": {
+    "gallery/sessions/workspaces/yam/.kinex/programs/solve_cube.py": "8dae2d80ada7bb9704be19a7f238abf236a35e5c9af64d620aac98e5a1181055",
+    "gallery/sessions/workspaces/yam/devices.yaml": "080c5d7e42e73f86fb8425447013e8d6a8cbc4bd99420714da6ebebdbab13cc1"
+  },
+  "fonts": {
+    "Lato-Regular.ttf": "48e41b24e50b79aad7deebcf208eb092e384d4ceed31ee65db7ed5a6ba256097",
+    "Lato-Bold.ttf": "33169f7da07ed5daefb4fdbe96f322976fb70fcfcb0c9befefdd43bdf36ff149",
+    "CommitMono-Regular.ttf": "886715ed4f20e75c98afdb2c19b7e82a73293724e7fd2ac3a5a6d92d0bea68c8",
+    "CommitMono-Bold.ttf": "f05cc12540792bc069419c2e1bae6f5750367a51ea557b5b6b46b610a22824a8"
+  },
+  "notes": [
+    "The recording, its retiming, the title and the status line are cut unchanged from the recorded master and set on one grid in a 1920×808 frame: title, subtitle and status line beside the device map; the recording beside the session panel, with the same top and bottom. A recording taller than 16:9 loses the excess equally at top and bottom. The master's Kinex heading, session prompt line and rules are left out.",
+    "The device map is a compact drawing of the setup the master showed: the same devices, names and highlighting, with the names in rails at the session panel's edges.",
+    "The session column is redrawn: each card re-expresses the recorded call(s) it spans in the Kinex 1.1.4 tools, at the times those calls ran and returned. Programs are written to do what the recorded calls did, with devices, world time and the builtin kinex.lib only, against the device profiles in the workspace listed here; they are not the recorded source.",
+    "Messages from the user and the agent are recorded text. Errors occur where the recorded calls failed; an error card shows the last line of the failure. Results are shown where the recording kept them.",
+    "Camera observations are the recorded ones, cut from the master where the rebuilt original panel shows them whole, as the median of up to five frames, and scaled down where a program needs the room."
+  ],
+  "cards": [
+    {
+      "title": "you",
+      "error": false,
+      "devices": [],
+      "start": 0.0,
+      "end": 1.2900531581328976,
+      "typing_fraction": 0.1860388453661503,
+      "result_fraction": 0.3875809278461465,
+      "recorded": [
+        {
+          "index": 0,
+          "entry": 5,
+          "title": "you",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "user",
+      "body": "there is a cube on the the table, solve the cube. proceed until the task is solved, save all the images to the file system you read from the camera. prioritize task efficiency, avoid unnecessary checks and preflights. the cube is definitely solvable, you should work hard to gather information and solve the cube."
+    },
+    {
+      "title": "exec",
+      "subject": "capture the starting scene",
+      "code": "import asyncio, shutil\nfrom pathlib import Path\nfrom kinex import finish, lib\nasync def main():\n    Path(\"images\").mkdir(exist_ok=True)\n    files = []\n    for cam in (\"camera_261122276272\", \"camera_261922276652\",\n                \"camera_261122276271\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/01-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "images/01-camera_261122276272.png",
+        "images/01-camera_261922276652.png",
+        "images/01-camera_261122276271.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 1.2900531581328976,
+      "end": 1.603688182740665,
+      "typing_fraction": 0.09062175190681307,
+      "result_fraction": 0.11327718988351633,
+      "recorded": [
+        {
+          "index": 1,
+          "entry": 29,
+          "title": "cube_capture",
+          "tool_call_id": "call_d75048eab2054845bf80da9503bf0cbc|fc_0c59cf6b8f9e0eb4016acfb6f969f8819d998a14911da5be2f"
+        },
+        {
+          "index": 2,
+          "entry": 37,
+          "title": "cube_capture",
+          "tool_call_id": "call_4eb3335a283b46129e77a39be9bfdeab|fc_0c59cf6b8f9e0eb4016acfb7098f2c819da0c6a5eea86a8d85"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0038-01.png",
+        "label": "Wrist camera · initial state",
+        "from_old": 2,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0038-01.png",
+        "sha256": "d2ce269508fdbd40239ebabff33ffd7b61d3277ac7de44defa196f6cb398cdf2",
+        "master_frames": [
+          40,
+          41,
+          42,
+          43,
+          44
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          349,
+          262
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "inspect cube up close",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [-0.6056, 0.7679, 0.6587, -0.5281, 0.1777, 0.0355]\n    await device(\"arm_2\").action(\"move\")(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/02-close-inspection.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "images/02-close-inspection.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261922276652"
+      ],
+      "start": 1.603688182740665,
+      "end": 4.396493340847141,
+      "typing_fraction": 0.08414716629987001,
+      "result_fraction": 0.10518395787483752,
+      "recorded": [
+        {
+          "index": 3,
+          "entry": 63,
+          "title": "exec",
+          "tool_call_id": "call_e44e34c8ac21474bacd3172610fecf07|fc_0c59cf6b8f9e0eb4016acfb75ccb34819d9b764a5b07cb7ca2"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0064-01.png",
+        "label": "Camera observation",
+        "from_old": 3,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0064-01.png",
+        "sha256": "625a46a84201663ef76f17d601ef0527596521c3fed5e6d42eb7cb20223c9d34",
+        "master_frames": [
+          57,
+          58,
+          59,
+          60,
+          61
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          456,
+          342
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "secure cube and verify small lift",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.53, 0.50):\n        await grip.publish({\"data\": opening})\n        await world.wait(0.5)\n    if not (await device(\"gripper_2\").topic(\"grasped\").next()).data:\n        raise RuntimeError(\"gripper_2 closed without the cube\")\n    lift = [0.2245, -0.3334, 0.185, 0, 1, 0, 0]\n    await device(\"arm_2\").action(\"move\")(pose=lift, fraction=0.12)\n    files = []\n    for cam in (\"camera_261122276272\", \"camera_261922276652\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/03-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "images/03-camera_261122276272.png",
+        "images/03-camera_261922276652.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_2"
+      ],
+      "start": 4.396493340847141,
+      "end": 5.9027679358096155,
+      "typing_fraction": 0.1593334978911857,
+      "result_fraction": 0.5928534208826624,
+      "recorded": [
+        {
+          "index": 4,
+          "entry": 94,
+          "title": "exec",
+          "tool_call_id": "call_f8528e28a50049ecaae3ac6fec00aa6c|fc_0c59cf6b8f9e0eb4016acfb7fca0c0819dafdc7fb93867a080"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0095-02.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 4,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0095-02.png",
+        "sha256": "8adb7d87ee77589587504b17b6ec9675b681887173e0634087c51fe8d48c2ba1",
+        "master_frames": [
+          159,
+          160,
+          161,
+          162,
+          163
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "present held cube to opposing camera",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    p = load(\"presentation\")\n    move_1 = device(\"arm_1\").action(\"move\")\n    move_2 = device(\"arm_2\").action(\"move\")\n    await move_2(joints=p[\"arm2\"], fraction=0.2)\n    await move_1(joints=p[\"arm1\"], fraction=0.25)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/04-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/04-camera_261122276271.png",
+        "images/04-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "gripper_2"
+      ],
+      "start": 5.9027679358096155,
+      "end": 7.328572107728096,
+      "typing_fraction": 0.16832606098849445,
+      "result_fraction": 0.3434903708801169,
+      "recorded": [
+        {
+          "index": 5,
+          "entry": 108,
+          "title": "exec",
+          "tool_call_id": "call_5d1668f2a3884ccbab7cad7ed6513295|fc_0c59cf6b8f9e0eb4016acfb8515fe8819db3bb08c60ebf22d1"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0109-01.png",
+        "label": "Camera observation",
+        "from_old": 5,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0109-01.png",
+        "sha256": "b383e60c2e8ebe9936169040515a011a15363fb202bbf5a6f5ff6a642d26acfd",
+        "master_frames": [
+          192,
+          193,
+          194,
+          195,
+          196
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "reveal bottom face",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    plan = load(\"bottom-plan\")\n    move = device(\"arm_2\").action(\"move\")\n    for segment in plan[\"segments\"][2:]:\n        await move(joints=segment[\"joints\"], fraction=0.25)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/05-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/05-camera_261122276271.png",
+        "images/05-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "gripper_2"
+      ],
+      "start": 7.328572107728096,
+      "end": 10.180086049332946,
+      "typing_fraction": 0.08416581679587598,
+      "result_fraction": 0.3168843007046961,
+      "recorded": [
+        {
+          "index": 6,
+          "entry": 118,
+          "title": "exec",
+          "tool_call_id": "call_95c983ae064345b5b0286848528f4db6|fc_0c59cf6b8f9e0eb4016acfb8b29284819d8e47b76f7788d043"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0119-01.png",
+        "label": "Camera observation",
+        "from_old": 6,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0119-01.png",
+        "sha256": "a72cdcf33cfabe9511a0055f6573d3d5dacf7c9bee87888d4a2db6a3fb73e55d",
+        "master_frames": [
+          247,
+          248,
+          249,
+          250,
+          251
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "inspect remaining side stickers",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    arm = device(\"arm_2\")\n    q = list((await arm.topic(\"joint_state\").next()).position)\n    q[-1] = -1.5708  # roll the wrist a quarter turn\n    await arm.action(\"move\")(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/06-opposite-side.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasyncio.run(main())\n",
+      "files": [
+        "images/06-opposite-side.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "gripper_2"
+      ],
+      "start": 10.180086049332946,
+      "end": 12.21067641039673,
+      "typing_fraction": 0.11819222852720972,
+      "result_fraction": 0.48407104398920786,
+      "recorded": [
+        {
+          "index": 7,
+          "entry": 150,
+          "title": "exec",
+          "tool_call_id": "call_1803863f64724584bdd2731d96c9742a|fc_0c59cf6b8f9e0eb4016acfb9a7e9d0819d9e54a1841f2ebef5"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0151-01.png",
+        "label": "Camera observation",
+        "from_old": 7,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0151-01.png",
+        "sha256": "b816e98d96380b40d52afe270d1570a68cc7599ea6f14a5408aeda168b87bc6a",
+        "master_frames": [
+          335,
+          336,
+          337,
+          338,
+          339
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "solve the sticker state",
+      "file": ".kinex/programs/solve_cube.py",
+      "args": {
+        "state": "ORYROBRWGBGOBGYBYRWGWWYO",
+        "max_depth": 10
+      },
+      "result": {
+        "moves": [
+          "R",
+          "U'",
+          "F",
+          "R'"
+        ],
+        "solved": true
+      },
+      "error": false,
+      "devices": [],
+      "start": 12.21067641039673,
+      "end": 13.017187033486575,
+      "typing_fraction": 0.009748618376553617,
+      "result_fraction": 0.01218577297069202,
+      "recorded": [
+        {
+          "index": 8,
+          "entry": 170,
+          "title": "cube_moves",
+          "tool_call_id": "call_d2ab0c0be25c4849a0715dae3087b69f|fc_0c59cf6b8f9e0eb4016acfba5809ac819da5765fa3fa645b83"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 13.017187033486575,
+      "end": 13.990873215625882,
+      "typing_fraction": 0.24648598737705282,
+      "result_fraction": 0.5135124737021934,
+      "recorded": [
+        {
+          "index": 9,
+          "entry": 172,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The sticker state is resolved, and the solver found a four-turn solution: `R U' F R'`. I’m now arranging the grasps to execute those turns."
+    },
+    {
+      "title": "exec",
+      "subject": "present first turn axis",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nasync def main():\n    path = plan(\"first-axis-plan\")\n    gap, low = await sweep(\"arm_2\", path, \"arm_1\", samples=41)\n    if gap < 0.04 or low < 0.05:\n        raise RuntimeError((gap, low))\n    move = device(\"arm_2\").action(\"move\")\n    for q in path:\n        await move(joints=q, fraction=0.3)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/07-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\ndef plan(name):\n    return [segment[\"joints\"] for segment in load(name)[\"segments\"]]\nasyncio.run(main())\n",
+      "result": "RuntimeError: (0.02362797416669027, 0.06800009923117335)",
+      "error": true,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "gripper_2"
+      ],
+      "start": 13.990873215625882,
+      "end": 15.15337030605233,
+      "typing_fraction": 0.012041038602531147,
+      "result_fraction": 0.015051298253163934,
+      "recorded": [
+        {
+          "index": 10,
+          "entry": 178,
+          "title": "exec",
+          "tool_call_id": "call_5b7966d2935543d58b48e0ea0eef5834|fc_0c59cf6b8f9e0eb4016acfbabeae64819d84ceeabd1fbfc4cc"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "orient cube for first turn",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nasync def main():\n    path = plan(\"first-axis-plan\")\n    gap, _ = await sweep(\"arm_2\", path, \"arm_1\")\n    if gap < 0.04:\n        raise RuntimeError(gap)\n    move = device(\"arm_2\").action(\"move\")\n    for q in path:\n        await move(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276272\")\n    path = \"images/07-r-axis-presented.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\ndef plan(name):\n    return [segment[\"joints\"] for segment in load(name)[\"segments\"]]\nasyncio.run(main())\n",
+      "files": [
+        "images/07-r-axis-presented.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276272",
+        "gripper_2"
+      ],
+      "start": 15.15337030605233,
+      "end": 18.578002825230982,
+      "typing_fraction": 0.07008051189607944,
+      "result_fraction": 0.26998517358341073,
+      "recorded": [
+        {
+          "index": 11,
+          "entry": 182,
+          "title": "exec",
+          "tool_call_id": "call_41e30f5747c14e66ac0a96a2a558510b|fc_0c59cf6b8f9e0eb4016acfbaf4a8f0819dabdbecd05b825fb6"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0183-01.png",
+        "label": "Camera observation",
+        "from_old": 11,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0183-01.png",
+        "sha256": "36ead1193c1924f69f2367a7a833ccb90445db109fdc43fd783bbd4ee77bd52b",
+        "master_frames": [
+          483,
+          484,
+          485,
+          486,
+          487
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "transfer support to opposing gripper",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.60, 0.72):\n        await grip.publish({\"data\": opening})\n        await world.wait(0.5)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/08-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\nasyncio.run(main())\n",
+      "files": [
+        "images/08-camera_261122276271.png",
+        "images/08-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 18.578002825230982,
+      "end": 23.218765572334714,
+      "typing_fraction": 0.027567879102405657,
+      "result_fraction": 0.03445984887800707,
+      "recorded": [
+        {
+          "index": 12,
+          "entry": 202,
+          "title": "exec",
+          "tool_call_id": "call_8687f785d7ef4a19aeed002d8ce541f6|fc_0c59cf6b8f9e0eb4016acfbba9df90819d9461105eb98097ae"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0203-01.png",
+        "label": "Camera observation",
+        "from_old": 12,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0203-01.png",
+        "sha256": "e9a1e3e56cb52a1389a707714ce26b2178f99a8b4a4d9f30d843d34be89c5712",
+        "master_frames": [
+          563,
+          564,
+          565,
+          566,
+          567
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "complete first quarter turn",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    turn = load(\"first-contact-turn\")[\"segments\"][1:]\n    q = (await arm.topic(\"joint_state\").next()).position\n    points, t = [], 0.0\n    for seg in turn:\n        plan = lib.motion.trajectory(model.joints, q, seg[\"joints\"],\n                                     0.01, fraction=0.18)\n        dt = plan.duration_s / len(plan.actions)\n        points += [{\"positions\": a, \"time_from_start\": t + (i + 1) * dt}\n                   for i, a in enumerate(plan.actions)]\n        q, t = seg[\"joints\"], t + plan.duration_s\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(t + 0.2)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, q)) > 0.01:\n        raise RuntimeError(\"arm_2 did not finish the turn\")\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261922276652\",\n                \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/09-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/09-camera_261122276271.png",
+        "images/09-camera_261922276652.png",
+        "images/09-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 23.218765572334714,
+      "end": 27.5697415735116,
+      "typing_fraction": 0.05516003764099893,
+      "result_fraction": 0.6683098242968777,
+      "recorded": [
+        {
+          "index": 13,
+          "entry": 228,
+          "title": "exec",
+          "tool_call_id": "call_b72b3464550d4aec8f1323ce66d278d7|fc_0c59cf6b8f9e0eb4016acfbc9076e0819da58bebd3ef5b452c"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0229-01.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 13,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0229-01.png",
+        "sha256": "925e680fb7c6f0d9cc958540a6e39988282ad3f19c328d3d699ac11258b6375c",
+        "master_frames": [
+          784,
+          785,
+          786,
+          787,
+          788
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          349,
+          262
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "present next turn axis with the supporting arm",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nREST = [-0.0727, 0.0044, 0.0071, -0.0704, -0.0113, 0.0490]\nasync def main():\n    gap, _ = await sweep(\"arm_2\", [REST], \"arm_1\", samples=41)\n    if gap < 0.025:\n        raise RuntimeError(gap)\n    await device(\"arm_2\").action(\"move\")(joints=REST, fraction=0.35)\n    path = plan(\"second-axis-plan\")\n    gap, low = await sweep(\"arm_1\", path, \"arm_2\")\n    if gap < 0.025 or low < 0.04:\n        raise RuntimeError((gap, low))\n    move = device(\"arm_1\").action(\"move\")\n    for q in path:\n        await move(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276272\")\n    path = \"images/10-u-axis-presented.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\ndef plan(name):\n    return [segment[\"joints\"] for segment in load(name)[\"segments\"]]\nasyncio.run(main())\n",
+      "files": [
+        "images/10-u-axis-presented.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276272",
+        "gripper_1"
+      ],
+      "start": 27.5697415735116,
+      "end": 36.34343819592259,
+      "typing_fraction": 0.027354490396551762,
+      "result_fraction": 0.1644061860050056,
+      "recorded": [
+        {
+          "index": 14,
+          "entry": 240,
+          "title": "exec",
+          "tool_call_id": "call_ec6e5f2d0294497cb2495a93ebd75290|fc_0c59cf6b8f9e0eb4016acfbd1d0de8819da31bfc91b5cada05"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0241-01.png",
+        "label": "Camera observation",
+        "from_old": 14,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0241-01.png",
+        "sha256": "60d01d3708962b84844138311e0c534a8737617f85db89cbc1ef219e0fc96d86",
+        "master_frames": [
+          871,
+          872,
+          873,
+          874,
+          875
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "complete U prime turn",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    turn = load(\"second-turn-plan\")[\"segments\"][1:]\n    q = (await arm.topic(\"joint_state\").next()).position\n    points, t = [], 0.0\n    for seg in turn:\n        plan = lib.motion.trajectory(model.joints, q, seg[\"joints\"],\n                                     0.01, fraction=0.17)\n        dt = plan.duration_s / len(plan.actions)\n        points += [{\"positions\": a, \"time_from_start\": t + (i + 1) * dt}\n                   for i, a in enumerate(plan.actions)]\n        q, t = seg[\"joints\"], t + plan.duration_s\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(t + 0.2)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, q)) > 0.01:\n        raise RuntimeError(\"arm_2 did not finish the turn\")\n    files = []\n    for cam in (\"camera_261922276652\", \"camera_261122276271\",\n                \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/11-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/11-camera_261922276652.png",
+        "images/11-camera_261122276271.png",
+        "images/11-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 36.34343819592259,
+      "end": 40.12353213858033,
+      "typing_fraction": 0.063490485591281,
+      "result_fraction": 0.7735786483020557,
+      "recorded": [
+        {
+          "index": 15,
+          "entry": 306,
+          "title": "exec",
+          "tool_call_id": "call_0c7cffccdfaf4972a697ea4eaa809f73|fc_0c59cf6b8f9e0eb4016acfbf73cd30819d886aa49d228c271f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0307-02.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 15,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0307-02.png",
+        "sha256": "398ebd577124f8e2d8e65ce8d37d35d527db48aec1847a0249198d7810f16a50",
+        "master_frames": [
+          1179,
+          1180,
+          1181,
+          1182,
+          1183
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          349,
+          262
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "check the equivalent B D' finish",
+      "file": ".kinex/programs/solve_cube.py",
+      "args": {
+        "state": "ORYROBRWGBGOBGYBYRWGWWYO",
+        "moves": [
+          "R",
+          "U'",
+          "B",
+          "D'"
+        ]
+      },
+      "result": {
+        "solved": true
+      },
+      "error": false,
+      "devices": [],
+      "start": 40.12353213858033,
+      "end": 41.59491520774044,
+      "typing_fraction": 0.0030083558827854987,
+      "result_fraction": 0.0037604448534818732,
+      "recorded": [
+        {
+          "index": 16,
+          "entry": 314,
+          "title": "cube_moves",
+          "tool_call_id": "call_19765f9fb35e4a0ab44cedd441244ee3|fc_0c59cf6b8f9e0eb4016acfbff22b5c819d8577a2a02a3bbc1a"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "present B axis for the two-turn finish",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nREST = [-0.0727, 0.0044, 0.0071, -0.0704, -0.0113, 0.0490]\nasync def main():\n    gap, _ = await sweep(\"arm_2\", [REST], \"arm_1\", samples=41)\n    if gap < 0.02:\n        raise RuntimeError(gap)\n    await device(\"arm_2\").action(\"move\")(joints=REST, fraction=0.35)\n    path = plan(\"third-B-axis-plan\")\n    gap, low = await sweep(\"arm_1\", path, \"arm_2\")\n    if gap < 0.025 or low < 0.04:\n        raise RuntimeError((gap, low))\n    move = device(\"arm_1\").action(\"move\")\n    for q in path:\n        await move(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276272\")\n    path = \"images/12-b-axis-presented.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\ndef plan(name):\n    return [segment[\"joints\"] for segment in load(name)[\"segments\"]]\nasyncio.run(main())\n",
+      "files": [
+        "images/12-b-axis-presented.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276272",
+        "gripper_1"
+      ],
+      "start": 41.59491520774044,
+      "end": 48.958179542026144,
+      "typing_fraction": 0.03259423933519317,
+      "result_fraction": 0.19411906753433372,
+      "recorded": [
+        {
+          "index": 17,
+          "entry": 320,
+          "title": "exec",
+          "tool_call_id": "call_754c834557c74954b7038e5f6e71aefa|fc_0c59cf6b8f9e0eb4016acfc01b4c1c819d9091c307ecf7ff75"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0321-01.png",
+        "label": "Camera observation",
+        "from_old": 17,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0321-01.png",
+        "sha256": "054e6e8763a19242f64ba02df293ca1efe99c667cae2d504053681c92a23cbb4",
+        "master_frames": [
+          1291,
+          1292,
+          1293,
+          1294,
+          1295
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "complete B quarter turn",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    turn = load(\"third-B-turn\")[\"segments\"][1:]\n    q = (await arm.topic(\"joint_state\").next()).position\n    points, t = [], 0.0\n    for seg in turn:\n        plan = lib.motion.trajectory(model.joints, q, seg[\"joints\"],\n                                     0.01, fraction=0.18)\n        dt = plan.duration_s / len(plan.actions)\n        points += [{\"positions\": a, \"time_from_start\": t + (i + 1) * dt}\n                   for i, a in enumerate(plan.actions)]\n        q, t = seg[\"joints\"], t + plan.duration_s\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(t + 0.2)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, q)) > 0.01:\n        raise RuntimeError(\"arm_2 did not finish the turn\")\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261922276652\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/13-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/13-camera_261122276271.png",
+        "images/13-camera_261922276652.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 48.958179542026144,
+      "end": 53.15557763011379,
+      "typing_fraction": 0.05717827924902523,
+      "result_fraction": 0.8266073146793812,
+      "recorded": [
+        {
+          "index": 18,
+          "entry": 366,
+          "title": "exec",
+          "tool_call_id": "call_c317894ba6bb49a3b3a4a268ac374599|fc_0c59cf6b8f9e0eb4016acfc1b80000819d991f70c5bab1bb10"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0367-01.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 18,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0367-01.png",
+        "sha256": "2fbfc7e6d6df7eeec5c6f408964ba784cb6f74bba1f47e5295fbf1ea37e80bf0",
+        "master_frames": [
+          1573,
+          1574,
+          1575,
+          1576,
+          1577
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 53.15557763011379,
+      "end": 56.22377721241594,
+      "typing_fraction": 0.07822176933481029,
+      "result_fraction": 0.16296201944752142,
+      "recorded": [
+        {
+          "index": 19,
+          "entry": 370,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "Three turns are verified. One turn remains; I’ve switched to the equivalent `B D'` finish to avoid a wrist-limit problem."
+    },
+    {
+      "title": "exec",
+      "subject": "approach final receiver using a clear staged route",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nasync def main():\n    q = await joints(\"arm_2\")\n    goal = np.array(load(\"final-receiver-pre\")[\"joints\"])\n    a, b = q.copy(), goal.copy()\n    a[0] = b[0] = 0.5  # swing out at the base, then back in\n    gap, _ = await sweep(\"arm_2\", [a, b, goal], \"arm_1\")\n    if gap < 0.02:\n        raise RuntimeError(gap)\n    move = device(\"arm_2\").action(\"move\")\n    for target in (a, b, goal):\n        await move(joints=target, fraction=0.35)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/14-final-d-receiver.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "result": "RuntimeError: 0.01623944782232789",
+      "error": true,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 56.22377721241594,
+      "end": 56.350539330005425,
+      "typing_fraction": 0.01013267647530401,
+      "result_fraction": 0.012665845594130011,
+      "recorded": [
+        {
+          "index": 20,
+          "entry": 378,
+          "title": "exec",
+          "tool_call_id": "call_243938804e1d494180bc996831e937e3|fc_0c59cf6b8f9e0eb4016acfc26a995c819dbab58723e3e336b8"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "use a setback final inspection pose",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib\nasync def main():\n    model = lib.kinematics.joint_model(\"arm_2\")\n    seed = load(\"final-receiver-pre\")[\"joints\"]\n    setback = [0.26, -0.045, 0.18, 0.5, 0.5, -0.5, 0.5]\n    q = model.ik(setback, seed)\n    gap, _ = await sweep(\"arm_2\", [q], \"arm_1\", samples=41)\n    if gap < 0.02:\n        raise RuntimeError(gap)\n    await device(\"arm_2\").action(\"move\")(joints=q, fraction=0.3)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/14-final-d-receiver.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/14-final-d-receiver.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 56.350539330005425,
+      "end": 59.142764758827695,
+      "typing_fraction": 0.08595294546158092,
+      "result_fraction": 0.18956205785528024,
+      "recorded": [
+        {
+          "index": 21,
+          "entry": 380,
+          "title": "exec",
+          "tool_call_id": "call_bb3b027797cb4c7daac9d846579a4977|fc_0c59cf6b8f9e0eb4016acfc285e408819d8bcd2b304e64e42f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0381-01.png",
+        "label": "Camera observation",
+        "from_old": 21,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0381-01.png",
+        "sha256": "00695a08d68d2780e9035a8af6835c1f7022d323b10cfd7528cc50144e5bbe69",
+        "master_frames": [
+          1707,
+          1708,
+          1709,
+          1710,
+          1711
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "establish D support with shallow fingers",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib, world\nasync def main():\n    p = load(\"final-D-support-refined\")\n    target = np.array(p[\"target\"])\n    target[:3] += 0.004 * np.array(p[\"normal\"])  # 4 mm off the face\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = model.ik(target, await joints(\"arm_2\"))\n    gap, _ = await sweep(\"arm_2\", [q], \"arm_1\", samples=15)\n    if gap < 0.004:\n        raise RuntimeError(gap)\n    await device(\"arm_2\").action(\"move\")(joints=q, fraction=0.12)\n    tip = model.fk(await joints(\"arm_2\"))\n    d = tip.rotation.inv().apply(np.array(p[\"center\"]) - tip.translation)\n    depth = 0.16965 - d[2]  # how far the fingers reach over the cube\n    if not (0.004 < depth < 0.013 and np.abs(d[:2]).max() < 0.006):\n        raise RuntimeError(d)\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.60, 0.54, 0.50):\n        await grip.publish({\"data\": opening})\n        await world.wait(0.5)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/15-d-support-grip.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\nasync def joints(name):\n    return np.array((await device(name).topic(\"joint_state\").next()).position)\nasync def links(arm, q):\n    \"\"\"Link origins of an arm at joint positions q, in arm_2's base.\"\"\"\n    model = lib.kinematics.joint_model(arm)\n    base = await lib.frames.lookup_transform(\"arm_2:base\", f\"{arm}:base\")\n    return np.array([(base * model.fk(q, link)).translation\n                     for link in model.tree[\"links\"]])\nasync def sweep(arm, path, other, samples=31):\n    \"\"\"Least gap to the other arm, and lowest link, along a joint path.\"\"\"\n    q, fixed = await joints(arm), await links(other, await joints(other))\n    gap = low = np.inf\n    for goal in map(np.asarray, path):\n        for s in np.linspace(0, 1, samples):\n            at = await links(arm, q + s * (goal - q))\n            low = min(low, at[1:, 2].min() - 0.035)\n            gap = min(gap, np.linalg.norm(at[:, None] - fixed, axis=-1).min() - 0.07)\n        q = goal\n    return float(gap), float(low)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "result": "RuntimeError: 0.0006830499198220985",
+      "error": true,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 59.142764758827695,
+      "end": 59.80473443361601,
+      "typing_fraction": 0.11692653411363184,
+      "result_fraction": 0.1461581676420398,
+      "recorded": [
+        {
+          "index": 22,
+          "entry": 408,
+          "title": "exec",
+          "tool_call_id": "call_74e34dcc0fc74d4292537820d8770c83|fc_0c59cf6b8f9e0eb4016acfc39a9884819d9c313f854eeea132"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "close the offset D support grip",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib, world\nasync def main():\n    p = load(\"final-D-offset-support\")\n    arm = device(\"arm_2\")\n    q = p[\"support_joints\"]\n    await arm.action(\"move\")(joints=q, fraction=0.12)\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = lib.kinematics.joint_model(\"arm_2\").fk(q)\n    d = tip.rotation.inv().apply(np.array(p[\"center\"]) - tip.translation)\n    depth = 0.16965 - d[2]  # how far the fingers reach over the cube\n    if not (0.004 < depth < 0.013 and abs(d[0]) < 0.005 and abs(d[1]) < 0.011):\n        raise RuntimeError(d)\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.60, 0.54, 0.50):\n        await grip.publish({\"data\": opening})\n        await world.wait(0.5)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/15-d-support-grip.png\"\n    finish(file=[shutil.copy(lib.images.save_image(image), path)])\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/15-d-support-grip.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 59.80473443361601,
+      "end": 60.39924825222558,
+      "typing_fraction": 0.3627370259588385,
+      "result_fraction": 0.45342128244854807,
+      "recorded": [
+        {
+          "index": 23,
+          "entry": 412,
+          "title": "exec",
+          "tool_call_id": "call_0968f25618f84781932a17813bd82058|fc_0c59cf6b8f9e0eb4016acfc3e44fbc819db36b344b59e3e7ca"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0413-01.png",
+        "label": "Camera observation",
+        "from_old": 23,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0413-01.png",
+        "sha256": "a016abca6db8d4e7d7a40b7d31f790af6a5675de5df9dc5a647762b9220b2c30",
+        "master_frames": [
+          1803,
+          1804,
+          1805,
+          1806,
+          1807
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "transfer cube support to D",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_1\").topic(\"target\")\n    await grip.publish({\"data\": 0.85})\n    await world.wait(1.0)\n    away = load(\"final-F-withdraw\")[\"joints\"]\n    await device(\"arm_1\").action(\"move\")(joints=away, fraction=0.15)\n    files = []\n    for cam in (\"camera_261922276652\", \"camera_261122276272\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/16-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/16-camera_261922276652.png",
+        "images/16-camera_261122276272.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 60.39924825222558,
+      "end": 64.06314248824762,
+      "typing_fraction": 0.06125451506543094,
+      "result_fraction": 0.07656814383178867,
+      "recorded": [
+        {
+          "index": 24,
+          "entry": 416,
+          "title": "exec",
+          "tool_call_id": "call_9abfe8fc09de4c7ca4a5b335176f091e|fc_0c59cf6b8f9e0eb4016acfc412556c819d9423177bb210dde1"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0417-01.png",
+        "label": "Camera observation",
+        "from_old": 24,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0417-01.png",
+        "sha256": "2e71d91760d57ff068820a145449daac1d97dc525c3f0f89cbf668cfb2cec7b0",
+        "master_frames": [
+          1821,
+          1822,
+          1823,
+          1824,
+          1825
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "complete the final quarter-turn",
+      "code": "import asyncio, json, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_1\")\n    model = lib.kinematics.joint_model(\"arm_1\")\n    turn = load(\"final-U-execution\")[\"segments\"][1:]\n    q = (await arm.topic(\"joint_state\").next()).position\n    points, t = [], 0.0\n    for seg in turn:\n        plan = lib.motion.trajectory(model.joints, q, seg[\"joints\"],\n                                     0.01, fraction=0.17)\n        dt = plan.duration_s / len(plan.actions)\n        points += [{\"positions\": a, \"time_from_start\": t + (i + 1) * dt}\n                   for i, a in enumerate(plan.actions)]\n        q, t = seg[\"joints\"], t + plan.duration_s\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(t + 0.2)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, q)) > 0.01:\n        raise RuntimeError(\"arm_1 did not finish the turn\")\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261922276652\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/17-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/17-camera_261122276271.png",
+        "images/17-camera_261922276652.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 64.06314248824762,
+      "end": 68.06086669603978,
+      "typing_fraction": 0.06003415631628721,
+      "result_fraction": 0.7311659959458878,
+      "recorded": [
+        {
+          "index": 25,
+          "entry": 438,
+          "title": "exec",
+          "tool_call_id": "call_6bc76c98fcb444c3b0828a84e650f37b|fc_0c59cf6b8f9e0eb4016acfc4fdf2c4819d9d07a8b551630acb"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0439-01.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 25,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0439-01.png",
+        "sha256": "eda4f1fba7c7765567e9999a6f5a024525ef50d7ae08d98afc0776a54f7bfa7f",
+        "master_frames": [
+          2010,
+          2011,
+          2012,
+          2013,
+          2014
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "release the final turn for visual verification",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom kinex import device, finish, lib, world\nasync def main():\n    p = load(\"final-U-live-pivot\")\n    arm = device(\"arm_1\")\n    model = lib.kinematics.joint_model(\"arm_1\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = model.fk(q)\n    away = [*(tip.translation + 0.06 * np.array(p[\"normal\"])),\n            *tip.rotation.as_quat()]  # 6 cm out along the face normal\n    grip = device(\"gripper_1\").topic(\"target\")\n    await grip.publish({\"data\": 0.75})\n    await world.wait(1.0)\n    await arm.action(\"move\")(joints=model.ik(away, q), fraction=0.2)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261922276652\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/18-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/18-camera_261122276271.png",
+        "images/18-camera_261922276652.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 68.06086669603978,
+      "end": 69.82120000839232,
+      "typing_fraction": 0.13633781643276374,
+      "result_fraction": 0.6137095201071493,
+      "recorded": [
+        {
+          "index": 26,
+          "entry": 440,
+          "title": "exec",
+          "tool_call_id": "call_73ad894fe6424a96841f3a1c1303a691|fc_0c59cf6b8f9e0eb4016acfc54f448c819da728280ecde87e18"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0441-01.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 26,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0441-01.png",
+        "sha256": "a2fdd663128772ad58c3adbc670f4c75ded878a61f7be274c123c35c306d154b",
+        "master_frames": [
+          2075,
+          2076,
+          2077,
+          2078,
+          2079
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "present the remaining faces without turning layers",
+      "code": "import asyncio, json, shutil\nimport numpy as np\nfrom scipy.spatial.transform import Rotation\nfrom kinex import device, finish, lib, pose, world\nasync def main():\n    p = load(\"final-D-support-refined\")\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    centre = pose([*p[\"center\"], 0, 0, 0, 1])\n    tip = model.fk(q)\n    # Turn the held cube about the D face normal through its centre.\n    poses = []\n    for angle in (-45, -90):\n        turn = Rotation.from_rotvec(np.radians(angle) * np.array(p[\"normal\"]))\n        about = centre * pose([0, 0, 0, *turn.as_quat()]) * centre.inv()\n        poses.append(about * tip)\n    plan = lib.motion.cartesian(model, q, poses, 0.01, fraction=0.22)\n    dt = plan.duration_s / len(plan.actions)\n    await arm.topic(\"joint_target\").publish({\"joint_names\": model.names, \"points\": [\n        {\"positions\": a, \"time_from_start\": (i + 1) * dt}\n        for i, a in enumerate(plan.actions)]})\n    await world.wait(plan.duration_s + 0.2)\n    files = []\n    for cam in (\"camera_261122276271\", \"camera_261922276652\"):\n        image, _ = await lib.images.camera_frame(cam)\n        path = f\"images/19-{cam}.png\"\n        files.append(shutil.copy(lib.images.save_image(image), path))\n    finish(file=files)\ndef load(name):\n    with open(f\".kinex/data/cube-runs/{name}.json\") as file:\n        return json.load(file)\nasyncio.run(main())\n",
+      "files": [
+        "images/19-camera_261122276271.png",
+        "images/19-camera_261922276652.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 69.82120000839232,
+      "end": 75.0,
+      "typing_fraction": 0.04634278218678529,
+      "result_fraction": 0.5307793303587977,
+      "recorded": [
+        {
+          "index": 27,
+          "entry": 442,
+          "title": "exec",
+          "tool_call_id": "call_b1598961e97f43e9824216a2f1abe910|fc_0c59cf6b8f9e0eb4016acfc56fde64819d835765579355d4c7"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0443-01.png",
+        "label": "Wrist camera · result observation",
+        "from_old": 27,
+        "file": "gallery/sessions/.cache/abc-yam-cube/observations/message-0443-01.png",
+        "sha256": "1c6bed1605b694d6b1e65563ee1619250fe31f79fcad551eb018d3cfe50aa735",
+        "master_frames": [
+          2178,
+          2179,
+          2180,
+          2181,
+          2182
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          376,
+          282
+        ]
+      }
+    }
+  ],
+  "delivery": {
+    "files": {
+      "mp4": {
+        "bytes": 8715329,
+        "sha256": "9681b98659eb605ec76cad44992cb3d76aafbd554063430295803ae6cec9c622"
+      },
+      "webm": {
+        "bytes": 9643270,
+        "sha256": "fa269a68ffaf4699c63ebfdec06ee82a38e031766b15f67aea882b82fff94b8c"
+      },
+      "poster.jpg": {
+        "bytes": 353297,
+        "sha256": "cef580173f5a8fc6c2efc3bf3ed260b7db13cbfd8c4309f583cddd7d69dadcc5"
+      }
+    },
+    "master": {
+      "file": "gallery/sessions/.cache/abc-yam-cube/stage/abc-yam-cube.master.mp4",
+      "sha256": "868b18d3a689e3fa5098ff5a1ec4f3e40f0bdbed70fa9ce6c790311bf3725f8d"
+    }
+  }
+}

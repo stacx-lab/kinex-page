@@ -1,0 +1,1386 @@
+{
+  "schema": "kinex/gallery-session-redraw/1",
+  "video": "real-hang-mug",
+  "kinex": "1.1.4",
+  "duration_s": 60,
+  "fps": 30,
+  "frames": 1800,
+  "recorded_provenance": "stacx-lab.github.io: gallery/real-hang-mug/real-hang-mug.provenance.json",
+  "recorded_provenance_sha256": "e84f432da118b5e88122c4a6c84df681724f888011ebc4acd53a748215dbf742",
+  "recorded_master_sha256": "47ee07043177ac972bc2633a046835f2d5f49c4fcdc7ec27540823910806ed3a",
+  "session": "gallery/sessions/real-hang-mug.yaml",
+  "session_sha256": "7cd9ff19dae4de737027e7694c9d34554609c13c4300967894232491b3fea59f",
+  "renderer_sha256": "775defa0a94cc0898d5e7eca6898adaa3ad7e27d247fb7b11ba1efc8e9f76e2c",
+  "layout_check": {
+    "frames_checked": 85,
+    "max_mean_abs_difference": 2.223
+  },
+  "layout_sha256": "1281ab36c1e5feda1439335c0259eb0923d74e2cb804e29826c5fc54fc62e6da",
+  "frame": {
+    "width": 1920,
+    "height": 808,
+    "footage": {
+      "master_crop": [
+        40,
+        226,
+        1128,
+        838
+      ],
+      "box": [
+        40,
+        172,
+        1128,
+        784
+      ]
+    }
+  },
+  "workspace": {
+    "gallery/sessions/workspaces/yam/.kinex/programs/solve_cube.py": "8dae2d80ada7bb9704be19a7f238abf236a35e5c9af64d620aac98e5a1181055",
+    "gallery/sessions/workspaces/yam/devices.yaml": "080c5d7e42e73f86fb8425447013e8d6a8cbc4bd99420714da6ebebdbab13cc1"
+  },
+  "fonts": {
+    "Lato-Regular.ttf": "48e41b24e50b79aad7deebcf208eb092e384d4ceed31ee65db7ed5a6ba256097",
+    "Lato-Bold.ttf": "33169f7da07ed5daefb4fdbe96f322976fb70fcfcb0c9befefdd43bdf36ff149",
+    "CommitMono-Regular.ttf": "886715ed4f20e75c98afdb2c19b7e82a73293724e7fd2ac3a5a6d92d0bea68c8",
+    "CommitMono-Bold.ttf": "f05cc12540792bc069419c2e1bae6f5750367a51ea557b5b6b46b610a22824a8"
+  },
+  "notes": [
+    "The recording, its retiming, the title and the status line are cut unchanged from the recorded master and set on one grid in a 1920×808 frame: title, subtitle and status line beside the device map; the recording beside the session panel, with the same top and bottom. A recording taller than 16:9 loses the excess equally at top and bottom. The master's Kinex heading, session prompt line and rules are left out.",
+    "The device map is a compact drawing of the setup the master showed: the same devices, names and highlighting, with the names in rails at the session panel's edges.",
+    "The session column is redrawn: each card re-expresses the recorded call(s) it spans in the Kinex 1.1.4 tools, at the times those calls ran and returned. Programs are written to do what the recorded calls did, with devices, world time and the builtin kinex.lib only, against the device profiles in the workspace listed here; they are not the recorded source.",
+    "Messages from the user and the agent are recorded text. Errors occur where the recorded calls failed; an error card shows the last line of the failure. Results are shown where the recording kept them.",
+    "Camera observations are the recorded ones, cut from the master where the rebuilt original panel shows them whole, as the median of up to five frames, and scaled down where a program needs the room."
+  ],
+  "cards": [
+    {
+      "title": "you",
+      "error": false,
+      "devices": [],
+      "start": 0.0,
+      "end": 1.0593057143347604,
+      "typing_fraction": 0.22656349036191029,
+      "result_fraction": 0.47200727158731315,
+      "recorded": [
+        {
+          "index": 0,
+          "entry": 6,
+          "title": "you",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "user",
+      "body": "hang the mug on the mug tree"
+    },
+    {
+      "title": "exec",
+      "subject": "look at the mug and the tree",
+      "code": "import asyncio, shutil\nfrom pathlib import Path\nfrom kinex import finish, lib\nasync def main():\n    Path(\"images\").mkdir(exist_ok=True)\n    image, _ = await lib.images.camera_frame(\"camera_261122276272\")\n    path = \"images/01-overhead.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/01-overhead.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "camera_261122276271",
+        "camera_261122276272",
+        "camera_261922276652",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 1.0593057143347604,
+      "end": 1.5857142852544261,
+      "typing_fraction": 0.015857318382163033,
+      "result_fraction": 0.01982164797770379,
+      "recorded": [
+        {
+          "index": 1,
+          "entry": 18,
+          "title": "devices",
+          "tool_call_id": "call_lIRDvmgijpeNWDHcn0urhjnQ|fc_086d8d6f9d9d7655016acaa273960087d2bd277bc6ea87286d"
+        },
+        {
+          "index": 2,
+          "entry": 24,
+          "title": "read",
+          "tool_call_id": "call_K9WVVLLMxkaojevGnPJ9cRy1|fc_086d8d6f9d9d7655016acaa276cdb487d2942001b632504377"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0025-01.png",
+        "label": "Overhead · camera_261122276272",
+        "from_old": 2,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0025-01.png",
+        "sha256": "1a5f02b49f7c8e118851847ac6fad5ea729953faeebfb3e383d48c601523eabe",
+        "master_frames": [
+          33,
+          34,
+          35,
+          36,
+          37
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 1.5857142852544261,
+      "end": 2.2746495307424515,
+      "typing_fraction": 0.3483636547437629,
+      "result_fraction": 0.7257576140495061,
+      "recorded": [
+        {
+          "index": 3,
+          "entry": 28,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "I see the red mug and the mug tree. I’ll use a closer wrist-camera view to check the grasp and hook alignment before moving the mug."
+    },
+    {
+      "title": "exec",
+      "subject": "bring the left wrist camera over the mug",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [-0.5693, 1.7069, 1.7666, -1.6305, 0.0, 1.0015]\n    await device(\"arm_2\").action(\"move\")(joints=q, fraction=0.15)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/02-mug-from-left-wrist.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/02-mug-from-left-wrist.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261922276652"
+      ],
+      "start": 2.2746495307424515,
+      "end": 4.364204519001713,
+      "typing_fraction": 0.11485699172718877,
+      "result_fraction": 0.4814804773717497,
+      "recorded": [
+        {
+          "index": 4,
+          "entry": 51,
+          "title": "servo",
+          "tool_call_id": "call_HxZ8ZRXd5hqaKyzoyLcfHOpy|fc_086d8d6f9d9d7655016acaa2b1fc5487d2a8da629d79dc8061"
+        },
+        {
+          "index": 5,
+          "entry": 55,
+          "title": "read",
+          "tool_call_id": "call_I0f4dVhrOcpalo33HLQbg9An|fc_086d8d6f9d9d7655016acaa2ce3a9087d2ac102a960daa3909"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0056-01.png",
+        "label": "Left wrist · camera_261922276652",
+        "from_old": 5,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0056-01.png",
+        "sha256": "e6a5dadc0202bbf7a753c0c5129ac03855248eab7d3bdbe8abc89e94870adf1d",
+        "master_frames": [
+          99,
+          100,
+          101,
+          102,
+          103
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "grasp the mug and lift it",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7):\n        await grip.publish({\"data\": opening})\n        await world.wait(2 / 6)\n    if not (await device(\"gripper_2\").topic(\"grasped\").next()).data:\n        raise RuntimeError(\"gripper_2 closed on nothing\")\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.255, -0.165, 0.235, 0, 1, 0, 0]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.08)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the lift\")\n    image, _ = await lib.images.camera_frame(\"camera_261122276272\")\n    path = \"images/03-mug-lifted.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/03-mug-lifted.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276272",
+        "gripper_2"
+      ],
+      "start": 4.364204519001713,
+      "end": 7.377064552116805,
+      "typing_fraction": 0.07965852955733106,
+      "result_fraction": 0.47029211652857744,
+      "recorded": [
+        {
+          "index": 6,
+          "entry": 85,
+          "title": "device",
+          "tool_call_id": "call_TBSyFSMAqzKt8Mtg77cfIt6H|fc_086d8d6f9d9d7655016acaa313169c87d29bbc0c32c46196e9"
+        },
+        {
+          "index": 7,
+          "entry": 91,
+          "title": "servo",
+          "tool_call_id": "call_ewfclknWLs1Elxj9mvnx3Pgo|fc_086d8d6f9d9d7655016acaa320794087d29f82ab6d9b622ca2"
+        },
+        {
+          "index": 8,
+          "entry": 95,
+          "title": "read",
+          "tool_call_id": "call_lrmAXG9FxvlANOUipg4NzIxA|fc_086d8d6f9d9d7655016acaa32aa3b887d2b7da304e1d68d717"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0096-01.png",
+        "label": "Overhead · camera_261122276272",
+        "from_old": 8,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0096-01.png",
+        "sha256": "1fe4e3f901db7196f2c6efde6c1f4d04056f7878ba57aeda69e26898c71c9382",
+        "master_frames": [
+          174,
+          175,
+          176,
+          177,
+          178
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "aim the right wrist camera at the tree",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [0.4154, 2.0034, 2.0691, -1.6374, 0.0, 1.9862]\n    await device(\"arm_1\").action(\"move\")(joints=q, fraction=0.15)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/04-tree-from-right-wrist.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/04-tree-from-right-wrist.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "camera_261122276271"
+      ],
+      "start": 7.377064552116805,
+      "end": 11.933619379529837,
+      "typing_fraction": 0.05267137323929867,
+      "result_fraction": 0.4003533766951415,
+      "recorded": [
+        {
+          "index": 9,
+          "entry": 109,
+          "title": "servo",
+          "tool_call_id": "call_WWX3HjhxJLDksEqVVYDuA8yR|fc_086d8d6f9d9d7655016acaa35f078887d2b5f675cdcd547f63"
+        },
+        {
+          "index": 10,
+          "entry": 113,
+          "title": "read",
+          "tool_call_id": "call_VWKCjhhXjSJZjzdD7VtFrAcD|fc_086d8d6f9d9d7655016acaa38004c487d2a796c95897d252a8"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0114-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 10,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0114-01.png",
+        "sha256": "11d0ed62304575c4fbb636fe1a778629e2c34418ac9557f6c6767f7340e443c4",
+        "master_frames": [
+          277,
+          278,
+          279,
+          280,
+          281
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "bring the right wrist camera close to the peg",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [0.6773, 0.545, 0.1841, 0.4136, -0.2226, 0.0116]\n    await device(\"arm_1\").action(\"move\")(joints=q, fraction=0.12)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/05-peg-close.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/05-peg-close.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "camera_261122276271"
+      ],
+      "start": 11.933619379529837,
+      "end": 14.959182263070494,
+      "typing_fraction": 0.07932408257174965,
+      "result_fraction": 0.6767386024310953,
+      "recorded": [
+        {
+          "index": 11,
+          "entry": 185,
+          "title": "servo",
+          "tool_call_id": "call_qh8HL7O05W0mOJ2FRgj2CHfo|fc_086d8d6f9d9d7655016acaa495d03887d2bfcb6b2ed8016d10"
+        },
+        {
+          "index": 12,
+          "entry": 189,
+          "title": "read",
+          "tool_call_id": "call_YIzs9qiVv6jDm8EAXgsogCTQ|fc_086d8d6f9d9d7655016acaa4b9449487d28efed7d7d9f77fb9"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0190-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 12,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0190-01.png",
+        "sha256": "f758344f83529e1013f60069e9371da57d9f4ce89d6b3ce2d516715d353f6e42",
+        "master_frames": [
+          420,
+          421,
+          422,
+          423,
+          424
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "device_stop",
+      "subject": "arm_2",
+      "json": {
+        "deviceID": "arm_2",
+        "reason": "The mug is not advancing as expected near the peg; hold while checking possible rim/handle contact and alignment."
+      },
+      "result": "arm_2: stopped (hold; affects arm_2)",
+      "error": false,
+      "devices": [
+        "arm_2"
+      ],
+      "start": 14.959182263070494,
+      "end": 14.991565119848229,
+      "typing_fraction": 0.0018351878017524238,
+      "result_fraction": 0.0022939847521905297,
+      "recorded": [
+        {
+          "index": 13,
+          "entry": 215,
+          "title": "device_stop",
+          "tool_call_id": "call_sIBzmYmUaOi8XyfucrPjPDie|fc_086d8d6f9d9d7655016acaa529e18887d2874c85b955ac453a"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "look at the hook close up",
+      "code": "import asyncio\nfrom PIL import Image\nfrom kinex import finish, lib\nasync def main():\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    pixels = lib.images.image_array(image)\n    h, w = pixels.shape[:2]\n    hook = pixels[h // 4:3 * h // 4, w // 4:3 * w // 4]\n    Image.fromarray(hook).save(\"images/06-hook-close.png\")\n    finish(file=[\"images/06-hook-close.png\"])\nasyncio.run(main())\n",
+      "files": [
+        "images/06-hook-close.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [],
+      "start": 14.991565119848229,
+      "end": 15.703705766632796,
+      "typing_fraction": 0.0008000000000004091,
+      "result_fraction": 0.0010000000000005113,
+      "recorded": [
+        {
+          "index": 14,
+          "entry": 221,
+          "title": "read",
+          "tool_call_id": "call_wt0R3KdRlg5JFuAjbxwsRnVR|fc_086d8d6f9d9d7655016acaa5353fb487d28fba08ddb4e80cce"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0222-01.png",
+        "label": "Recorded close-up · right wrist",
+        "from_old": 14,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0222-01.png",
+        "sha256": "f68563ad30095301a5535a9e6e2a0e2a9996e4a46352137a8299c8fb49085b1e",
+        "master_frames": [
+          450,
+          451,
+          452,
+          453,
+          454
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "seat the handle on the peg and release",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.228, -0.252, 0.39, 0, 0.96592583, 0, 0.25881905]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the peg\")\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.75, 0.8, 0.85):\n        await grip.publish({\"data\": opening})\n        await world.wait(1.5 / 3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/07-released.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/07-released.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271",
+        "gripper_2"
+      ],
+      "start": 15.703705766632796,
+      "end": 20.46775637193085,
+      "typing_fraction": 0.05037729862338119,
+      "result_fraction": 0.8708080173346194,
+      "recorded": [
+        {
+          "index": 15,
+          "entry": 240,
+          "title": "servo",
+          "tool_call_id": "call_d0151c6860654d4f86b69cdb9f1fc206|fc_086d8d6f9d9d7655016acaa57fd89c87d2b31492ada0792501"
+        },
+        {
+          "index": 16,
+          "entry": 252,
+          "title": "device",
+          "tool_call_id": "call_6eb195a4ec6c47cbb8ac1e8e053dc5fe|fc_086d8d6f9d9d7655016acaa5ab83c487d2a97253a4366eafba"
+        },
+        {
+          "index": 17,
+          "entry": 258,
+          "title": "read",
+          "tool_call_id": "call_ijtF4N9o76ITNgV5dCSjQEEO|fc_086d8d6f9d9d7655016acaa5b9193c87d2b4264c230d0f345c"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0259-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 17,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0259-01.png",
+        "sha256": "2f66f1dfd507eb1786a8fb2435b69eea093014b8eb684917300e768464033159",
+        "master_frames": [
+          596,
+          597,
+          598,
+          599,
+          600
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "device_stop",
+      "subject": "all",
+      "json": {
+        "reason": "Mug slipped off the peg during release and fell onto the tabletop. Stop both arms before assessment."
+      },
+      "result": "arm_1: stopped (hold; affects arm_1)\narm_2: stopped (hold; affects arm_2)\ngripper_1: stopped (hold; affects gripper_1)\ngripper_2: stopped (hold; affects gripper_2)",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "arm_2",
+        "gripper_1",
+        "gripper_2"
+      ],
+      "start": 20.46775637193085,
+      "end": 20.486930656936845,
+      "typing_fraction": 0.0036954419280287414,
+      "result_fraction": 0.004619302410035927,
+      "recorded": [
+        {
+          "index": 18,
+          "entry": 260,
+          "title": "device_stop",
+          "tool_call_id": "call_22172babb81c477fa54ffcf729d318cf|fc_086d8d6f9d9d7655016acaa5bee4f887d285da0e9e31a83f55"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 20.486930656936845,
+      "end": 21.640731092136612,
+      "typing_fraction": 0.20800824187455513,
+      "result_fraction": 0.4333505039053232,
+      "recorded": [
+        {
+          "index": 19,
+          "entry": 262,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The mug slipped off the peg during release and fell onto the tabletop. I’ve stopped both arms."
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 21.640731092136612,
+      "end": 23.79207112855392,
+      "typing_fraction": 0.11155837568089846,
+      "result_fraction": 0.23241328266853847,
+      "recorded": [
+        {
+          "index": 20,
+          "entry": 269,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "I’ll recover the mug and use a deeper, verified insertion before releasing again."
+    },
+    {
+      "title": "exec",
+      "subject": "move above the fallen mug",
+      "code": "import asyncio\nfrom kinex import device, finish\nasync def main():\n    above = [0.23, -0.055, 0.3, 0, 1, 0, 0]\n    move = device(\"arm_2\").action(\"move\")\n    finish(await move(pose=above, fraction=0.1))\nasyncio.run(main())\n",
+      "result": {
+        "duration_s": 12.797721354772735,
+        "points": 1280
+      },
+      "error": false,
+      "devices": [
+        "arm_2"
+      ],
+      "start": 23.79207112855392,
+      "end": 26.996483997180793,
+      "typing_fraction": 0.07489671582265328,
+      "result_fraction": 0.23290846513773897,
+      "recorded": [
+        {
+          "index": 21,
+          "entry": 273,
+          "title": "servo",
+          "tool_call_id": "call_d581bca3f1274aada84ad45420e31b57|fc_086d8d6f9d9d7655016acaa5f5298087d28c9e33b4edc2223f"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "regrasp the mug",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grasp = [0.249, -0.023, 0.2, 0.89879405, -0.43837115, 0, 0]\n    await straight(\"arm_2\", grasp, fraction=0.08)\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.95, 0.9, 0.85, 0.8, 0.75, 0.7):\n        await grip.publish({\"data\": opening})\n        await world.wait(2 / 6)\n    lift = [0.249, -0.023, 0.23, 0.89879405, -0.43837115, 0, 0]\n    await straight(\"arm_2\", lift, fraction=0.07)\n    image, _ = await lib.images.camera_frame(\"camera_261922276652\")\n    path = \"images/08-regrasped.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasync def straight(name, goal, fraction):\n    \"\"\"Move the arm's tip in a straight line to goal, a pose in its base.\"\"\"\n    arm, model = device(name), lib.kinematics.joint_model(name)\n    q = (await arm.topic(\"joint_state\").next()).position\n    plan = lib.motion.cartesian(model, q, goal, 0.01, fraction=fraction)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(f\"{name} stopped short of {goal}\")\nasyncio.run(main())\n",
+      "files": [
+        "images/08-regrasped.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261922276652",
+        "gripper_2"
+      ],
+      "start": 26.996483997180793,
+      "end": 31.72623736093461,
+      "typing_fraction": 0.050742603586737864,
+      "result_fraction": 0.597020859851518,
+      "recorded": [
+        {
+          "index": 22,
+          "entry": 295,
+          "title": "servo",
+          "tool_call_id": "call_f594dc4586674a879bf4c1cacb455eb3|fc_086d8d6f9d9d7655016acaa690260c87d28841f6f29cd1e1e2"
+        },
+        {
+          "index": 23,
+          "entry": 307,
+          "title": "device",
+          "tool_call_id": "call_53f9ad6c2f644283bb89cff374f6232c|fc_086d8d6f9d9d7655016acaa6c8a43887d2998ecaee8ec4a816"
+        },
+        {
+          "index": 24,
+          "entry": 313,
+          "title": "servo",
+          "tool_call_id": "call_rFFgY8sJUgne6HJYRrnrdiLw|fc_086d8d6f9d9d7655016acaa6d975d887d29446c52183825939"
+        },
+        {
+          "index": 25,
+          "entry": 317,
+          "title": "read",
+          "tool_call_id": "call_30f13af91e7c43549b0c333fb4e4c369|fc_086d8d6f9d9d7655016acaa6e9784487d2aa4b83d29637bb9c"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0318-01.png",
+        "label": "Left wrist · camera_261922276652",
+        "from_old": 25,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0318-01.png",
+        "sha256": "bb0c664c58989404c77d8a9bd7cca2d010b9f54b8d80218e19eeb7bea10e9c52",
+        "master_frames": [
+          895,
+          896,
+          897,
+          898,
+          899
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "carry the mug to the tree",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [-0.76, 0.6665, 0.1598, 0.5047, -0.7617, -0.0036]\n    await device(\"arm_2\").action(\"move\")(joints=q, fraction=0.1)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/09-at-the-tree.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/09-at-the-tree.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271"
+      ],
+      "start": 31.72623736093461,
+      "end": 35.10219910787511,
+      "typing_fraction": 0.07109085291546999,
+      "result_fraction": 0.5323656901056176,
+      "recorded": [
+        {
+          "index": 26,
+          "entry": 326,
+          "title": "servo",
+          "tool_call_id": "call_65b6bf67746247279c9aeb7f37fe89a6|fc_086d8d6f9d9d7655016acaa715697487d2a188b55d711d09d5"
+        },
+        {
+          "index": 27,
+          "entry": 330,
+          "title": "read",
+          "tool_call_id": "call_Bq8t3ECoRA1ytK7D28M7kSn1|fc_086d8d6f9d9d7655016acaa74835f887d2806ca6147251325f"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0331-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 27,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0331-01.png",
+        "sha256": "4df336e83aa3bf73b33a2e87d2f0712033930ab928a243159fbb8454250129b4",
+        "master_frames": [
+          1006,
+          1007,
+          1008,
+          1009,
+          1010
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "insert the handle over the peg",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.1, -0.259, 0.25, 0.5, -0.5, 0.5, -0.5]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the peg\")\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/10-handle-over-peg.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/10-handle-over-peg.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271"
+      ],
+      "start": 35.10219910787511,
+      "end": 36.98695499600814,
+      "typing_fraction": 0.1273374454013434,
+      "result_fraction": 0.6939162851141135,
+      "recorded": [
+        {
+          "index": 28,
+          "entry": 351,
+          "title": "servo",
+          "tool_call_id": "call_c2402d86c10e40c1b9f88b4360004979|fc_086d8d6f9d9d7655016acaa7ca1ab087d28083aa2c851fa946"
+        },
+        {
+          "index": 29,
+          "entry": 373,
+          "title": "read",
+          "tool_call_id": "call_pWp9JQlHFFXcIF4qaNKd7hz8|fc_086d8d6f9d9d7655016acaa82770e087d2b5b2ffa43d9d41c8"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0374-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 29,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0374-01.png",
+        "sha256": "8e05126c5b284f5f61321d9964dcb493e19b4b8b7d9d8006e9f9c1134b9771d0",
+        "master_frames": [
+          1093,
+          1094,
+          1095,
+          1096,
+          1097
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "release in stages",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.71, 0.72, 0.73):\n        await grip.publish({\"data\": opening})\n        await world.wait(1.5 / 3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/11-staged-release.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/11-staged-release.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "camera_261122276271",
+        "gripper_2"
+      ],
+      "start": 36.98695499600814,
+      "end": 39.20721830672893,
+      "typing_fraction": 0.10809528709551362,
+      "result_fraction": 0.7575371233949456,
+      "recorded": [
+        {
+          "index": 30,
+          "entry": 387,
+          "title": "device",
+          "tool_call_id": "call_k2CQLvbw1ywJfFWyURpOZEgr|fc_086d8d6f9d9d7655016acaa85d234487d2981a9d35d5f7c092"
+        },
+        {
+          "index": 31,
+          "entry": 401,
+          "title": "read",
+          "tool_call_id": "call_865b8e20e50b41bb8b4e31422fc4678a|fc_086d8d6f9d9d7655016acaa887a63887d2940d94d9b7c53c60"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0402-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 31,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0402-01.png",
+        "sha256": "5ccd9dd6abb71abfabcfeff73fbbfc23337957a23dde8d038a5cd5bbe01afa29",
+        "master_frames": [
+          1161,
+          1162,
+          1163,
+          1164,
+          1165
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "device_stop",
+      "subject": "arm_2",
+      "json": {
+        "deviceID": "arm_2",
+        "reason": "Mug shifted downward during staged release; the peg is not supporting the handle. Hold position before regrasping."
+      },
+      "result": "arm_2: stopped (hold; affects arm_2)",
+      "error": false,
+      "devices": [
+        "arm_2"
+      ],
+      "start": 39.20721830672893,
+      "end": 39.42169179154554,
+      "typing_fraction": 0.0008000000000025443,
+      "result_fraction": 0.0010000000000031804,
+      "recorded": [
+        {
+          "index": 32,
+          "entry": 403,
+          "title": "device_stop",
+          "tool_call_id": "call_kMuXyjCEEvBKZXgtyK9K6KFQ|fc_086d8d6f9d9d7655016acaa893f19487d2925a291db71ca7a5"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "exec",
+      "subject": "regrip the mug",
+      "code": "import asyncio\nfrom kinex import device, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.77, 0.74, 0.7):\n        await grip.publish({\"data\": opening})\n        await world.wait(1 / 3)\n    if not (await device(\"gripper_2\").topic(\"grasped\").next()).data:\n        raise RuntimeError(\"gripper_2 lost the mug\")\nasyncio.run(main())\n",
+      "result": "",
+      "error": false,
+      "devices": [
+        "gripper_2"
+      ],
+      "start": 39.42169179154554,
+      "end": 40.16312575836735,
+      "typing_fraction": 0.008015362986294744,
+      "result_fraction": 0.010019203732868428,
+      "recorded": [
+        {
+          "index": 33,
+          "entry": 405,
+          "title": "device",
+          "tool_call_id": "call_c22ffb82019f4d909709171a175c5f87|fc_086d8d6f9d9d7655016acaa8999d3487d29b01f2eb42ecf2b7"
+        }
+      ],
+      "kind": "tool"
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 40.16312575836735,
+      "end": 42.827578958103146,
+      "typing_fraction": 0.09007476656891482,
+      "result_fraction": 0.18765576368523923,
+      "recorded": [
+        {
+          "index": 34,
+          "entry": 413,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "I’ve regrasped it and will check the handle from a more direct angle before trying again."
+    },
+    {
+      "title": "exec",
+      "subject": "view the handle head-on",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib\nasync def main():\n    q = [1.4084, 1.3602, 0.3751, 1.1374, 1.1371, -0.1372]\n    await device(\"arm_1\").action(\"move\")(joints=q, fraction=0.08)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/12-handle-head-on.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/12-handle-head-on.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_1",
+        "camera_261122276271"
+      ],
+      "start": 42.827578958103146,
+      "end": 47.913904117083284,
+      "typing_fraction": 0.04718534354341643,
+      "result_fraction": 0.818836138405321,
+      "recorded": [
+        {
+          "index": 35,
+          "entry": 417,
+          "title": "servo",
+          "tool_call_id": "call_9f199b8155e841d6ba58f134704dab07|fc_086d8d6f9d9d7655016acaa8e736bc87d2be7e4a75e9c7bafa"
+        },
+        {
+          "index": 36,
+          "entry": 421,
+          "title": "read",
+          "tool_call_id": "call_0860e81ee9ab47dca7588e0676986b5b|fc_086d8d6f9d9d7655016acaa91237a887d284d10599b0750c12"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0422-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 36,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0422-01.png",
+        "sha256": "7d2dc974bf74e37948625a1ea0573fe2a356a2c73a5e67a5e419c97fecd95242",
+        "master_frames": [
+          1410,
+          1411,
+          1412,
+          1413,
+          1414
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          429,
+          322
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "line the handle up with the peg",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.09, -0.249, 0.263, 0.5, -0.5, 0.5, -0.5]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the peg\")\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/13-lined-up.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/13-lined-up.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271"
+      ],
+      "start": 47.913904117083284,
+      "end": 48.85005559510418,
+      "typing_fraction": 0.2563687668446354,
+      "result_fraction": 0.45294469289964967,
+      "recorded": [
+        {
+          "index": 37,
+          "entry": 428,
+          "title": "servo",
+          "tool_call_id": "call_df2bb6bb57cd4dbf984c1f4f70fdb7a3|fc_086d8d6f9d9d7655016acaa932f19487d299a7d58ee12c0eb9"
+        },
+        {
+          "index": 38,
+          "entry": 432,
+          "title": "read",
+          "tool_call_id": "call_5Bmr2tzwre1luLz8aGLtJGa9|fc_086d8d6f9d9d7655016acaa94502d087d2a92d6900ac084b82"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0433-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 38,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0433-01.png",
+        "sha256": "b858b3366821413d0e74eb4c18a3fc8f9f1673391be68199d45a49db13ec8ed4",
+        "master_frames": [
+          1451,
+          1452,
+          1453,
+          1454,
+          1455
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "slide the handle onto the peg",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.135, -0.259, 0.274, 0.5, -0.5, 0.5, -0.5]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the peg\")\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/14-on-the-peg.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/14-on-the-peg.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271"
+      ],
+      "start": 48.85005559510418,
+      "end": 49.700217736721,
+      "typing_fraction": 0.2822990912575488,
+      "result_fraction": 0.7906230679823086,
+      "recorded": [
+        {
+          "index": 39,
+          "entry": 444,
+          "title": "servo",
+          "tool_call_id": "call_xvt6WAgAwCt1oqgXYp0Tg5FO|fc_086d8d6f9d9d7655016acaa989fde887d28bc0da29a4af5cce"
+        },
+        {
+          "index": 40,
+          "entry": 454,
+          "title": "read",
+          "tool_call_id": "call_747aa454f3ba46d082fc52b9e4cec6ac|fc_086d8d6f9d9d7655016acaa9b2decc87d2b16659ae5322ec08"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0455-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 40,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0455-01.png",
+        "sha256": "b21756e1f005316fff4f9fb408ebb8a55c8d3bf276bbba19e14b9d8239603e27",
+        "master_frames": [
+          1486,
+          1487,
+          1488,
+          1489,
+          1490
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "slide further and ease the grip",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.175, -0.259, 0.269, 0.5, -0.5, 0.5, -0.5]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.025)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the peg\")\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.73, 0.75, 0.77):\n        await grip.publish({\"data\": opening})\n        await world.wait(1.5 / 3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/15-eased.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/15-eased.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271",
+        "gripper_2"
+      ],
+      "start": 49.700217736721,
+      "end": 52.5791206443963,
+      "typing_fraction": 0.08336509000013449,
+      "result_fraction": 0.829904483064248,
+      "recorded": [
+        {
+          "index": 41,
+          "entry": 458,
+          "title": "servo",
+          "tool_call_id": "call_733ecc39233144f6b931fafc072d78b3|fc_086d8d6f9d9d7655016acaa9c6cf7487d29b8169ae76467f91"
+        },
+        {
+          "index": 42,
+          "entry": 468,
+          "title": "device",
+          "tool_call_id": "call_b1ad15b1af5d4d85b56a05e229533132|fc_086d8d6f9d9d7655016acaaa03419c87d2a78f3d221077bf66"
+        },
+        {
+          "index": 43,
+          "entry": 474,
+          "title": "read",
+          "tool_call_id": "call_0f52cd1b4bc842fda73b60ff3bd9db18|fc_086d8d6f9d9d7655016acaaa155ff087d2819df3bd87ac0e50"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0475-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 43,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0475-01.png",
+        "sha256": "89ba564c3944574f9c1ca935d9be8cd6e166fa4988dc8dfdf61ec552bce11c74",
+        "master_frames": [
+          1563,
+          1564,
+          1565,
+          1566,
+          1567
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "open the gripper",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    grip = device(\"gripper_2\").topic(\"target\")\n    for opening in (0.79, 0.8, 0.82):\n        await grip.publish({\"data\": opening})\n        await world.wait(1.5 / 3)\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/16-opened.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/16-opened.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "camera_261122276271",
+        "gripper_2"
+      ],
+      "start": 52.5791206443963,
+      "end": 54.93826631864563,
+      "typing_fraction": 0.1017317423928756,
+      "result_fraction": 0.7013739918043708,
+      "recorded": [
+        {
+          "index": 44,
+          "entry": 477,
+          "title": "device",
+          "tool_call_id": "call_g4dpmFK2tGKEkb9LolUzsNyt|fc_086d8d6f9d9d7655016acaaa1d26f087d283a9e418f3273ced"
+        },
+        {
+          "index": 45,
+          "entry": 483,
+          "title": "read",
+          "tool_call_id": "call_007152c42d5845aa96d28133c32b5071|fc_086d8d6f9d9d7655016acaaa32563087d29d2a7ba4700253df"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0484-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 45,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0484-01.png",
+        "sha256": "3a612646cb859a82e2b4b5e2531939a702105dd6abbc3c31c374a27e15320cbc",
+        "master_frames": [
+          1628,
+          1629,
+          1630,
+          1631,
+          1632
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "exec",
+      "subject": "withdraw the gripper from the handle",
+      "code": "import asyncio, shutil\nfrom kinex import device, finish, lib, world\nasync def main():\n    arm = device(\"arm_2\")\n    model = lib.kinematics.joint_model(\"arm_2\")\n    q = (await arm.topic(\"joint_state\").next()).position\n    tip = [0.11635, -0.25689, 0.25636,\n       -0.48309588, 0.535111, -0.48069553, 0.49920576]\n    plan = lib.motion.cartesian(model, q, tip, 0.01, fraction=0.035)\n    dt = plan.duration_s / len(plan.actions)\n    points = [{\"positions\": a, \"time_from_start\": (i + 1) * dt}\n              for i, a in enumerate(plan.actions)]\n    await arm.topic(\"joint_target\").publish(\n        {\"joint_names\": model.names, \"points\": points})\n    await world.wait(plan.duration_s)\n    now = (await arm.topic(\"joint_state\").next()).position\n    if max(abs(a - b) for a, b in zip(now, plan.actions[-1])) > 0.01:\n        raise RuntimeError(\"arm_2 stopped short of the withdrawal\")\n    image, _ = await lib.images.camera_frame(\"camera_261122276271\")\n    path = \"images/17-withdrawn.png\"\n    shutil.copy(lib.images.save_image(image), path)\n    finish(file=[path])\nasyncio.run(main())\n",
+      "files": [
+        "images/17-withdrawn.png"
+      ],
+      "result": "",
+      "error": false,
+      "devices": [
+        "arm_2",
+        "camera_261122276271"
+      ],
+      "start": 54.93826631864563,
+      "end": 57.8,
+      "typing_fraction": 0.08386524628889148,
+      "result_fraction": 0.7050655186206157,
+      "recorded": [
+        {
+          "index": 46,
+          "entry": 487,
+          "title": "servo",
+          "tool_call_id": "call_7df486ee7dd1481cbfdb7177fd40d1fe|fc_086d8d6f9d9d7655016acaaa47ead087d2b50b114ebf8687aa"
+        },
+        {
+          "index": 47,
+          "entry": 491,
+          "title": "read",
+          "tool_call_id": "call_40159a015cac4aa2abb68610b92fe68f|fc_086d8d6f9d9d7655016acaaa5cb1a487d2bb1bddbaacb236f0"
+        }
+      ],
+      "kind": "tool",
+      "image": {
+        "filename": "message-0492-01.png",
+        "label": "Right wrist · camera_261122276271",
+        "from_old": 47,
+        "file": "gallery/sessions/.cache/real-hang-mug/observations/message-0492-01.png",
+        "sha256": "a8c95a9f57b3a99839bae3bd13b012297a1126e6c3e16082c1e0e286ccbf78ab",
+        "master_frames": [
+          1709,
+          1710,
+          1711,
+          1712,
+          1713
+        ],
+        "panel_box": [
+          17,
+          236,
+          481,
+          584
+        ],
+        "size": [
+          464,
+          348
+        ],
+        "displayed_size": [
+          403,
+          302
+        ]
+      }
+    },
+    {
+      "title": "Kinex",
+      "error": false,
+      "devices": [],
+      "start": 57.8,
+      "end": 60.0,
+      "typing_fraction": 0.10909090909090895,
+      "result_fraction": 0.227272727272727,
+      "recorded": [
+        {
+          "index": 48,
+          "entry": 494,
+          "title": "Kinex",
+          "tool_call_id": null
+        }
+      ],
+      "kind": "assistant",
+      "body": "The mug is now hanging from the peg and has stayed in place after the gripper withdrew."
+    }
+  ],
+  "delivery": {
+    "files": {
+      "mp4": {
+        "bytes": 5412825,
+        "sha256": "0517103116694ff6fc2c7ad1d62df91b5b507b0cf03f38a283e4ac8132c6f803"
+      },
+      "webm": {
+        "bytes": 5246186,
+        "sha256": "ffb00a65af94c85d53be8bda043d787eea517e5d6d92f3382e23788c6520a27a"
+      },
+      "poster.jpg": {
+        "bytes": 364549,
+        "sha256": "1a24a213b307ee45cf99210bf8a150514ef516131fb5e87231679319e47b74ad"
+      }
+    },
+    "master": {
+      "file": "gallery/sessions/.cache/real-hang-mug/stage/real-hang-mug.master.mp4",
+      "sha256": "61086cb16e32754dffcc77e5a7db5bd5cfb722761df764255bd157d21b546601"
+    }
+  }
+}

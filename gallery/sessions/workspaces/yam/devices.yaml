@@ -1,0 +1,43 @@
+# The YAM bench as the re-expressed sessions (abc-yam-cube, real-hang-mug) assume it is
+# registered in Kinex 1.1.4: each device's type and the operations its profile declares.
+# Operations follow the builtin templates; `move` is the one addition, an optional action of
+# the joint template that the arm node serves.
+arm_1: &arm
+  type: joint
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    joint_target: {transport: topic, type: trajectory_msgs/msg/JointTrajectory}
+    move:
+      transport: action
+      type: custom_interfaces/action/Json
+      description: >-
+        Move to `joints` (URDF radians) or to a tip `pose` in arm/base, on a rest-to-rest
+        plan at `fraction` of the joint limits (default 0.2); IK starts from the measured
+        posture. Ends once joint_state has settled at the target, with the result
+        {duration_s, points}: the planned duration and the trajectory points sent. Aborts
+        with the reason when the target is out of limits or unreachable; a newer command
+        ends it.
+      goal: [joints, pose, fraction]
+      result: [duration_s, points]
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+arm_2: *arm
+gripper_1: &gripper
+  type: gripper
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    target: {transport: topic, type: std_msgs/msg/Float64, description: normalized opening, 0 closed to 1 open}
+    grasped: {transport: topic, type: std_msgs/msg/Bool}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+gripper_2: *gripper
+camera_261122276271: &camera
+  type: rgbd
+  description: RGB-D camera on arm_1's wrist
+  operations:
+    image: {transport: topic, type: sensor_msgs/msg/Image}
+    depth: {transport: topic, type: sensor_msgs/msg/Image}
+camera_261922276652:
+  <<: *camera
+  description: RGB-D camera on arm_2's wrist
+camera_261122276272:
+  <<: *camera
+  description: fixed overhead RGB-D camera

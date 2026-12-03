@@ -1,22 +1,22 @@
 {
   "schema": "kinex/gallery/1",
   "notes": [
-    "Delivery videos are compressed at 1920\u00d71080, 30 FPS; archival MP4 masters are retained in gallery/.masters/.",
+    "Delivery videos are compressed at 30 FPS, at the width and height given per clip: 1920×808 for the redrawn real-world videos (gallery/sessions), 1920×1080 otherwise; archival MP4 masters are retained in gallery/.masters/.",
     "Original frame order, duration, cuts, and variable speed are preserved; container timestamp origins are normalized to zero.",
     "H.264: libx264 slow CRF 28, faststart. WebM: libvpx-vp9 good cpu-used 3 CRF 38."
   ],
   "clips": [
     {
       "id": "abc-yam-cube",
-      "source": "gallery/.masters/abc-yam-cube.mp4",
-      "source_sha256": "9ec41fbda1da34d6d8a88e890d369b33834673187b076986fd4af9cfad70268a",
-      "source_bytes": 21947466,
-      "mp4_sha256": "04446cb065eb32810944d3e8eb99a9f4352e7f4a6decef9f5c2a7652312f80e5",
+      "source": "gallery/.masters/abc-yam-cube.mp4 (redrawn session; master in gallery/sessions/.cache)",
+      "source_sha256": "868b18d3a689e3fa5098ff5a1ec4f3e40f0bdbed70fa9ce6c790311bf3725f8d",
+      "source_bytes": 24942207,
+      "mp4_sha256": "9681b98659eb605ec76cad44992cb3d76aafbd554063430295803ae6cec9c622",
       "duration_s": 75,
       "fps": 30,
       "frame_count": 2250,
       "width": 1920,
-      "height": 1080,
+      "height": 808,
       "playback_rate": 1,
       "model": "gpt-6-astra",
       "effort": "medium",
@@ -26,16 +26,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 7430358,
-          "sha256": "04446cb065eb32810944d3e8eb99a9f4352e7f4a6decef9f5c2a7652312f80e5"
+          "bytes": 8715329,
+          "sha256": "9681b98659eb605ec76cad44992cb3d76aafbd554063430295803ae6cec9c622"
         },
         "webm": {
-          "bytes": 8881367,
-          "sha256": "267f1da31b4f1773aa891148b35d2abb47c861fed0fb62ce10385ce105cc5168"
+          "bytes": 9643270,
+          "sha256": "fa269a68ffaf4699c63ebfdec06ee82a38e031766b15f67aea882b82fff94b8c"
         },
         "poster.jpg": {
-          "bytes": 434537,
-          "sha256": "2ae144756f5485eba36085942c003ae24b4920893764a3c1bc92942520c7643d"
+          "bytes": 353297,
+          "sha256": "cef580173f5a8fc6c2efc3bf3ed260b7db13cbfd8c4309f583cddd7d69dadcc5"
         }
       },
       "encoder_settings": {
@@ -63,22 +63,31 @@
           "-crf",
           "38",
           "-row-mt",
-          "1"
+          "1",
+          "-pix_fmt",
+          "yuv420p"
         ]
       },
-      "provenance": "gallery/abc-yam-cube/abc-yam-cube.provenance.json"
+      "provenance": "gallery/abc-yam-cube/abc-yam-cube.provenance.json",
+      "session": "gallery/sessions/abc-yam-cube.yaml",
+      "session_sha256": "d9f2b550c025f5fb2a141154af8313691d9b28980a35885f3645acc91fa67e65",
+      "session_provenance": "gallery/sessions/provenance/abc-yam-cube.json",
+      "recorded_master": {
+        "path": "stacx-lab.github.io: gallery/.masters/abc-yam-cube.mp4",
+        "sha256": "9ec41fbda1da34d6d8a88e890d369b33834673187b076986fd4af9cfad70268a"
+      }
     },
     {
       "id": "teleavatar-tube-transfer",
-      "source": "gallery/.masters/teleavatar-tube-transfer.mp4",
-      "source_sha256": "9ed93bfac3579dcc020d8925fa0f9dbf2049959fd4a733846eabb0508fe086eb",
-      "source_bytes": 13814431,
-      "mp4_sha256": "9c48e2bcb835544be4157622a8cde917a04ff2e7c75e6ee685847b5e39a1f08c",
+      "source": "gallery/.masters/teleavatar-tube-transfer.mp4 (redrawn session; master in gallery/sessions/.cache)",
+      "source_sha256": "b32761f9b27f4d48031fe95efbe63e9631685b81b1b5ecb968420c12a0b046ca",
+      "source_bytes": 16424903,
+      "mp4_sha256": "0b91e90d54e48f056b3d12268898922d4a249118a9b29f5ebc75fd673a0bc18f",
       "duration_s": 75,
       "fps": 30,
       "frame_count": 2250,
       "width": 1920,
-      "height": 1080,
+      "height": 808,
       "playback_rate": 1,
       "model": "gpt-6-astra",
       "effort": "high",
@@ -89,16 +98,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 4950917,
-          "sha256": "9c48e2bcb835544be4157622a8cde917a04ff2e7c75e6ee685847b5e39a1f08c"
+          "bytes": 5847459,
+          "sha256": "0b91e90d54e48f056b3d12268898922d4a249118a9b29f5ebc75fd673a0bc18f"
         },
         "webm": {
-          "bytes": 5407826,
-          "sha256": "2215dc054e51bb5475164077129b1853b739ceefd6472d7d1566d5b74de9e13f"
+          "bytes": 5799358,
+          "sha256": "cd321c2b2f6749d992abb354ab3de944118e72f1de6461ef34707958d3543181"
         },
         "poster.jpg": {
-          "bytes": 426363,
-          "sha256": "4d233f0386a1dff49a09e40c3eb506a0ca67a901e0b04539eda5c45714d24566"
+          "bytes": 397404,
+          "sha256": "ba3d6731a31bbabf11aa6571f01ab9be2f74ce8b0a97fee8e159b2a9e6010a89"
         }
       },
       "encoder_settings": {
@@ -126,22 +135,31 @@
           "-crf",
           "38",
           "-row-mt",
-          "1"
+          "1",
+          "-pix_fmt",
+          "yuv420p"
         ]
       },
-      "provenance": "gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.provenance.json"
+      "provenance": "gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.provenance.json",
+      "session": "gallery/sessions/teleavatar-tube-transfer.yaml",
+      "session_sha256": "669c28c8bdd78e3b138f1755b02cfe9ef7c16160c6a572a6ca72ef9f51a2eaa2",
+      "session_provenance": "gallery/sessions/provenance/teleavatar-tube-transfer.json",
+      "recorded_master": {
+        "path": "stacx-lab.github.io: gallery/.masters/teleavatar-tube-transfer.mp4",
+        "sha256": "9ed93bfac3579dcc020d8925fa0f9dbf2049959fd4a733846eabb0508fe086eb"
+      }
     },
     {
       "id": "go2-trash-clean",
-      "source": "gallery/.masters/go2-trash-clean.mp4",
-      "source_sha256": "31961f393eff23d1a955d015be468e86c395be5d029fe001df3f31d072551f0d",
-      "source_bytes": 14631255,
-      "mp4_sha256": "66fed74f7a3f54d9f950f86bace1204544e90767d2635a8765749f6efe56cf2e",
+      "source": "gallery/.masters/go2-trash-clean.mp4 (redrawn session; master in gallery/sessions/.cache)",
+      "source_sha256": "587bfcd8a523fd791772c4ed2371410a50394392b29db87e4a6f4c7d867dc541",
+      "source_bytes": 16777518,
+      "mp4_sha256": "a02866a94ce1865a7354ec252687f583c798598aa655743cc2b90c942d9de45b",
       "duration_s": 89,
       "fps": 30,
       "frame_count": 2670,
       "width": 1920,
-      "height": 1080,
+      "height": 808,
       "playback_rate": 1,
       "model": "gpt-6-astra",
       "effort": "medium",
@@ -152,16 +170,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 4997697,
-          "sha256": "66fed74f7a3f54d9f950f86bace1204544e90767d2635a8765749f6efe56cf2e"
+          "bytes": 5647738,
+          "sha256": "a02866a94ce1865a7354ec252687f583c798598aa655743cc2b90c942d9de45b"
         },
         "webm": {
-          "bytes": 6142162,
-          "sha256": "38e53536e6c028d83b38602d34c20220567e35a6977dee6d31d2c215c1f795a4"
+          "bytes": 6431569,
+          "sha256": "a88ba0d0a20165a22a0ed90693e7eb449bfa4b7df49eea1ce190ae90d2d3059a"
         },
         "poster.jpg": {
-          "bytes": 328948,
-          "sha256": "e26627f003edc834680134b079e694f1846ad658f235cf826906d4ebae3070d4"
+          "bytes": 310182,
+          "sha256": "c41f4aa4002fdcded93ed290e9f1dd48b2d2353c38951e09ef9a232b7f4c433d"
         }
       },
       "encoder_settings": {
@@ -189,22 +207,31 @@
           "-crf",
           "38",
           "-row-mt",
-          "1"
+          "1",
+          "-pix_fmt",
+          "yuv420p"
         ]
       },
-      "provenance": "gallery/go2-trash-clean/go2-trash-clean.provenance.json"
+      "provenance": "gallery/go2-trash-clean/go2-trash-clean.provenance.json",
+      "session": "gallery/sessions/go2-trash-clean.yaml",
+      "session_sha256": "645a6224169b9f3d76a7e2cd4d074387211a6840986f594bac85a771f0875fc7",
+      "session_provenance": "gallery/sessions/provenance/go2-trash-clean.json",
+      "recorded_master": {
+        "path": "stacx-lab.github.io: gallery/.masters/go2-trash-clean.mp4",
+        "sha256": "31961f393eff23d1a955d015be468e86c395be5d029fe001df3f31d072551f0d"
+      }
     },
     {
       "id": "real-hang-mug",
-      "source": "gallery/.masters/real-hang-mug.mp4",
-      "source_sha256": "47ee07043177ac972bc2633a046835f2d5f49c4fcdc7ec27540823910806ed3a",
-      "source_bytes": 16843324,
-      "mp4_sha256": "c011f41b361767e171426c772bf1a67600396371a921323089bd2fcaf2fbdea0",
+      "source": "gallery/.masters/real-hang-mug.mp4 (redrawn session; master in gallery/sessions/.cache)",
+      "source_sha256": "61086cb16e32754dffcc77e5a7db5bd5cfb722761df764255bd157d21b546601",
+      "source_bytes": 15638120,
+      "mp4_sha256": "0517103116694ff6fc2c7ad1d62df91b5b507b0cf03f38a283e4ac8132c6f803",
       "duration_s": 60,
       "fps": 30,
       "frame_count": 1800,
       "width": 1920,
-      "height": 1080,
+      "height": 808,
       "playback_rate": 1,
       "model": "gpt-6-astra",
       "effort": "high",
@@ -215,16 +242,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 5322677,
-          "sha256": "c011f41b361767e171426c772bf1a67600396371a921323089bd2fcaf2fbdea0"
+          "bytes": 5412825,
+          "sha256": "0517103116694ff6fc2c7ad1d62df91b5b507b0cf03f38a283e4ac8132c6f803"
         },
         "webm": {
-          "bytes": 5878352,
-          "sha256": "8471f1e52737322a4fb869b96008bf2c40a85e33bc9bfaf894bf2bcbcd348c90"
+          "bytes": 5246186,
+          "sha256": "ffb00a65af94c85d53be8bda043d787eea517e5d6d92f3382e23788c6520a27a"
         },
         "poster.jpg": {
-          "bytes": 472343,
-          "sha256": "5fbd92ec8d654457eac0f7ccfdad4da35e26bdff3a9a3bf24faddfc6590a60c8"
+          "bytes": 364549,
+          "sha256": "1a24a213b307ee45cf99210bf8a150514ef516131fb5e87231679319e47b74ad"
         }
       },
       "encoder_settings": {
@@ -252,22 +279,31 @@
           "-crf",
           "38",
           "-row-mt",
-          "1"
+          "1",
+          "-pix_fmt",
+          "yuv420p"
         ]
       },
-      "provenance": "gallery/real-hang-mug/real-hang-mug.provenance.json"
+      "provenance": "gallery/real-hang-mug/real-hang-mug.provenance.json",
+      "session": "gallery/sessions/real-hang-mug.yaml",
+      "session_sha256": "7cd9ff19dae4de737027e7694c9d34554609c13c4300967894232491b3fea59f",
+      "session_provenance": "gallery/sessions/provenance/real-hang-mug.json",
+      "recorded_master": {
+        "path": "stacx-lab.github.io: gallery/.masters/real-hang-mug.mp4",
+        "sha256": "47ee07043177ac972bc2633a046835f2d5f49c4fcdc7ec27540823910806ed3a"
+      }
     },
     {
       "id": "xarm-sort",
-      "source": "gallery/.masters/xarm-sort.mp4",
-      "source_sha256": "dce143a143b864e5b8693863c13670ad662910bcf373e0466755e28f0eeffca2",
-      "source_bytes": 14157877,
-      "mp4_sha256": "4e1d694e3953a9423bb6ad0e3679ce7224ad7da945a428c870dc6dfed0c836dc",
+      "source": "gallery/.masters/xarm-sort.mp4 (redrawn session; master in gallery/sessions/.cache)",
+      "source_sha256": "525d0c22ff31befe04f736233af5c921e0408971662f5b74cf924800bde7b806",
+      "source_bytes": 15204733,
+      "mp4_sha256": "4ec3569af62ba806ada9eae4faafc99d24b0fa218b7d0e131a4eec7a9934a72b",
       "duration_s": 60,
       "fps": 30,
       "frame_count": 1800,
       "width": 1920,
-      "height": 1080,
+      "height": 808,
       "playback_rate": 1,
       "model": "gpt-6-astra",
       "effort": "medium",
@@ -278,16 +314,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 4638966,
-          "sha256": "4e1d694e3953a9423bb6ad0e3679ce7224ad7da945a428c870dc6dfed0c836dc"
+          "bytes": 5053705,
+          "sha256": "4ec3569af62ba806ada9eae4faafc99d24b0fa218b7d0e131a4eec7a9934a72b"
         },
         "webm": {
-          "bytes": 4956839,
-          "sha256": "6bb8e8aae4ea8decfc32462934009958c9dcd2ef54560bcc9a301dd6480ca998"
+          "bytes": 4922085,
+          "sha256": "3ccfc752832c012582fec096bc09cad404cfb6a5b68defb2dc7511d3c3cc23f3"
         },
         "poster.jpg": {
-          "bytes": 401146,
-          "sha256": "2a3ddda81e42e7fe0c712e370e0b87091a9c4cc0609150af480ae9bda691a373"
+          "bytes": 362175,
+          "sha256": "ea9c76a7af36c6dbe55c642b5317da9d0950043cfdb9fdd0ef5e3892e75a0007"
         }
       },
       "encoder_settings": {
@@ -315,10 +351,19 @@
           "-crf",
           "38",
           "-row-mt",
-          "1"
+          "1",
+          "-pix_fmt",
+          "yuv420p"
         ]
       },
-      "provenance": "gallery/xarm-sort/xarm-sort.provenance.json"
+      "provenance": "gallery/xarm-sort/xarm-sort.provenance.json",
+      "session": "gallery/sessions/xarm-sort.yaml",
+      "session_sha256": "3b508391e6e89eb16e7205bc85deeede6d4c1a7da600e570bfdf0c8e9f6ce136",
+      "session_provenance": "gallery/sessions/provenance/xarm-sort.json",
+      "recorded_master": {
+        "path": "stacx-lab.github.io: gallery/.masters/xarm-sort.mp4",
+        "sha256": "dce143a143b864e5b8693863c13670ad662910bcf373e0466755e28f0eeffca2"
+      }
     },
     {
       "id": "yam-hang-mug",

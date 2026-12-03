@@ -3,3 +3,5 @@ dist/
 .astro/
 test-results/
 .DS_Store
+gallery/sessions/.cache/
+__pycache__/

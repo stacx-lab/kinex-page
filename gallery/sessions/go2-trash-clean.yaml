@@ -1,0 +1,425 @@
+# The Go2 trash pickup in the Kinex 1.1.4 contract. Each card re-expresses the recorded
+# call(s) in `old` (indices into the recorded provenance events) as one exec program that
+# uses only devices, world time and the builtin kinex.lib, or as the device_stop call it was.
+#
+# Devices: workspaces/go2/devices.yaml. A recorded servo to joints is the D1 arm's `move`
+# action; a servo to a pose is IK and lib.motion.trajectory sent on joint_target, whose
+# start check gives the recorded joint-limit error; the raw recovery write is one
+# joint_target point. The base switches mode on mode_target and walks on velocity re-sent
+# within its watchdog. The recorded localization script is the saved program
+# .kinex/programs/trash_localize.py, and a camera read after a move is part of that move's
+# program. Cards show results only where the recording kept them.
+id: go2-trash-clean
+kinex: 1.1.4
+cards:
+  - old: 0
+
+  - old: [1, 2]
+    tool: exec
+    description: look at the ground through the head camera
+    devices: [d435]
+    code: |
+      import asyncio, shutil
+      from pathlib import Path
+      from kinex import finish, lib
+      async def main():
+          Path("task-images/trash").mkdir(parents=True, exist_ok=True)
+          image, _ = await lib.images.camera_frame("d435")
+          path = "task-images/trash/d435.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: [task-images/trash/d435.png]
+
+  - old: 3
+    tool: exec
+    description: locate the paper in the head camera
+    devices: [d435, host]
+    file: .kinex/programs/trash_localize.py
+    args: {"camera": "d435", "box": [241, 258, 245, 260]}
+
+  - old: [4, 5]
+    tool: exec
+    description: walk up to the paper and crouch
+    code: |
+      import asyncio
+      from kinex import device, finish, world
+      async def main():
+          base = device("base")
+          await mode(base, "static_walk")
+          velocity = base.topic("velocity")
+          for _ in range(20):  # 2 s, re-sent within the watchdog
+              await velocity.publish({"linear": {"x": 0.3}})
+              await world.wait(0.1)
+          await base.service("stop")()
+          await mode(base, "crouched_down")
+          finish()
+      async def mode(base, name):
+          """Switch the base's mode and wait until it reports it."""
+          await base.topic("mode_target").publish({"data": name})
+          for _ in range(30):
+              if (await base.topic("mode").next()).data == name:
+                  return
+              await world.wait(0.1)
+          raise RuntimeError(f"base did not reach {name}")
+      asyncio.run(main())
+
+  - old: 6
+    tool: exec
+    description: locate the paper in the wrist camera
+    devices: [d405, host]
+    file: .kinex/programs/trash_localize.py
+    args: {"camera": "d405", "box": [493, 506, 215, 230]}
+
+  - old: [7, 8]
+    tool: exec
+    description: swing the arm out to the side and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [1.2, -1.56905, 1.5673, -0.02443, 0.13788, -0.06807]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.4, max_acceleration=0.6)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: &wrist [task-images/trash/d405.png]
+
+  - old: 9
+    tool: exec
+    description: reach down beside the paper
+    code: |
+      import asyncio
+      from kinex import device, finish
+      async def main():
+          q = [0.7209349, 1.2975342, -0.2464922,
+               -0.0042109, -0.4010444, 0.0026271]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.3, max_acceleration=0.5)
+          finish()
+      asyncio.run(main())
+
+  - old: 10
+    tool: exec
+    description: solve the grasp pose
+    code: |
+      import asyncio
+      from kinex import device, finish, lib
+      async def main():
+          model = lib.kinematics.joint_model("arm")
+          q = (await device("arm").topic("joint_state").next()).position
+          grasp = [0.31183, -0.28447, -0.13549,
+                   0.1129324, 0.298671, -0.335163, 0.886402]
+          try:
+              joints = model.ik(grasp, q)
+          except lib.kinematics.IKError as error:
+              reason = error.details["reason"]
+              raise RuntimeError(f"no IK solution: {reason}") from error
+          finish({"joints": joints})
+      asyncio.run(main())
+    result: "RuntimeError: no IK solution: out_of_reach"
+
+  - old: [11, 12]
+    tool: exec
+    description: grip the paper and lift it
+    code: |
+      import asyncio
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper").topic("target")
+          await grip.publish({"data": -0.34906585})  # closed
+          await world.wait(1.0)
+          lift = [0.31183, -0.28447, 0.10451,
+                  0.1129324, 0.298671, -0.335163, 0.886402]
+          await move_to(lift, max_velocity=0.3, max_acceleration=0.5)
+          finish()
+      async def move_to(pose, max_velocity, max_acceleration):
+          """A joint move to the IK solution for pose, in arm/base."""
+          arm, model = device("arm"), lib.kinematics.joint_model("arm")
+          q = (await arm.topic("joint_state").next()).position
+          plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,
+                                       max_velocity=max_velocity,
+                                       max_acceleration=max_acceleration)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s + 0.3)
+      asyncio.run(main())
+    result: "ValueError: target outside joint limits recovery tolerance"
+
+  - old: 13
+    tool: device_stop
+    subject: arm
+    args: {"deviceID": "arm", "reason": "Measured shoulder overshoot prevents trajectory planning; hold before recovery diagnosis."}
+    result: "arm: stopped (hold; affects arm)"
+
+  - old: [14, 15]
+    tool: exec
+    description: bring the shoulder back within limits and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          # One point in 1 s, the shoulder back inside its limit.
+          q = [0.7347836, 1.55, -0.2199115,
+               0.0191986, -0.6614798, -0.005236]
+          point = {"positions": q, "time_from_start": 1.0}
+          names = lib.kinematics.joint_model("arm").names
+          await device("arm").topic("joint_target").publish(
+              {"joint_names": names, "points": [point]})
+          await world.wait(1.3)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: *wrist
+
+  - old: 16
+    tool: exec
+    description: bring the arm back to the side
+    code: |
+      import asyncio
+      from kinex import device, finish
+      async def main():
+          q = [0.74, -1.55, 1.55, -0.025, 0.135, -0.068]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.35, max_acceleration=0.5)
+          finish()
+      asyncio.run(main())
+
+  - old: 17
+    tool: exec
+    description: solve a grasp from the other side
+    code: |
+      import asyncio
+      from kinex import device, finish, lib
+      async def main():
+          model = lib.kinematics.joint_model("arm")
+          q = (await device("arm").topic("joint_state").next()).position
+          grasp = [-0.161431, -0.308964, -0.090486,
+                   0.273249, 0.165207, -0.810953, 0.490304]
+          try:
+              joints = model.ik(grasp, q)
+          except lib.kinematics.IKError as error:
+              reason = error.details["reason"]
+              raise RuntimeError(f"no IK solution: {reason}") from error
+          finish({"joints": joints})
+      asyncio.run(main())
+    result: "RuntimeError: no IK solution: not_found"
+
+  - old: [18, 19]
+    tool: exec
+    description: reach the paper from the side and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib
+      async def main():
+          q = [2.050906, 0.926864, 0.105776,
+               0.020841, 0.067377, -0.023551]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.3, max_acceleration=0.5)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: *wrist
+
+  - old: [20, 22]
+    tool: exec
+    description: grip the paper, lift it and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          grip = device("gripper").topic("target")
+          await grip.publish({"data": -0.34906585})  # closed
+          await world.wait(1.0)
+          lift = [-0.188993, -0.354247, 0.069443,
+                  0.44729, 0.270432, -0.729548, 0.441086]
+          await move_to(lift, max_velocity=0.2, max_acceleration=0.4)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def move_to(pose, max_velocity, max_acceleration):
+          """A joint move to the IK solution for pose, in arm/base."""
+          arm, model = device("arm"), lib.kinematics.joint_model("arm")
+          q = (await arm.topic("joint_state").next()).position
+          plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,
+                                       max_velocity=max_velocity,
+                                       max_acceleration=max_acceleration)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s + 0.3)
+      asyncio.run(main())
+    files: *wrist
+
+  - old: 23
+
+  - old: 24
+    tool: exec
+    description: turn toward the gray bin
+    code: |
+      import asyncio
+      from kinex import device, finish, world
+      async def main():
+          base = device("base")
+          await mode(base, "static_walk")
+          velocity = base.topic("velocity")
+          for _ in range(30):  # 3 s, re-sent within the watchdog
+              await velocity.publish({"angular": {"z": -0.3}})
+              await world.wait(0.1)
+          await base.service("stop")()
+          finish()
+      async def mode(base, name):
+          """Switch the base's mode and wait until it reports it."""
+          await base.topic("mode_target").publish({"data": name})
+          for _ in range(30):
+              if (await base.topic("mode").next()).data == name:
+                  return
+              await world.wait(0.1)
+          raise RuntimeError(f"base did not reach {name}")
+      asyncio.run(main())
+
+  - old: 25
+    tool: exec
+    description: locate the bin opening
+    devices: [d405, host]
+    file: .kinex/programs/trash_localize.py
+    args: {"camera": "d405", "box": [215, 229, 171, 185]}
+    result: "ValueError: too little valid depth in the box"
+
+  - old: 26
+    tool: exec
+    description: locate the bin opening
+    devices: [d405, host]
+    file: .kinex/programs/trash_localize.py
+    args: {"camera": "d405", "box": [205, 305, 140, 340]}
+
+  - old: [27, 29]
+    tool: exec
+    description: hold the paper over the bin, release it and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          q = [0.9446364, 1.1137686, -0.3620667,
+               -0.0044192, -0.5517059, 0.003294]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.25, max_acceleration=0.5)
+          grip = device("gripper").topic("target")
+          await grip.publish({"data": 0.837758})  # open
+          await world.wait(1.0)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: *wrist
+
+  - old: 30
+
+  - old: 31
+    tool: exec
+    description: look for the remaining pieces
+    code: |
+      import asyncio, shutil
+      from kinex import finish, lib
+      async def main():
+          image, _ = await lib.images.camera_frame("d435")
+          path = "task-images/trash/d435.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: [task-images/trash/d435.png]
+
+  - old: 32
+    tool: exec
+    description: locate the next piece in the wrist camera
+    devices: [d405, host]
+    file: .kinex/programs/trash_localize.py
+    args: {"camera": "d405", "box": [445, 462, 383, 400]}
+    result: "ValueError: too little valid depth in the box"
+
+  - old: 33
+    tool: exec
+    description: turn the wrist camera toward the next piece
+    code: |
+      import asyncio
+      from kinex import device, finish
+      async def main():
+          q = [-0.65, -1.5, 1.5, -0.025, 0.5, -0.068]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.3, max_acceleration=0.5)
+          finish()
+      asyncio.run(main())
+
+  - old: 34
+    tool: device_stop
+    subject: arm
+    args: {"deviceID": "arm", "reason": "Wrist stopped short of target across fresh readings; possible obstruction. Hold before inspection."}
+    result: "arm: stopped (hold; affects arm)"
+
+  - old: 35
+
+  - old: 36
+
+  - old: [37, 40]
+    tool: exec
+    description: reach, grip and lift the next piece, and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          q = [-0.733998, 0.693744, 0.785166,
+               -0.003677, -0.37891, 0.000745]
+          await device("arm").action("move")(
+              joints=q, max_velocity=0.3, max_acceleration=0.5)
+          grip = device("gripper").topic("target")
+          await grip.publish({"data": -0.34906585})  # closed
+          await world.wait(1.0)
+          lift = [0.20261, 0.163393, 0.069443,
+                  -0.186817, 0.488161, 0.304706, 0.796211]
+          await move_to(lift, max_velocity=0.22, max_acceleration=0.4)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      async def move_to(pose, max_velocity, max_acceleration):
+          """A joint move to the IK solution for pose, in arm/base."""
+          arm, model = device("arm"), lib.kinematics.joint_model("arm")
+          q = (await arm.topic("joint_state").next()).position
+          plan = lib.motion.trajectory(model.joints, q, model.ik(pose, q), 0.01,
+                                       max_velocity=max_velocity,
+                                       max_acceleration=max_acceleration)
+          dt = plan.duration_s / len(plan.actions)
+          points = [{"positions": a, "time_from_start": (i + 1) * dt}
+                    for i, a in enumerate(plan.actions)]
+          await arm.topic("joint_target").publish(
+              {"joint_names": model.names, "points": points})
+          await world.wait(plan.duration_s + 0.3)
+      asyncio.run(main())
+    files: *wrist
+
+  - old: [41, 43]
+    tool: exec
+    description: carry it to the bin, release it and look
+    code: |
+      import asyncio, shutil
+      from kinex import device, finish, lib, world
+      async def main():
+          velocity = device("base").topic("velocity")
+          for _ in range(30):  # 3 s, re-sent within the watchdog
+              await velocity.publish({"linear": {"x": 0.3}})
+              await world.wait(0.1)
+          await device("base").service("stop")()
+          grip = device("gripper").topic("target")
+          await grip.publish({"data": 0.837758})  # open
+          await world.wait(1.0)
+          image, _ = await lib.images.camera_frame("d405")
+          path = "task-images/trash/d405.png"
+          finish(file=[shutil.copy(lib.images.save_image(image), path)])
+      asyncio.run(main())
+    files: *wrist

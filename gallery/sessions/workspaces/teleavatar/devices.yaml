@@ -1,0 +1,51 @@
+# The TeleAvatar as the re-expressed teleavatar-tube-transfer session assumes it is
+# registered in Kinex 1.1.4: each device's type and the operations its profile declares.
+right_arm: &arm
+  type: joint
+  description: arm whose URDF tip is the wrist flange; the gripper is a device of its own
+  stop: {behavior: hold}
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    joint_target: {transport: topic, type: trajectory_msgs/msg/JointTrajectory}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+left_arm: *arm
+right_gripper:
+  type: gripper
+  description: parallel gripper on right_arm's flange
+  operations:
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    target: {transport: topic, type: std_msgs/msg/Float64, description: grip joint angle in radians, 0 closed}
+    grasped: {transport: topic, type: std_msgs/msg/Bool}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+base:
+  type: locomotion
+  description: omniwheel base; it stops when no velocity arrives within 0.5 s of world time
+  operations:
+    velocity: {transport: topic, type: geometry_msgs/msg/Twist}
+    odometry: {transport: topic, type: nav_msgs/msg/Odometry}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+lift_velocity:
+  type: other
+  description: telescoping torso lift
+  operations:
+    velocity:
+      transport: topic
+      type: std_msgs/msg/Float64
+      description: >-
+        Lift speed as a fraction of its maximum, positive up; the lift stops when none
+        arrives within 0.5 s of world time.
+    joint_state: {transport: topic, type: sensor_msgs/msg/JointState}
+    stop: {transport: service, type: std_srvs/srv/Trigger}
+head_stereo: &stereo
+  type: rgb
+  layout: stereo
+  description: stereo pair in the head
+  operations:
+    left_image: {transport: topic, type: sensor_msgs/msg/Image}
+    right_image: {transport: topic, type: sensor_msgs/msg/Image}
+right_wrist_stereo:
+  <<: *stereo
+  description: stereo pair on right_arm's wrist
+left_wrist_stereo:
+  <<: *stereo
+  description: stereo pair on left_arm's wrist
