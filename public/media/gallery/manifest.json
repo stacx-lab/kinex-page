@@ -11,7 +11,7 @@
       "source": "gallery/.masters/abc-yam-cube.mp4 (redrawn session; master in gallery/sessions/.cache)",
       "source_sha256": "868b18d3a689e3fa5098ff5a1ec4f3e40f0bdbed70fa9ce6c790311bf3725f8d",
       "source_bytes": 24942207,
-      "mp4_sha256": "9681b98659eb605ec76cad44992cb3d76aafbd554063430295803ae6cec9c622",
+      "mp4_sha256": "2f4010dc9e0dbb423ca4545660ddcb36bde0cd44921bfacce61f6af435a0f4bb",
       "duration_s": 75,
       "fps": 30,
       "frame_count": 2250,
@@ -26,16 +26,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 8715329,
-          "sha256": "9681b98659eb605ec76cad44992cb3d76aafbd554063430295803ae6cec9c622"
+          "bytes": 8217173,
+          "sha256": "2f4010dc9e0dbb423ca4545660ddcb36bde0cd44921bfacce61f6af435a0f4bb"
         },
         "webm": {
-          "bytes": 9643270,
-          "sha256": "fa269a68ffaf4699c63ebfdec06ee82a38e031766b15f67aea882b82fff94b8c"
+          "bytes": 10068431,
+          "sha256": "344ed6eaecfc139ac27f69112d9bf5da47b214d5c16c095d141ecf9bef7d6837"
         },
         "poster.jpg": {
-          "bytes": 353297,
-          "sha256": "cef580173f5a8fc6c2efc3bf3ed260b7db13cbfd8c4309f583cddd7d69dadcc5"
+          "bytes": 336985,
+          "sha256": "6cf25c1bf4e7311a5000b8c475ff6201b1284db6d76a7e5c741f190cfcb48aac"
         }
       },
       "encoder_settings": {
@@ -82,7 +82,7 @@
       "source": "gallery/.masters/teleavatar-tube-transfer.mp4 (redrawn session; master in gallery/sessions/.cache)",
       "source_sha256": "b32761f9b27f4d48031fe95efbe63e9631685b81b1b5ecb968420c12a0b046ca",
       "source_bytes": 16424903,
-      "mp4_sha256": "0b91e90d54e48f056b3d12268898922d4a249118a9b29f5ebc75fd673a0bc18f",
+      "mp4_sha256": "1088b6706ae6dd59d5127fd5a9a05930c436a17afa0929abffa4c5ef304f9a66",
       "duration_s": 75,
       "fps": 30,
       "frame_count": 2250,
@@ -98,16 +98,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 5847459,
-          "sha256": "0b91e90d54e48f056b3d12268898922d4a249118a9b29f5ebc75fd673a0bc18f"
+          "bytes": 5318202,
+          "sha256": "1088b6706ae6dd59d5127fd5a9a05930c436a17afa0929abffa4c5ef304f9a66"
         },
         "webm": {
-          "bytes": 5799358,
-          "sha256": "cd321c2b2f6749d992abb354ab3de944118e72f1de6461ef34707958d3543181"
+          "bytes": 5982614,
+          "sha256": "e9c342112b268110d50a09245f4f48cdb2748f1a8321a1fba065077f0ca82b5d"
         },
         "poster.jpg": {
-          "bytes": 397404,
-          "sha256": "ba3d6731a31bbabf11aa6571f01ab9be2f74ce8b0a97fee8e159b2a9e6010a89"
+          "bytes": 403556,
+          "sha256": "061e338f2378ad45096273ecde597564ec6b63262ce01d750a361c2be38ed3c8"
         }
       },
       "encoder_settings": {
@@ -154,7 +154,7 @@
       "source": "gallery/.masters/go2-trash-clean.mp4 (redrawn session; master in gallery/sessions/.cache)",
       "source_sha256": "587bfcd8a523fd791772c4ed2371410a50394392b29db87e4a6f4c7d867dc541",
       "source_bytes": 16777518,
-      "mp4_sha256": "a02866a94ce1865a7354ec252687f583c798598aa655743cc2b90c942d9de45b",
+      "mp4_sha256": "654dabafd515bbf531508ef3022d777c1a7d7f4fee326b53bf1e749bd682e015",
       "duration_s": 89,
       "fps": 30,
       "frame_count": 2670,
@@ -170,16 +170,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 5647738,
-          "sha256": "a02866a94ce1865a7354ec252687f583c798598aa655743cc2b90c942d9de45b"
+          "bytes": 5255336,
+          "sha256": "654dabafd515bbf531508ef3022d777c1a7d7f4fee326b53bf1e749bd682e015"
         },
         "webm": {
-          "bytes": 6431569,
-          "sha256": "a88ba0d0a20165a22a0ed90693e7eb449bfa4b7df49eea1ce190ae90d2d3059a"
+          "bytes": 6695467,
+          "sha256": "5bfbb18e0a9e8d84721af632a3f10f913937a40a1b4bc451cab6c5240bd71557"
         },
         "poster.jpg": {
-          "bytes": 310182,
-          "sha256": "c41f4aa4002fdcded93ed290e9f1dd48b2d2353c38951e09ef9a232b7f4c433d"
+          "bytes": 302247,
+          "sha256": "dad16d0f7647ae9d919f85a9dbf1956f6ac1a5eaf529c77d943fe5f9869f4a6a"
         }
       },
       "encoder_settings": {
@@ -226,7 +226,7 @@
       "source": "gallery/.masters/real-hang-mug.mp4 (redrawn session; master in gallery/sessions/.cache)",
       "source_sha256": "61086cb16e32754dffcc77e5a7db5bd5cfb722761df764255bd157d21b546601",
       "source_bytes": 15638120,
-      "mp4_sha256": "0517103116694ff6fc2c7ad1d62df91b5b507b0cf03f38a283e4ac8132c6f803",
+      "mp4_sha256": "cafde379dc6d151428b14ddf97a6e91725615876c2de0eeff5e296bf0321cba0",
       "duration_s": 60,
       "fps": 30,
       "frame_count": 1800,
@@ -242,16 +242,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 5412825,
-          "sha256": "0517103116694ff6fc2c7ad1d62df91b5b507b0cf03f38a283e4ac8132c6f803"
+          "bytes": 4743671,
+          "sha256": "cafde379dc6d151428b14ddf97a6e91725615876c2de0eeff5e296bf0321cba0"
         },
         "webm": {
-          "bytes": 5246186,
-          "sha256": "ffb00a65af94c85d53be8bda043d787eea517e5d6d92f3382e23788c6520a27a"
+          "bytes": 5344213,
+          "sha256": "8d9c4b8b191196eb20b555442be1a55fcde00ee48225a1499e208a47e054c264"
         },
         "poster.jpg": {
-          "bytes": 364549,
-          "sha256": "1a24a213b307ee45cf99210bf8a150514ef516131fb5e87231679319e47b74ad"
+          "bytes": 334803,
+          "sha256": "c479c711316d81ac165616a498cd9d679d5ee11f0dca5f283ee6383e1f00e8b2"
         }
       },
       "encoder_settings": {
@@ -298,7 +298,7 @@
       "source": "gallery/.masters/xarm-sort.mp4 (redrawn session; master in gallery/sessions/.cache)",
       "source_sha256": "525d0c22ff31befe04f736233af5c921e0408971662f5b74cf924800bde7b806",
       "source_bytes": 15204733,
-      "mp4_sha256": "4ec3569af62ba806ada9eae4faafc99d24b0fa218b7d0e131a4eec7a9934a72b",
+      "mp4_sha256": "c3319e373831b7a7bf33bd6cdb67de909ade1613c597038ab61a7a314199dd04",
       "duration_s": 60,
       "fps": 30,
       "frame_count": 1800,
@@ -314,16 +314,16 @@
       "delivery_first_pts_s": 0,
       "files": {
         "mp4": {
-          "bytes": 5053705,
-          "sha256": "4ec3569af62ba806ada9eae4faafc99d24b0fa218b7d0e131a4eec7a9934a72b"
+          "bytes": 4690824,
+          "sha256": "c3319e373831b7a7bf33bd6cdb67de909ade1613c597038ab61a7a314199dd04"
         },
         "webm": {
-          "bytes": 4922085,
-          "sha256": "3ccfc752832c012582fec096bc09cad404cfb6a5b68defb2dc7511d3c3cc23f3"
+          "bytes": 5138081,
+          "sha256": "e8d29729bb72df5219856372507e7449155f29e0980838639edd658442037c37"
         },
         "poster.jpg": {
-          "bytes": 362175,
-          "sha256": "ea9c76a7af36c6dbe55c642b5317da9d0950043cfdb9fdd0ef5e3892e75a0007"
+          "bytes": 355475,
+          "sha256": "961e13beb4a9ae288e84eb92a53a3e478c02d0e29d335d9de31832e8f90d3d92"
         }
       },
       "encoder_settings": {

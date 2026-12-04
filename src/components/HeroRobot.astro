@@ -7,8 +7,9 @@ import { heroRobots } from '../data/hero-robots';
     <canvas
       class="cad-canvas"
       data-cad-canvas
-      aria-label="Interactive 3D robot — hover any hardware module to inspect its ROS 2 topics, services and actions"
+      aria-label="Interactive 3D robot — hover any hardware module to highlight it, click to inspect its ROS 2 topics, services and actions"
     ></canvas>
+    <div class="cad-hit" data-cad-hit aria-hidden="true"></div>
 
     <!-- Floating Hover / Pinned ROS 2 Inspector Popover -->
     <aside class="ros-popover" data-ros-popover hidden aria-live="polite">
@@ -641,6 +642,7 @@ import { heroRobots } from '../data/hero-robots';
   document.querySelectorAll<HTMLElement>('[data-cad-hero]').forEach((root) => {
     const viewport = root.querySelector<HTMLElement>('[data-cad-viewport]')!;
     const canvas = root.querySelector<HTMLCanvasElement>('[data-cad-canvas]')!;
+    const hitArea = root.querySelector<HTMLElement>('[data-cad-hit]')!;
     const ctx = canvas.getContext('2d')!;
     const popover = root.querySelector<HTMLElement>('[data-ros-popover]')!;
     const popCards = Array.from(root.querySelectorAll<HTMLElement>('[data-pop-card]'));
@@ -648,8 +650,20 @@ import { heroRobots } from '../data/hero-robots';
     const robotTabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-robot-tab]'));
     const explodeBtn = root.querySelector<HTMLButtonElement>('[data-explode-btn]')!;
     const explodeLabel = root.querySelector<HTMLElement>('[data-explode-label]')!;
+    const pitchEl = document.querySelector<HTMLElement>('.hero .pitch');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const narrowMedia = window.matchMedia('(max-width: 620px)');
+    const stackedMedia = window.matchMedia('(max-width: 960px)');
+    const BLEED_X = 260;
+
+    // Calibrated per-robot vertical & distance framing so every embodiment has an identical
+    // 4.5% top visual inset inside <canvas> (matching .cad-hero's 4.5% bottom padding).
+    const robotFraming = [
+      { asmCy: 0.3574, expCy: 0.4382, asmDist: 0.8726, expDist: 1.0663 },
+      { asmCy: 0.1977, expCy: 0.3661, asmDist: 0.7750, expDist: 1.0041 },
+      { asmCy: 0.3719, expCy: 0.4423, asmDist: 0.8610, expDist: 1.0455 },
+      { asmCy: 0.3652, expCy: 0.4339, asmDist: 0.7775, expDist: 0.9520 },
+    ] as const;
 
     let palette = {
       panel: [251, 250, 247] as [number, number, number],
@@ -715,8 +729,6 @@ import { heroRobots } from '../data/hero-robots';
     let hoveredDevId: string | null = null;
     let pinnedDevId: string | null = null;
     let displayedDevId: string | null = null;
-    let popoverHovered = false;
-    let hideTimer: number | null = null;
 
     // Gentle intro animation: explode once to showcase modular hardware, then assemble back.
     // Cancels immediately on any user interaction.
@@ -734,36 +746,73 @@ import { heroRobots } from '../data/hero-robots';
     const cam = {
       yaw: heroRobots[0].defaultYaw,
       pitch: heroRobots[0].defaultPitch,
-      dist: heroRobots[0].defaultDist,
-      vel: { yaw: 0, pitch: 0, dist: 0 },
+      dist: heroRobots[0].defaultDist * robotFraming[0].asmDist,
+      cyFrac: robotFraming[0].asmCy as number,
+      panX: 0,
+      panY: 0,
+      vel: { yaw: 0, pitch: 0, dist: 0, cyFrac: 0, panX: 0, panY: 0 },
     };
+
+    type Bounds2D = { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number; z: number };
+    type PopPlace = 'left' | 'right' | 'top' | 'bottom';
 
     let viewW = 560;
     let viewH = 490;
-    const resize = () => {
-      const r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      viewW = r.width;
-      viewH = r.height;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(viewW * dpr);
-      canvas.height = Math.round(viewH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (displayedDevId) positionPopover(displayedDevId);
+    let canvasBleed = BLEED_X;
+    let cachedPopW = 378;
+    let cachedPopH = 276;
+    let activePlace: PopPlace = 'right';
+    let lastLayoutDevId: string | null = null;
+    let panGoalX = 0;
+    let panGoalY = 0;
+    let lastAppliedLeft = NaN;
+    let lastAppliedTop = NaN;
+    let lastPopBox = { left: 0, top: 0, right: 0, bottom: 0, place: 'right' as PopPlace, valid: false };
+
+    const stageMetrics = {
+      vpLeft: 0,
+      vpTop: 0,
+      vpBottom: 490,
+      clientW: 1440,
+      pitchRight: 0,
+      pitchBeside: false,
     };
-    new ResizeObserver(resize).observe(canvas);
-    resize();
 
-    let devHitBounds: Record<string, { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number; z: number }> = {};
-    let devScreenAnchors: Record<string, [number, number]> = {};
-    let lastDrawList: DrawnFace[] = [];
-
-    const clearHideTimer = () => {
-      if (hideTimer !== null) {
-        window.clearTimeout(hideTimer);
-        hideTimer = null;
+    const updateStageMetrics = () => {
+      const vpRect = viewport.getBoundingClientRect();
+      if (vpRect.width > 0 && vpRect.height > 0) {
+        stageMetrics.vpLeft = vpRect.left;
+        stageMetrics.vpTop = vpRect.top;
+        stageMetrics.vpBottom = vpRect.bottom;
+      }
+      stageMetrics.clientW = document.documentElement.clientWidth || window.innerWidth;
+      stageMetrics.pitchBeside = false;
+      stageMetrics.pitchRight = 0;
+      if (pitchEl) {
+        const pr = pitchEl.getBoundingClientRect();
+        if (pr.bottom > vpRect.top + 8 && pr.top < vpRect.bottom - 8 && pr.right <= vpRect.left + 20) {
+          stageMetrics.pitchBeside = true;
+          stageMetrics.pitchRight = pr.right;
+        }
+      }
+      if (narrowMedia.matches) {
+        hitArea.style.left = '0px';
+        hitArea.style.right = '0px';
+      } else {
+        const leftBleed = stageMetrics.pitchBeside
+          ? Math.max(0, Math.min(BLEED_X, Math.round(stageMetrics.vpLeft - stageMetrics.pitchRight - 6)))
+          : Math.max(0, Math.min(BLEED_X, Math.round(stageMetrics.vpLeft)));
+        const rightBleed = Math.max(0, Math.min(BLEED_X, Math.round(stageMetrics.clientW - (stageMetrics.vpLeft + (vpRect.width || viewW)))));
+        hitArea.style.left = `${-leftBleed}px`;
+        hitArea.style.right = `${-rightBleed}px`;
       }
     };
+
+    let devHitBounds: Record<string, Bounds2D> = {};
+    let devScreenAnchors: Record<string, [number, number]> = {};
+    let lastRawBounds: Record<string, Bounds2D> = {};
+    let lastRawAnchors: Record<string, [number, number]> = {};
+    let lastDrawList: DrawnFace[] = [];
 
     const syncToolbar = () => {
       robotTabs.forEach((tab, idx) => {
@@ -776,70 +825,220 @@ import { heroRobots } from '../data/hero-robots';
       explodeLabel.textContent = exploded ? 'Assemble' : 'Explode';
     };
 
-    // Place the floating popover cleanly beside the inspected hardware without occluding it
-    const positionPopover = (devId: string) => {
+    const getHorizontalEnvelope = () => {
+      const minScreenX = stageMetrics.pitchBeside
+        ? Math.max(14, stageMetrics.pitchRight + 18)
+        : 14;
+      const robotMinScreenX = stageMetrics.pitchBeside
+        ? Math.max(10, stageMetrics.pitchRight + 10)
+        : 10;
+      const maxScreenX = stageMetrics.clientW - 14;
+      const robotMaxScreenX = stageMetrics.clientW - 10;
+      return {
+        availMinX: minScreenX - stageMetrics.vpLeft,
+        availMaxX: maxScreenX - stageMetrics.vpLeft,
+        robotLimitMinX: Math.max(-canvasBleed + 10, robotMinScreenX - stageMetrics.vpLeft),
+        robotLimitMaxX: Math.min(viewW + canvasBleed - 10, robotMaxScreenX - stageMetrics.vpLeft),
+      };
+    };
+
+    // Jointly decide popover side + minimum horizontal robot shift so the 378px card never covers the target part
+    const resolveInspectionLayout = (
+      focusId: string | null,
+      rawBounds: Record<string, Bounds2D>,
+      rawAnchors: Record<string, [number, number]>,
+    ) => {
+      if (!focusId || popover.hidden) {
+        panGoalX = 0;
+        panGoalY = 0;
+        lastLayoutDevId = null;
+        return;
+      }
+
+      const rawAnch = rawAnchors[focusId];
+      const rawB = rawBounds[focusId] || (rawAnch
+        ? { minX: rawAnch[0] - 20, maxX: rawAnch[0] + 20, minY: rawAnch[1] - 20, maxY: rawAnch[1] + 20, cx: rawAnch[0], cy: rawAnch[1], z: 1 }
+        : { minX: viewW * 0.45, maxX: viewW * 0.55, minY: viewH * 0.4, maxY: viewH * 0.55, cx: viewW * 0.5, cy: viewH * 0.47, z: 1 });
+
       if (narrowMedia.matches) {
-        popover.style.left = '';
-        popover.style.top = '';
-        popover.style.right = '';
-        popover.style.bottom = '';
-        popover.dataset.place = 'bottom';
+        activePlace = 'bottom';
+        panGoalX = 0;
+        const sheetTop = viewH - cachedPopH - 16;
+        panGoalY = rawB.maxY > sheetTop ? Math.max(-92, sheetTop - rawB.maxY) : 0;
+        lastLayoutDevId = focusId;
+        return;
+      }
+
+      panGoalY = 0;
+      const popW = cachedPopW;
+      const popH = cachedPopH;
+      const gap = 20;
+      const marginY = 8;
+      const { availMinX, availMaxX } = getHorizontalEnvelope();
+
+      const partRawMinX = rawAnch ? Math.min(rawB.minX, rawAnch[0] - 18) : rawB.minX;
+      const partRawMaxX = rawAnch ? Math.max(rawB.maxX, rawAnch[0] + 18) : rawB.maxX;
+
+      let devAllRawMinX = partRawMinX;
+      let devAllRawMaxX = partRawMaxX;
+      for (const d of heroRobots[activeRobotIdx].devices) {
+        const db = rawBounds[d.id];
+        if (!db) continue;
+        if (db.minX < devAllRawMinX) devAllRawMinX = db.minX;
+        if (db.maxX > devAllRawMaxX) devAllRawMaxX = db.maxX;
+      }
+
+      const idealPanR = Math.min(0, (availMaxX - popW - gap) - partRawMaxX);
+      const panR = Math.max(idealPanR, -canvasBleed + 10 - partRawMinX);
+      const overlapR = Math.max(0, (partRawMaxX + panR + gap + popW) - availMaxX);
+      const pitchCreepR = Math.max(0, availMinX - (partRawMinX + panR));
+
+      const idealPanL = Math.max(0, (availMinX + popW + gap) - partRawMinX);
+      const panL = Math.min(idealPanL, viewW + canvasBleed - 10 - partRawMaxX);
+      const overlapL = Math.max(0, (availMinX + popW + gap) - (partRawMinX + panL));
+      const edgeCreepL = Math.max(0, (partRawMaxX + panL) - availMaxX);
+
+      const sameDev = lastLayoutDevId === focusId;
+
+      // If a narrow split-screen window would otherwise push the target part into the text margin,
+      // check whether the card fits cleanly above or below the part first.
+      if ((Math.min(overlapR, overlapL) > 4 || Math.min(pitchCreepR, edgeCreepL) > 12) && availMaxX - availMinX >= popW) {
+        const fitsTop = rawB.minY - 14 - popH >= marginY;
+        const fitsBot = rawB.maxY + 14 + popH <= viewH - marginY;
+        if (fitsTop || fitsBot) {
+          activePlace = fitsTop && (!fitsBot || rawB.cy > viewH * 0.5) ? 'top' : 'bottom';
+          panGoalX = 0;
+          lastLayoutDevId = focusId;
+          return;
+        }
+      }
+
+      const restOverlapR = Math.max(0, devAllRawMaxX - partRawMaxX) * 0.22;
+      const restOverlapL = Math.max(0, partRawMinX - devAllRawMinX) * 0.22;
+      const costR = overlapR * 120 + pitchCreepR * 3 + Math.abs(panR) + restOverlapR - (sameDev && activePlace === 'right' ? 32 : 0);
+      const costL = overlapL * 120 + edgeCreepL * 3 + Math.abs(panL) + restOverlapL + 14 - (sameDev && activePlace === 'left' ? 32 : 0);
+
+      if (costR <= costL) {
+        activePlace = 'right';
+        panGoalX = panR;
+      } else {
+        activePlace = 'left';
+        panGoalX = panL;
+      }
+      lastLayoutDevId = focusId;
+    };
+
+    // Place the floating 378px popover cleanly beside the inspected hardware without occluding it
+    const positionPopover = (devId: string, snap = false) => {
+      if (narrowMedia.matches) {
+        if (lastAppliedLeft !== -9999) {
+          popover.style.left = '';
+          popover.style.top = '';
+          popover.style.right = '';
+          popover.style.bottom = '';
+          popover.dataset.place = 'bottom';
+          lastAppliedLeft = -9999;
+          lastAppliedTop = -9999;
+        }
+        lastPopBox.valid = false;
         return;
       }
 
       const b = devHitBounds[devId];
       const anch = devScreenAnchors[devId];
-      const refX = anch ? anch[0] : (b ? b.cx : viewW * 0.5);
-      const refY = anch ? anch[1] : (b ? b.cy : viewH * 0.45);
-      const popW = popover.offsetWidth || 378;
-      const popH = popover.offsetHeight || 260;
-      const margin = 8;
-      const gap = 18;
+      const refX = anch ? anch[0] : (b ? b.cx : viewW * 0.5 + cam.panX);
+      const refY = anch ? anch[1] : (b ? b.cy : viewH * 0.45 + cam.panY);
+      const popW = cachedPopW;
+      const popH = cachedPopH;
+      const marginY = 8;
+      const gap = 20;
+      const { availMinX, availMaxX } = getHorizontalEnvelope();
 
-      // Allow overflow into the outer page margin so the popover never covers the inspected part
-      const vpRect = viewport.getBoundingClientRect();
-      const rightSlack = Math.max(0, Math.min(240, document.documentElement.clientWidth - vpRect.right - 16));
-      const leftSlack = Math.max(0, Math.min(28, vpRect.left - 16));
-      const minLeft = margin - leftSlack;
-      const maxLeft = viewW + rightSlack - popW - margin;
+      const partMinX = b ? (anch ? Math.min(b.minX, anch[0] - 18) : b.minX) : refX - 20;
+      const partMaxX = b ? (anch ? Math.max(b.maxX, anch[0] + 18) : b.maxX) : refX + 20;
+      const partMinY = b ? b.minY : refY - 20;
+      const partMaxY = b ? b.maxY : refY + 20;
 
       let left: number;
-      let place: 'left' | 'right';
-      const rightEdgeOfPart = b ? b.maxX : refX + 24;
-      const leftEdgeOfPart = b ? b.minX : refX - 24;
-      const spaceRight = viewW + rightSlack - rightEdgeOfPart - gap - margin;
-      const spaceLeft = leftEdgeOfPart + leftSlack - gap - margin;
+      let top: number;
+      const place = activePlace;
 
-      // Parts left of centre open to the right (the page text sits to the left); parts right of
-      // centre open to the left, unless only the right, with its page margin, has room.
-      const goRight = refX < viewW * 0.52
-        ? spaceRight >= popW * 0.85 || spaceRight >= spaceLeft
-        : spaceLeft < popW * 0.85 && spaceRight > spaceLeft;
-      if (goRight) {
-        place = 'right';
-        left = Math.min(maxLeft, Math.max(rightEdgeOfPart + gap, viewW * 0.44));
+      if (place === 'top' || place === 'bottom') {
+        left = Math.max(availMinX, Math.min(availMaxX - popW, (b ? b.cx : refX) - popW * 0.5));
+        top = place === 'top'
+          ? Math.max(marginY, partMinY - 14 - popH)
+          : Math.min(viewH - popH - marginY, partMaxY + 14);
+      } else if (place === 'right') {
+        left = Math.max(availMinX, Math.min(availMaxX - popW, partMaxX + gap));
+        top = Math.max(marginY, Math.min(viewH - popH - marginY, refY - popH * 0.48));
       } else {
-        place = 'left';
-        left = Math.max(minLeft, Math.min(leftEdgeOfPart - popW - gap, viewW * 0.56 - popW));
+        left = Math.max(availMinX, Math.min(availMaxX - popW, partMinX - gap - popW));
+        top = Math.max(marginY, Math.min(viewH - popH - marginY, refY - popH * 0.48));
       }
-      left = Math.max(minLeft, Math.min(maxLeft, left));
-      const top = Math.max(margin, Math.min(viewH - popH - margin, refY - popH * 0.48));
 
-      popover.style.left = `${Math.round(left)}px`;
-      popover.style.top = `${Math.round(top)}px`;
-      popover.style.right = 'auto';
-      popover.style.bottom = 'auto';
-      popover.dataset.place = place;
+      const settled =
+        !snap &&
+        Number.isFinite(lastAppliedLeft) &&
+        lastAppliedLeft !== -9999 &&
+        Math.abs(cam.panX - panGoalX) < 0.75 &&
+        Math.abs(explodeVel) < 0.02 &&
+        !dragActive;
+
+      const rLeft = settled && Math.abs(left - lastAppliedLeft) <= 2.5
+        ? lastAppliedLeft
+        : Math.round(left);
+      const rTop = settled && Math.abs(top - lastAppliedTop) <= 3.5
+        ? lastAppliedTop
+        : Math.round(top);
+
+      if (rLeft !== lastAppliedLeft || rTop !== lastAppliedTop || popover.dataset.place !== place) {
+        popover.style.left = `${rLeft}px`;
+        popover.style.top = `${rTop}px`;
+        popover.style.right = 'auto';
+        popover.style.bottom = 'auto';
+        popover.dataset.place = place;
+        lastAppliedLeft = rLeft;
+        lastAppliedTop = rTop;
+      }
+      lastPopBox = { left: rLeft, top: rTop, right: rLeft + popW, bottom: rTop + popH, place, valid: true };
     };
 
+    const resize = () => {
+      const r = viewport.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      viewW = r.width;
+      viewH = r.height;
+      canvasBleed = narrowMedia.matches ? 0 : BLEED_X;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round((viewW + canvasBleed * 2) * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, canvasBleed * dpr, 0);
+      updateStageMetrics();
+      if (!popover.hidden && displayedDevId) {
+        cachedPopW = popover.offsetWidth || 378;
+        cachedPopH = popover.offsetHeight || 276;
+        resolveInspectionLayout(displayedDevId, lastRawBounds, lastRawAnchors);
+        positionPopover(displayedDevId);
+      }
+    };
+    new ResizeObserver(resize).observe(viewport);
+    window.addEventListener('resize', updateStageMetrics, { passive: true });
+    window.addEventListener('scroll', updateStageMetrics, { passive: true });
+    narrowMedia.addEventListener('change', resize);
+    resize();
+
     const syncPopover = () => {
-      const targetId = dragActive && !pinnedDevId ? null : (pinnedDevId || hoveredDevId);
+      const targetId = pinnedDevId;
       const activeRobot = heroRobots[activeRobotIdx];
 
       if (!targetId) {
         displayedDevId = null;
         popover.hidden = true;
         popover.classList.remove('is-pinned');
+        lastPopBox.valid = false;
+        panGoalX = 0;
+        panGoalY = 0;
+        lastLayoutDevId = null;
         return;
       }
 
@@ -848,36 +1047,26 @@ import { heroRobots } from '../data/hero-robots';
 
       const key = `${activeRobot.id}:${targetId}`;
       popCards.forEach((c) => { c.hidden = c.dataset.popCard !== key; });
-      popCloseBtns.forEach((b) => { b.hidden = !pinnedDevId; });
-      popover.classList.toggle('is-pinned', Boolean(pinnedDevId));
+      popCloseBtns.forEach((b) => { b.hidden = false; });
+      popover.classList.add('is-pinned');
 
       const wasHidden = popover.hidden;
       popover.hidden = false;
 
       if (wasHidden || changed) {
-        positionPopover(targetId);
+        updateStageMetrics();
+        cachedPopW = popover.offsetWidth || 378;
+        cachedPopH = popover.offsetHeight || 276;
+        lastAppliedLeft = NaN;
+        resolveInspectionLayout(targetId, lastRawBounds, lastRawAnchors);
+        positionPopover(targetId, true);
       }
-    };
-
-    const scheduleHoverHide = () => {
-      clearHideTimer();
-      hideTimer = window.setTimeout(() => {
-        if (!popoverHovered && !pinnedDevId) {
-          hoveredDevId = null;
-          syncPopover();
-        }
-      }, 160);
     };
 
     const setExploded = (next: boolean, fromUser = true) => {
       if (fromUser) autoDemo = false;
       exploded = next;
       syncToolbar();
-      if (displayedDevId) {
-        window.setTimeout(() => {
-          if (displayedDevId) positionPopover(displayedDevId);
-        }, 260);
-      }
     };
 
     const switchRobot = (idx: number) => {
@@ -900,24 +1089,20 @@ import { heroRobots } from '../data/hero-robots';
     popCloseBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         pinnedDevId = null;
-        hoveredDevId = null;
         syncPopover();
       });
     });
 
-    popover.addEventListener('pointerenter', () => {
-      popoverHovered = true;
-      clearHideTimer();
-    });
-    popover.addEventListener('pointerleave', () => {
-      popoverHovered = false;
-      if (!pinnedDevId) scheduleHoverHide();
+    document.addEventListener('pointerdown', (e) => {
+      if (pinnedDevId && !root.contains(e.target as Node)) {
+        pinnedDevId = null;
+        syncPopover();
+      }
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && (pinnedDevId || hoveredDevId)) {
+      if (e.key === 'Escape' && pinnedDevId) {
         pinnedDevId = null;
-        hoveredDevId = null;
         syncPopover();
       }
     });
@@ -958,18 +1143,18 @@ import { heroRobots } from '../data/hero-robots';
       return best;
     };
 
-    canvas.addEventListener('pointerdown', (e) => {
+    hitArea.addEventListener('pointerdown', (e) => {
       dragActive = true;
       dragMoved = false;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
+      hitArea.setPointerCapture(e.pointerId);
     });
 
-    canvas.addEventListener('pointermove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const lx = e.clientX - rect.left;
-      const ly = e.clientY - rect.top;
+    hitArea.addEventListener('pointermove', (e) => {
+      const vpRect = viewport.getBoundingClientRect();
+      const lx = e.clientX - vpRect.left;
+      const ly = e.clientY - vpRect.top;
 
       if (dragActive) {
         const dx = e.clientX - dragStartX;
@@ -977,65 +1162,64 @@ import { heroRobots } from '../data/hero-robots';
         if (Math.hypot(dx, dy) > 4) {
           dragMoved = true;
           autoDemo = false;
-          if (!pinnedDevId && displayedDevId) syncPopover();
+          hoveredDevId = null;
         }
         userYawOffset -= dx * 0.0075;
         userPitchOffset = Math.max(-0.35, Math.min(0.45, userPitchOffset + dy * 0.0055));
         dragStartX = e.clientX;
         dragStartY = e.clientY;
-        canvas.style.cursor = 'grabbing';
+        hitArea.style.cursor = 'grabbing';
         return;
       }
 
       const devHit = pickDeviceAt(lx, ly);
-      if (devHit) {
-        autoDemo = false;
-        clearHideTimer();
-        if (devHit !== hoveredDevId) {
-          hoveredDevId = devHit;
-          if (!pinnedDevId) syncPopover();
-        }
-        canvas.style.cursor = 'pointer';
-      } else {
-        canvas.style.cursor = 'grab';
-        if (hoveredDevId && !pinnedDevId) {
-          scheduleHoverHide();
-        }
+      if (devHit !== hoveredDevId) {
+        hoveredDevId = devHit;
+        if (devHit) autoDemo = false;
       }
+      hitArea.style.cursor = devHit ? 'pointer' : 'grab';
     });
 
-    canvas.addEventListener('pointerup', (e) => {
+    hitArea.addEventListener('pointerup', (e) => {
       if (!dragActive) return;
       dragActive = false;
-      canvas.releasePointerCapture(e.pointerId);
+      if (hitArea.hasPointerCapture(e.pointerId)) {
+        hitArea.releasePointerCapture(e.pointerId);
+      }
 
-      const rect = canvas.getBoundingClientRect();
-      const lx = e.clientX - rect.left;
-      const ly = e.clientY - rect.top;
+      const vpRect = viewport.getBoundingClientRect();
+      const lx = e.clientX - vpRect.left;
+      const ly = e.clientY - vpRect.top;
       const devHit = pickDeviceAt(lx, ly);
 
       if (!dragMoved) {
         autoDemo = false;
         if (devHit) {
-          // Clicking toggles pinning so touch users or readers can lock the popover open
+          // Clicking opens the ROS 2 inspector card (or closes it when clicking the same module again)
           pinnedDevId = pinnedDevId === devHit ? null : devHit;
           hoveredDevId = devHit;
         } else {
           pinnedDevId = null;
           hoveredDevId = null;
         }
-      } else if (pinnedDevId) {
-        // After orbiting while pinned, refresh popover position if needed
-        positionPopover(pinnedDevId);
+        syncPopover();
       }
 
-      syncPopover();
-      canvas.style.cursor = devHit ? 'pointer' : 'grab';
+      hitArea.style.cursor = devHit ? 'pointer' : 'grab';
     });
 
-    canvas.addEventListener('pointerleave', () => {
-      if (!dragActive && hoveredDevId && !pinnedDevId) {
-        scheduleHoverHide();
+    hitArea.addEventListener('pointercancel', (e) => {
+      if (!dragActive) return;
+      dragActive = false;
+      if (hitArea.hasPointerCapture(e.pointerId)) {
+        hitArea.releasePointerCapture(e.pointerId);
+      }
+      hitArea.style.cursor = 'grab';
+    });
+
+    hitArea.addEventListener('pointerleave', () => {
+      if (!dragActive) {
+        hoveredDevId = null;
       }
     });
 
@@ -1067,13 +1251,17 @@ import { heroRobots } from '../data/hero-robots';
       explodeVal = Math.max(0, Math.min(1.06, explodeVal + explodeVel * dt));
 
       const activeSpec = heroRobots[activeRobotIdx];
-      const focusDevId = pinnedDevId || hoveredDevId;
+      const selectedDevId = pinnedDevId;
+      const hoverDevId = dragActive ? null : hoveredDevId;
+      const focusDevId = selectedDevId || hoverDevId;
 
-      // Camera spring goals (smoothly zoom out slightly when exploded so all parts stay framed)
+      // Camera spring goals (calibrated per robot so visual top & bottom insets are symmetric)
+      const frameSpec = robotFraming[activeRobotIdx];
       const idleSway = (focusDevId || dragActive) ? 0 : Math.sin(simTime * 0.52) * 0.22;
       const goalYaw = activeSpec.defaultYaw + idleSway + userYawOffset;
       const goalPitch = activeSpec.defaultPitch + userPitchOffset;
-      const goalDist = activeSpec.defaultDist * (1 + explodeVal * 0.36);
+      const goalDist = activeSpec.defaultDist * (frameSpec.asmDist + (frameSpec.expDist - frameSpec.asmDist) * explodeVal);
+      const goalCyFrac = frameSpec.asmCy + (frameSpec.expCy - frameSpec.asmCy) * explodeVal;
 
       const kStiff = 95, kDamp = 15;
       cam.vel.yaw = (cam.vel.yaw + (goalYaw - cam.yaw) * kStiff * dt) * Math.exp(-kDamp * dt);
@@ -1082,6 +1270,8 @@ import { heroRobots } from '../data/hero-robots';
       cam.pitch += cam.vel.pitch * dt;
       cam.vel.dist = (cam.vel.dist + (goalDist - cam.dist) * kStiff * dt) * Math.exp(-kDamp * dt);
       cam.dist += cam.vel.dist * dt;
+      cam.vel.cyFrac = (cam.vel.cyFrac + (goalCyFrac - cam.cyFrac) * kStiff * dt) * Math.exp(-kDamp * dt);
+      cam.cyFrac += cam.vel.cyFrac * dt;
 
       // Build current robot geometry (slow idle motion slightly when exploded or inspecting)
       const motionScale = focusDevId ? 0.18 : 1 - explodeVal * 0.65;
@@ -1112,23 +1302,24 @@ import { heroRobots } from '../data/hero-robots';
       const right: Vec3 = [cy, 0, -sy];
       const up: Vec3 = [-sy * sp, cp, -cy * sp];
 
-      // A stage a little narrower than it is tall still frames the robot by its height.
-      const focal = Math.min(viewW * 1.15, viewH) * 1.02;
-      const cxScr = viewW * 0.5;
-      const cyScr = viewH * 0.51;
+      // Anchor the robot's visual top inset at exactly 4.5% of viewH regardless of aspect ratio
+      const effH = Math.min(viewW * 1.18, viewH);
+      const focal = effH * 1.02;
+      const cxBase = viewW * (stackedMedia.matches ? 0.5 : 0.535);
+      const cyBase = viewH * 0.045 + (cam.cyFrac - 0.045) * effH;
 
-      const project = (p: Vec3): [number, number, number] => {
+      const projectBase = (p: Vec3): [number, number, number] => {
         const dx = p[0] - camPos[0], dy = p[1] - camPos[1], dz = p[2] - camPos[2];
         const z = Math.max(0.25, dx * fwd[0] + dy * fwd[1] + dz * fwd[2]);
-        const x = (dx * right[0] + dy * right[1] + dz * right[2]) * (focal / z) + cxScr;
-        const y = -(dx * up[0] + dy * up[1] + dz * up[2]) * (focal / z) + cyScr;
+        const x = (dx * right[0] + dy * right[1] + dz * right[2]) * (focal / z) + cxBase;
+        const y = -(dx * up[0] + dy * up[1] + dz * up[2]) * (focal / z) + cyBase;
         return [x, y, z];
       };
 
-      const localBounds: typeof devHitBounds = {};
-      const recordHit = (dev: string, sx: number, sy: number, sz: number) => {
-        const b = localBounds[dev];
-        if (!b) localBounds[dev] = { minX: sx, maxX: sx, minY: sy, maxY: sy, cx: sx, cy: sy, z: sz };
+      const rawBounds: Record<string, Bounds2D> = {};
+      const recordRawHit = (dev: string, sx: number, sy: number, sz: number) => {
+        const b = rawBounds[dev];
+        if (!b) rawBounds[dev] = { minX: sx, maxX: sx, minY: sy, maxY: sy, cx: sx, cy: sy, z: sz };
         else {
           if (sx < b.minX) b.minX = sx;
           if (sx > b.maxX) b.maxX = sx;
@@ -1157,19 +1348,88 @@ import { heroRobots } from '../data/hero-robots';
         let zSum = 0;
         const pts2: [number, number][] = [];
         for (const p of sPts) {
-          const [sx, sy, sz] = project(p);
+          const [sx, sy, sz] = projectBase(p);
           pts2.push([sx, sy]);
           zSum += sz;
-          recordHit(f.dev, sx, sy, sz);
+          recordRawHit(f.dev, sx, sy, sz);
         }
         const lit = Math.max(0, Math.min(1, (nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) * 0.5 + 0.5));
         drawList.push({ z: zSum / sPts.length, pts2, dev: f.dev, tone: f.tone, lit, darkVisor: f.darkVisor });
       }
+
+      const rawAnchors: Record<string, [number, number]> = {};
+      for (const d of activeSpec.devices) {
+        const baseAnchor = mesh.anchors[d.id];
+        if (!baseAnchor) continue;
+        const [ax, ay] = projectBase(shiftPt(baseAnchor, d.id));
+        rawAnchors[d.id] = [ax, ay];
+      }
+      lastRawBounds = rawBounds;
+      lastRawAnchors = rawAnchors;
+
+      // Compute exact minimum robot translation only when a module is clicked (selectedDevId)
+      resolveInspectionLayout(selectedDevId, rawBounds, rawAnchors);
+
+      if (reducedMotion.matches) {
+        cam.panX = panGoalX;
+        cam.panY = panGoalY;
+        cam.vel.panX = 0;
+        cam.vel.panY = 0;
+      } else {
+        const kPan = 175, dPan = 26;
+        cam.vel.panX = (cam.vel.panX + (panGoalX - cam.panX) * kPan * dt) * Math.exp(-dPan * dt);
+        cam.panX += cam.vel.panX * dt;
+        cam.vel.panY = (cam.vel.panY + (panGoalY - cam.panY) * kPan * dt) * Math.exp(-dPan * dt);
+        cam.panY += cam.vel.panY * dt;
+      }
+
+      const pxOff = cam.panX;
+      const pyOff = cam.panY;
+      const cxScr = cxBase + pxOff;
+      const cyScr = cyBase + pyOff;
+
+      const project = (p: Vec3): [number, number, number] => {
+        const dx = p[0] - camPos[0], dy = p[1] - camPos[1], dz = p[2] - camPos[2];
+        const z = Math.max(0.25, dx * fwd[0] + dy * fwd[1] + dz * fwd[2]);
+        const x = (dx * right[0] + dy * right[1] + dz * right[2]) * (focal / z) + cxScr;
+        const y = -(dx * up[0] + dy * up[1] + dz * up[2]) * (focal / z) + cyScr;
+        return [x, y, z];
+      };
+
+      for (const item of drawList) {
+        for (const pt of item.pts2) {
+          pt[0] += pxOff;
+          pt[1] += pyOff;
+        }
+      }
       drawList.sort((a, b) => b.z - a.z);
       lastDrawList = drawList;
+
+      const localBounds: Record<string, Bounds2D> = {};
+      for (const [k, rb] of Object.entries(rawBounds)) {
+        localBounds[k] = {
+          minX: rb.minX + pxOff,
+          maxX: rb.maxX + pxOff,
+          minY: rb.minY + pyOff,
+          maxY: rb.maxY + pyOff,
+          cx: rb.cx + pxOff,
+          cy: rb.cy + pyOff,
+          z: rb.z,
+        };
+      }
       devHitBounds = localBounds;
 
-      ctx.clearRect(0, 0, viewW, viewH);
+      const nextAnchors: Record<string, [number, number]> = {};
+      for (const [k, ra] of Object.entries(rawAnchors)) {
+        nextAnchors[k] = [ra[0] + pxOff, ra[1] + pyOff];
+      }
+      devScreenAnchors = nextAnchors;
+
+      if (!popover.hidden && displayedDevId) {
+        positionPopover(displayedDevId);
+      }
+
+      ctx.clearRect(-canvasBleed, 0, viewW + canvasBleed * 2, viewH);
 
       // 1) Floor turntable lines
       for (const ln of mesh.lines) {
@@ -1203,7 +1463,7 @@ import { heroRobots } from '../data/hero-robots';
           const toPt = shiftPt(baseAnchor, d.id);
           const [x1, y1] = project(fromPt);
           const [x2, y2] = project(toPt);
-          const isAct = d.id === focusDevId;
+          const isAct = d.id === selectedDevId || d.id === hoverDevId;
           const isDim = Boolean(focusDevId && !isAct);
           const acc = toneRGB(d.tone);
 
@@ -1226,10 +1486,13 @@ import { heroRobots } from '../data/hero-robots';
       // 3) Solid CAD Faces
       for (const item of drawList) {
         const isProp = item.dev.startsWith('prop_');
-        const isActive = item.dev === focusDevId;
+        const isSelected = item.dev === selectedDevId;
+        const isHovered = item.dev === hoverDevId;
+        const isActive = isSelected || isHovered;
         const isDimmed = Boolean(focusDevId && !isActive);
+        const dimFactor = selectedDevId ? 0.34 : 0.44;
         const propFade = isProp ? Math.max(0.18, 1 - explodeVal * 0.82) : 1;
-        const alpha = propFade * (isDimmed ? 0.34 : 1);
+        const alpha = propFade * (isDimmed ? dimFactor : (isHovered && !isSelected && selectedDevId ? 0.94 : 1));
         const acc = toneRGB(item.tone);
 
         let fill: string;
@@ -1239,16 +1502,19 @@ import { heroRobots } from '../data/hero-robots';
           stroke = mixRGB(palette.ink3, acc, isActive ? 0.9 : 0.35, alpha);
         } else {
           const paperRGB = parseRGB(mixRGB(palette.shellLo, palette.shellHi, item.lit));
-          const tint = isActive ? (palette.dark ? 0.26 : 0.16) : (explodeVal > 0.15 ? 0.065 : 0.035);
+          const activeTint = isSelected || !selectedDevId
+            ? (palette.dark ? 0.26 : 0.16)
+            : (palette.dark ? 0.20 : 0.12);
+          const tint = isActive ? activeTint : (explodeVal > 0.15 ? 0.065 : 0.035);
           fill = mixRGB(paperRGB, acc, tint, alpha);
           stroke = isActive
-            ? mixRGB(palette.rule2, acc, 0.88, alpha)
+            ? mixRGB(palette.rule2, acc, isSelected || !selectedDevId ? 0.88 : 0.78, alpha)
             : mixRGB(palette.rule2, isDimmed ? palette.rule : palette.ink3, 0.32, alpha * 0.9);
         }
 
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = isActive ? 1.45 : 0.95;
+        ctx.lineWidth = isSelected || (isHovered && !selectedDevId) ? 1.45 : isHovered ? 1.3 : 0.95;
         ctx.lineJoin = 'round';
         ctx.beginPath();
         item.pts2.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
@@ -1260,7 +1526,7 @@ import { heroRobots } from '../data/hero-robots';
       // 4) Technical accent lines & FOV cones
       for (const ln of mesh.lines) {
         if (ln.dev === 'env_floor') continue;
-        const isActive = ln.dev === focusDevId;
+        const isActive = ln.dev === selectedDevId || ln.dev === hoverDevId;
         const isDimmed = Boolean(focusDevId && !isActive);
         if (ln.kind === 'fov' && (isDimmed || explodeVal > 0.35)) continue;
         const acc = toneRGB(ln.tone);
@@ -1277,19 +1543,18 @@ import { heroRobots } from '../data/hero-robots';
       }
       ctx.setLineDash([]);
 
-      // 5) Compute screen anchors & render clean, subtle interactive node markers (+ lightweight tags when exploded)
-      const nextAnchors: Record<string, [number, number]> = {};
+      // 5) Render clean, subtle interactive node markers (+ lightweight tags on hover or when exploded)
       const pulse = 0.5 + 0.5 * Math.sin(simTime * 2.8);
       const labelAlpha = Math.max(0, Math.min(1, (explodeVal - 0.32) / 0.45));
 
       for (const d of activeSpec.devices) {
-        const baseAnchor = mesh.anchors[d.id];
-        if (!baseAnchor) continue;
-        const worldPt = shiftPt(baseAnchor, d.id);
-        const [ax, ay] = project(worldPt);
-        nextAnchors[d.id] = [ax, ay];
+        const anch = nextAnchors[d.id];
+        if (!anch) continue;
+        const [ax, ay] = anch;
 
-        const isAct = d.id === focusDevId;
+        const isSel = d.id === selectedDevId;
+        const isHov = d.id === hoverDevId;
+        const isAct = isSel || isHov;
         const isDim = Boolean(focusDevId && !isAct);
         const acc = toneRGB(d.tone);
 
@@ -1309,36 +1574,47 @@ import { heroRobots } from '../data/hero-robots';
           ctx.stroke();
         }
 
-        // In exploded mode, show clean minimal part name beside each separated hardware module
-        if (labelAlpha > 0.02 && !isAct) {
-          const a = labelAlpha * (isDim ? 0.26 : 0.88);
+        // Show clean minimal part name pill on hovered module (before click) or in exploded view
+        const showHoverTag = isHov && !isSel;
+        if ((showHoverTag || labelAlpha > 0.02) && !isSel) {
+          const a = showHoverTag ? 0.96 : labelAlpha * (isDim ? 0.26 : 0.88);
           ctx.font = '500 10px "Commit Mono", ui-monospace, Menlo, monospace';
           const tw = ctx.measureText(d.label).width;
           const bw = tw + 12;
           const bh = 18;
           const b = localBounds[d.id];
-          const lxPos = Math.max(6, Math.min(viewW - bw - 6, ax - bw * 0.5));
+          const lxPos = Math.max(-canvasBleed + 8, Math.min(viewW + canvasBleed - bw - 8, ax - bw * 0.5));
           const lyPos = Math.max(6, Math.min(viewH - bh - 6, (b ? b.maxY + 5 : ay + 12)));
 
-          ctx.fillStyle = mixRGB(palette.panel, palette.panel, 0, 0.82 * a);
-          ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.35, 0.75 * a);
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.roundRect(lxPos, lyPos, bw, bh, 9);
-          ctx.fill();
-          ctx.stroke();
+          const underPopover =
+            !popover.hidden &&
+            lastPopBox.valid &&
+            lxPos + bw > lastPopBox.left - 4 &&
+            lxPos < lastPopBox.right + 4 &&
+            lyPos + bh > lastPopBox.top - 4 &&
+            lyPos < lastPopBox.bottom + 4;
 
-          ctx.fillStyle = mixRGB(palette.ink2, acc, 0.22, a);
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(d.label, lxPos + bw * 0.5, lyPos + bh * 0.5 + 0.5);
+          if (!underPopover) {
+            ctx.fillStyle = mixRGB(palette.panel, palette.panel, 0, (showHoverTag ? 0.92 : 0.82) * a);
+            ctx.strokeStyle = mixRGB(palette.rule2, acc, showHoverTag ? 0.72 : 0.35, (showHoverTag ? 0.92 : 0.75) * a);
+            ctx.lineWidth = showHoverTag ? 1.15 : 1;
+            ctx.beginPath();
+            ctx.roundRect(lxPos, lyPos, bw, bh, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = mixRGB(palette.ink2, acc, showHoverTag ? 0.45 : 0.22, a);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(d.label, lxPos + bw * 0.5, lyPos + bh * 0.5 + 0.5);
+          }
         }
       }
-      devScreenAnchors = nextAnchors;
 
       // 6) Active device tf2 coordinate triad + clean tether to floating popover
-      if (focusDevId && mesh.anchors[focusDevId]) {
-        const origin = shiftPt(mesh.anchors[focusDevId], focusDevId);
+      const triadDevId = selectedDevId || hoverDevId;
+      if (triadDevId && mesh.anchors[triadDevId]) {
+        const origin = shiftPt(mesh.anchors[triadDevId], triadDevId);
         const [ox, oy] = project(origin);
         const axLen = 0.12;
         const axes: [Vec3, string][] = [
@@ -1360,38 +1636,38 @@ import { heroRobots } from '../data/hero-robots';
         ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Tether from 3D anchor to floating popover edge
-        if (!popover.hidden && !narrowMedia.matches) {
-          const vpRect = viewport.getBoundingClientRect();
-          const popRect = popover.getBoundingClientRect();
-          if (popRect.width > 0) {
-            const pLeft = popRect.left - vpRect.left;
-            const pRight = popRect.right - vpRect.left;
-            const pTop = popRect.top - vpRect.top;
-            const pBot = popRect.bottom - vpRect.top;
-            const targetX = ox < pLeft ? pLeft : ox > pRight ? pRight : (pLeft + pRight) * 0.5;
-            const targetY = Math.max(pTop + 18, Math.min(pBot - 18, oy));
-
-            const dSpec = activeSpec.devices.find((d) => d.id === focusDevId);
-            const acc = toneRGB(dSpec?.tone || 'devices');
-
-            ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.8, 0.85);
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(ox, oy);
-            ctx.lineTo(targetX, targetY);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            const u = (simTime * 1.1) % 1;
-            const pktX = ox + (targetX - ox) * u;
-            const pktY = oy + (targetY - oy) * u;
-            ctx.fillStyle = mixRGB(acc, acc, 0, 1);
-            ctx.beginPath();
-            ctx.arc(pktX, pktY, 2.8, 0, Math.PI * 2);
-            ctx.fill();
+        // Tether from clicked 3D anchor to floating popover edge
+        if (selectedDevId && !popover.hidden && !narrowMedia.matches && lastPopBox.valid) {
+          const { left: pLeft, right: pRight, top: pTop, bottom: pBot, place } = lastPopBox;
+          let targetX: number;
+          let targetY: number;
+          if (place === 'top' || place === 'bottom') {
+            targetX = Math.max(pLeft + 22, Math.min(pRight - 22, ox));
+            targetY = place === 'top' ? pBot : pTop;
+          } else {
+            targetX = place === 'right' ? pLeft : pRight;
+            targetY = Math.max(pTop + 18, Math.min(pBot - 18, oy));
           }
+
+          const dSpec = activeSpec.devices.find((d) => d.id === selectedDevId);
+          const acc = toneRGB(dSpec?.tone || 'devices');
+
+          ctx.strokeStyle = mixRGB(palette.rule2, acc, 0.8, 0.85);
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(targetX, targetY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const u = (simTime * 1.1) % 1;
+          const pktX = ox + (targetX - ox) * u;
+          const pktY = oy + (targetY - oy) * u;
+          ctx.fillStyle = mixRGB(acc, acc, 0, 1);
+          ctx.beginPath();
+          ctx.arc(pktX, pktY, 2.8, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -1420,9 +1696,15 @@ import { heroRobots } from '../data/hero-robots';
 </script>
 
 <style>
+  :global(.hero .pitch) {
+    position: relative;
+    z-index: 2;
+  }
   .cad-hero {
     margin: 0;
+    padding-bottom: calc(var(--cad-h, 500px) * 0.045);
     position: relative;
+    z-index: 1;
     user-select: none;
   }
   .cad-viewport {
@@ -1431,9 +1713,22 @@ import { heroRobots } from '../data/hero-robots';
     height: var(--cad-h, clamp(410px, 56svh, 505px));
   }
   .cad-canvas {
-    width: 100%;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -260px;
+    width: calc(100% + 520px);
     height: 100%;
     display: block;
+    pointer-events: none;
+  }
+  .cad-hit {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40px;
+    right: -80px;
+    z-index: 2;
     touch-action: pan-y;
     cursor: grab;
   }
@@ -1445,7 +1740,8 @@ import { heroRobots } from '../data/hero-robots';
     justify-content: center;
     gap: 10px;
     flex-wrap: wrap;
-    margin-top: 2px;
+    margin-top: 8px;
+    padding-left: 7%;
   }
   .robot-tabs {
     display: inline-flex;
@@ -1520,7 +1816,8 @@ import { heroRobots } from '../data/hero-robots';
   .ros-popover {
     position: absolute;
     z-index: 20;
-    width: min(378px, calc(100% - 12px));
+    width: 378px;
+    max-width: calc(100vw - 24px);
     background: color-mix(in srgb, var(--panel) 95%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -1743,9 +2040,26 @@ import { heroRobots } from '../data/hero-robots';
     border: 1px solid var(--rule-2);
   }
 
+  @media (max-width: 960px) {
+    .cad-hero {
+      padding-bottom: 0;
+    }
+    .cad-toolbar {
+      padding-left: 0;
+    }
+    .cad-hit {
+      left: 0;
+      right: 0;
+    }
+  }
+
   @media (max-width: 620px) {
     .cad-viewport {
       height: 440px;
+    }
+    .cad-canvas {
+      left: 0;
+      width: 100%;
     }
     .ros-popover {
       left: 8px;
@@ -1753,6 +2067,7 @@ import { heroRobots } from '../data/hero-robots';
       bottom: 8px;
       top: auto;
       width: auto;
+      max-width: none;
       max-height: 62%;
       overflow-y: auto;
     }

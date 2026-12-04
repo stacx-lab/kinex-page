@@ -13,6 +13,8 @@ import Contributors from '../components/Contributors.astro';
 import BenchmarkResults from '../components/BenchmarkResults.astro';
 import PhysicalRSI from '../components/PhysicalRSI.astro';
 import SectionHead from '../components/SectionHead.astro';
+import { benchmark, astraComparison } from '../data/benchmark';
+import rsi from '../data/physical-rsi.json';
 import { site } from '../config';
 import { url } from '../lib/url';
 
@@ -25,10 +27,10 @@ const paths = [
 <Base bodyClass="home">
   <main id="main">
     <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero-in">
+      <div class="wrap hero-in">
         <div class="pitch">
           <h1 id="hero-heading">
-            <span class="h-line l1">One agent</span>
+            <span class="h-line l1">One Agent</span>
             <span class="h-for"><span>for</span></span>
             <span class="h-line hl">Any Robot</span>
           </h1>
@@ -46,27 +48,27 @@ const paths = [
     <VideoGallery />
 
     <section class="wrap sec" id="architecture" aria-labelledby="architecture-heading">
-      <SectionHead n="02" label="Architecture" title="Three layers between a coding agent and the physical world." id="architecture-heading">
-        <strong>Devices</strong> expose what the robot can do as typed ROS 2 interfaces. The <strong>graph</strong> is the Python the agent submits to perceive, compute and control. <strong>Skills</strong> carry reusable procedures — written by hand or distilled from experience. Results and images flow back, and the agent decides what to do next.
+      <SectionHead n="02" title="Three layers between a coding agent and the physical world." id="architecture-heading">
+        <strong>Control code</strong> goes out, observations come back — one closed loop across hardware and simulation.
       </SectionHead>
       <ArchDiagram />
     </section>
 
     <section class="wrap sec" id="graph" aria-labelledby="graph-heading">
-      <SectionHead n="03" label="Graph" title="Interactive control, one graph at a time. Programs, when it works." id="graph-heading">
-        Kinex has no fixed menu of motion commands and no controller written up front. At each step the agent <strong>submits a graph</strong>: a short program that wires device operations and library functions together, runs with <code>exec</code> and returns a result and images. The agent reads them and submits the next one. A sequence that works is saved as a <strong>standalone task program</strong> and runs again with <a href={url('/docs/programs/')}><code>/exec</code></a>, no model needed.
+      <SectionHead n="03" title="Interactive control, one graph at a time. Programs, when it works." id="graph-heading">
+        No fixed command menu or pre-built controller — each step runs a <strong>graph</strong> via <code>exec</code>, reads back results and images, and plans the next. Working sequences save as a <strong>standalone task program</strong> and rerun with <a href={url('/docs/programs/')}><code>/exec</code></a>, no model needed.
       </SectionHead>
       <GraphSession />
 
       <div class="part">
         <h3>Inside one graph.</h3>
-        <p class="section-copy">Every graph has the same shape: observe, compute, command, wait, verify, report. Pick a step to see the lines that carry it out.</p>
+        <p class="section-copy">Every graph follows the same loop: observe, compute, command, wait, verify, report.</p>
         <ProgramLoop />
       </div>
 
       <div class="part">
         <h3>A system of devices, not a monolithic robot.</h3>
-        <p class="section-copy">A robot is a set of independent devices: a base, a torso, arms, grippers, cameras. Each graph composes the ones the task needs, which is why the same agent works across embodiments. If a camera is missing, it reads the ones that remain and plans around that.</p>
+        <p class="section-copy">Each graph composes only the devices a task needs, spanning embodiments and planning around missing cameras.</p>
         <DeviceDiagram />
         <div class="kinds">
           <h4>Configurations Kinex has run</h4>
@@ -76,19 +78,23 @@ const paths = [
     </section>
 
     <section class="wrap sec" id="environments" aria-labelledby="environments-heading">
-      <SectionHead n="04" label="Environments" title="The same contract in simulation and on hardware." id="environments-heading">
-        A simulated arm and a real one are the same kind of device, with the same operations and the same clock interface. What the agent works out in simulation carries over.
+      <SectionHead n="04" title="The same contract in simulation and on hardware." id="environments-heading">
+        Simulated and real devices share identical operations and <code>world</code> clock — what works in simulation carries over.
       </SectionHead>
       <Environments />
     </section>
 
     <section class="wrap sec" id="benchmark-results" aria-labelledby="benchmark-heading">
-      <SectionHead n="05" label="Benchmark" title="Zero-shot manipulation, measured." id="benchmark-heading" />
+      <SectionHead n="05" title="Zero-shot manipulation, measured." id="benchmark-heading">
+        Across <strong>{benchmark.tasks} tasks</strong> in LIBERO, RoboTwin, and RoboDojo, <strong>Kinex</strong> (v1.0.0) lifts zero-shot success from {astraComparison.baselineSuccessRate.toFixed(1)}% to <strong>{astraComparison.kinexSuccessRate.toFixed(1)}%</strong> at <strong class="nowrap">{astraComparison.costReductionPercent.toFixed(1)}% lower cost</strong> than Codex + Bare action API.
+      </SectionHead>
       <BenchmarkResults />
     </section>
 
     <section class="wrap sec" id="physical-rsi" aria-labelledby="rsi-heading">
-      <SectionHead n="06" label="Self-improvement" title="Robots that learn from their own experience." id="rsi-heading" />
+      <SectionHead n="06" title="Robots that learn from their own experience." id="rsi-heading">
+        <code>/code-as-policy</code> refines task programs across seeds and layouts; <code>/code-as-skill</code> distills reusable skills and <code>kinex.lib</code> code across tasks. On RoboCasa (<a href={rsi.source}><strong>Physical RSI</strong></a>), {rsi.rounds} rounds distilled <strong>{rsi.skills} skills and {rsi.functions} functions</strong> — solving all {rsi.tasks} tasks.
+      </SectionHead>
       <PhysicalRSI />
     </section>
 
@@ -114,7 +120,7 @@ const paths = [
 </Base>
 
 <style>
-  /* ── hero: one full screen ───────────────────────────── */
+  /* ── hero: exact one-screen height, symmetric top/bottom air, unified width ── */
   .hero {
     position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--rule);
     min-height: calc(100svh - var(--topbar));
@@ -124,27 +130,26 @@ const paths = [
       radial-gradient(ellipse 38% 46% at 14% 88%, color-mix(in srgb, var(--devices) 8%, transparent), transparent 72%),
       var(--wash);
   }
-  /* Hero measures live on <body> so the top bar can line up with them. */
+  /* Shared horizontal track across top bar, hero, and every homepage section. */
   :global(body.home) {
-    /* Robot stage fills the screen height, minus the toolbar and breathing room. */
-    --cad-h: clamp(440px, calc(100svh - var(--topbar) - 160px), 1000px);
-    /* The stage hugs the robot rather than filling half the screen. */
-    --stage-w: calc(var(--cad-h) * 0.9);
-    --pitch-w: clamp(520px, 36vw, 880px);
-    --hero-gap: clamp(40px, 5vw, 140px);
-    /* From the headline's left edge to the robot's outer edge (the stage keeps ~10% inner margin). */
-    --home-bar-w: calc(var(--pitch-w) + var(--hero-gap) + var(--stage-w) * 0.9 + 2 * var(--gutter-wide));
+    --gutter-wide: clamp(24px, 4.2vw, 64px);
+    --home-bar-w: 1520px;
+    --cad-h: clamp(420px, calc(100svh - var(--topbar) - 180px), 740px);
+    --hero-gap: clamp(36px, 4.5vw, 84px);
+  }
+  :global(body.home .wrap) {
+    max-width: var(--home-bar-w);
+    padding-inline: var(--gutter-wide);
   }
   .hero-in {
-    width: 100%; padding-inline: var(--gutter-wide); padding-block: clamp(32px, 4svh, 56px);
-    /* Text and robot sit as one centred pair. The text track carries a lead-in equal to
-       the stage's own inner margin, so the outer edges of the pair balance. */
-    display: grid; align-items: center; justify-content: center;
-    grid-template-columns: minmax(0, calc(var(--pitch-w) + var(--stage-w) * 0.1)) minmax(0, var(--stage-w));
+    width: 100%;
+    padding-block: clamp(20px, 2.6svh, 36px);
+    display: grid; align-items: center;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
     column-gap: var(--hero-gap);
   }
   .pitch {
-    min-width: 0; width: min(100%, var(--pitch-w)); justify-self: end; container-type: inline-size;
+    min-width: 0; width: 100%; container-type: inline-size;
     animation: rise .7s cubic-bezier(.2,.7,.2,1) both;
   }
   .hero :global(.cad-hero) { animation: rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
@@ -222,19 +227,20 @@ const paths = [
 
   @media (max-width: 960px) {
     .hero { min-height: 0; }
-    :global(body.home) { --cad-h: clamp(420px, 64vw, 580px); }
-    .hero-in { grid-template-columns: minmax(0, 1fr); padding-block: 44px 32px; gap: 36px; }
-    .pitch { width: min(100%, 600px); justify-self: center; }
+    :global(body.home) { --cad-h: clamp(400px, 62vw, 540px); }
+    .hero-in { grid-template-columns: minmax(0, 1fr); padding-block: 36px; gap: 32px; }
+    .pitch { width: min(100%, 620px); justify-self: center; }
   }
 
   /* ── sections ─────────────────────────────────────────── */
   .sec { padding-top: 88px; scroll-margin-top: 20px; }
   .sec :global(.sh-lead code) { font-size: 0.86em; padding: 0.1em 0.38em; border-radius: 4px; background: var(--bg-2); border: 1px solid var(--rule); }
-  .part { margin-top: 72px; }
-  .part h3 { margin: 0 0 12px; font-size: 24px; letter-spacing: -0.02em; font-weight: 600; }
-  .section-copy { color: var(--ink-2); margin: 0 0 28px; line-height: 1.7; max-width: 780px; }
-  .kinds { margin-top: 36px; }
-  .kinds h4 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+  .nowrap { white-space: nowrap; }
+  .part { margin-top: 64px; }
+  .part h3 { margin: 0 0 10px; font-size: 24px; letter-spacing: -0.02em; font-weight: 600; }
+  .section-copy { color: var(--ink-2); margin: 0 0 22px; line-height: 1.65; max-width: 920px; text-wrap: pretty; }
+  .kinds { margin-top: 48px; }
+  .kinds h4 { margin: 0 0 18px; font-size: 19px; letter-spacing: -0.018em; font-weight: 600; }
 
   /* ── closing call ─────────────────────────────────────── */
   .start { padding-top: 88px; }

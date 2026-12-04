@@ -1,14 +1,14 @@
 ---
 const devices = [
-  { id: 'head-camera', name: 'Head camera', type: 'rgbd', detail: 'Color and depth observations provide the measurements used to estimate a target position.' },
-  { id: 'left-camera', name: 'Left wrist camera', type: 'rgb', detail: 'A close view from the left wrist provides another viewpoint for inspection and verification.' },
-  { id: 'right-camera', name: 'Right wrist camera', type: 'rgb', detail: 'A close view from the right wrist moves with the arm, helping verify the approach and grasp.' },
-  { id: 'base', name: 'Mobile base', type: 'locomotion', detail: 'Moves the platform. Control code coordinates base commands with manipulation and reads back its state.' },
-  { id: 'torso', name: 'Torso', type: 'joint', detail: 'Positions the upper body to bring the arms into reach, with joint state available as feedback.' },
-  { id: 'left-arm', name: 'Left arm', type: 'joint', detail: 'An independently controlled arm that can manipulate an object or reposition a wrist camera.' },
-  { id: 'right-arm', name: 'Right arm', type: 'joint', detail: 'Receives the motion command in this example and moves its end effector toward the target.' },
-  { id: 'left-gripper', name: 'Left gripper', type: 'gripper', detail: 'Opens and closes independently of the left arm so control code can compose different grasping workflows.' },
-  { id: 'right-gripper', name: 'Right gripper', type: 'gripper', detail: 'Closes after the right arm reaches the target. Device results and observations return to the agent.' },
+  { id: 'head-camera', name: 'Head camera', type: 'rgbd', detail: 'Streams RGB-D views to locate the target in 3D.' },
+  { id: 'left-camera', name: 'Left wrist camera', type: 'rgb', detail: 'Close-up wrist view for inspection and clearance checks.' },
+  { id: 'right-camera', name: 'Right wrist camera', type: 'rgb', detail: 'Moves with the right arm to verify approach and grasp.' },
+  { id: 'base', name: 'Mobile base', type: 'locomotion', detail: 'Drives the platform and reports odometry state.' },
+  { id: 'torso', name: 'Torso', type: 'joint', detail: 'Positions the upper body to extend arm reach.' },
+  { id: 'left-arm', name: 'Left arm', type: 'joint', detail: 'Manipulates objects or aims the left wrist camera.' },
+  { id: 'right-arm', name: 'Right arm', type: 'joint', detail: 'Tracks the commanded trajectory toward the target.' },
+  { id: 'left-gripper', name: 'Left gripper', type: 'gripper', detail: 'Actuates independently for bimanual handoffs and holds.' },
+  { id: 'right-gripper', name: 'Right gripper', type: 'gripper', detail: 'Closes on the target and reports grasp state.' },
 ];
 // Coordinates are illustrative, not a calibrated robot model.
 const feedback = [
@@ -17,16 +17,16 @@ const feedback = [
   ['right-arm', 425, 181], ['left-gripper', 573, 264], ['right-gripper', 412, 250],
 ] as const;
 ---
-<figure class="device-diagram" data-device-diagram aria-label="A continuous camera-to-grasp control loop">
-  <div class="diagram-top">
-    <span class="diagram-label">One coordinated grasp</span>
-    <div class="legend"><span class="command-key">Control</span><span class="feedback-key">Observations &amp; feedback</span></div>
-    <div class="playback-controls" data-flow-controls hidden>
-      <button type="button" data-flow-pause>Pause</button>
-      <button type="button" data-flow-replay aria-label="Replay the control loop">↻ Replay</button>
+<div class="device-showcase" data-device-diagram>
+  <figure class="device-stage" aria-label="A continuous camera-to-grasp control loop">
+    <div class="diagram-top">
+      <span class="diagram-label"><b>loop</b> one coordinated grasp · 9 interfaces</span>
+      <div class="legend"><span class="command-key">Control</span><span class="feedback-key">Observations &amp; feedback</span></div>
+      <div class="playback-controls" data-flow-controls hidden>
+        <button type="button" data-flow-pause>Pause</button>
+        <button type="button" data-flow-replay aria-label="Replay the control loop">↻ Replay</button>
+      </div>
     </div>
-  </div>
-  <div class="diagram-body">
     <div class="flow-view">
       <svg viewBox="0 0 660 430" role="img" aria-labelledby="device-flow-title device-flow-description">
         <title id="device-flow-title">Camera observations become coordinated robot actions</title>
@@ -116,21 +116,25 @@ const feedback = [
           {feedback.map(([id]) => <circle r="3" data-flow-packet={`return-${id}`} class="feedback-packet" />)}
         </g>
       </svg>
-      <p class="flow-summary" data-flow-summary>Camera observations → target position → arm motion → grasp → feedback</p>
     </div>
-    <aside class="device-bank" aria-label="Robot devices">
-      <div class="bank-title">Devices <span>9 interfaces</span></div>
-      <div class="device-list">
-        {devices.map((device, i) => (
-          <button type="button" class:list={['device-chip', { 'is-selected': i === 0 }]} data-device-select={device.id} data-device-detail={device.detail} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="device-inspection">
-            <span>{device.name}</span><small>{device.type}</small>
+    <figcaption class="flow-summary" data-flow-summary>Cameras stream images and depth to the agent.</figcaption>
+  </figure>
+
+  <aside class="device-rail" aria-label="Robot devices">
+    <ul class="device-list">
+      {devices.map((device, i) => (
+        <li>
+          <button type="button" class:list={['device-row', { 'is-selected': i === 0 }]} data-device-select={device.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+            <span class="sig-dot" aria-hidden="true"><i></i></span>
+            <span class="dev-name">{device.name}</span>
+            <span class="dev-type">{device.type}</span>
+            <span class="dev-detail">{device.detail}</span>
           </button>
-        ))}
-      </div>
-      <p class="device-inspection" id="device-inspection" aria-live="polite"><strong data-device-name>{devices[0].name}.</strong> <span data-device-description>{devices[0].detail}</span></p>
-    </aside>
-  </div>
-</figure>
+        </li>
+      ))}
+    </ul>
+  </aside>
+</div>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-device-diagram]').forEach(diagram => {
@@ -174,12 +178,12 @@ const feedback = [
       if (action !== lastAction) {
         lastAction = action; diagram.dataset.flow = action;
         const labels: Record<string, [string, string]> = {
-          observe: ['Reads camera observations', 'Cameras send images and depth to the agent.'],
-          compute: ['Computes target position', 'The agent estimates the target position and plans the approach.'],
-          move: ['Submits a motion graph', 'The graph sends the motion command; the arm moves toward the target.'],
-          grasp: ['Commands the grasp', 'The gripper closes after the arm reaches the target.'],
-          feedback: ['Checks device feedback', 'Images, measured state, and execution results return to the agent.'],
-          reset: ['Ready for the next action', 'The agent uses the feedback to decide what to do next.'],
+          observe: ['Reads camera observations', 'Cameras stream images and depth to the agent.'],
+          compute: ['Computes target position', 'Estimates the target pose and plans the approach.'],
+          move: ['Submits a motion graph', 'exec sends the motion command; the arm approaches the target.'],
+          grasp: ['Commands the grasp', 'Closes the gripper once the arm reaches the target.'],
+          feedback: ['Checks device feedback', 'Fresh images, measured state, and results return to the agent.'],
+          reset: ['Ready for the next step', 'Feedback closes the loop for the next graph.'],
         };
         activity.textContent = labels[action][0]; summary.textContent = labels[action][1];
         const active = action === 'observe' ? ['head-camera', 'left-camera', 'right-camera'] : action === 'move' ? ['right-arm'] : action === 'grasp' ? ['right-gripper'] : action === 'feedback' ? feedbackIds : [];
@@ -210,13 +214,20 @@ const feedback = [
     };
     pause.addEventListener('click', () => { paused = !paused; updatePlayback(); });
     replay.addEventListener('click', () => { elapsed = 0; paused = false; draw(0); updatePlayback(); });
-    deviceButtons.forEach(button => button.addEventListener('click', () => {
-      deviceButtons.forEach(other => { other.classList.toggle('is-selected', other === button); other.setAttribute('aria-pressed', String(other === button)); });
-      parts.forEach(part => part.classList.toggle('is-selected', part.dataset.robotDevice === button.dataset.deviceSelect));
-      diagram.querySelector<HTMLElement>('[data-device-name]')!.textContent = button.querySelector('span')!.textContent + '.';
-      diagram.querySelector<HTMLElement>('[data-device-description]')!.textContent = button.dataset.deviceDetail!;
+    const selectDevice = (id: string) => {
+      deviceButtons.forEach(other => {
+        const active = other.dataset.deviceSelect === id;
+        other.classList.toggle('is-selected', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+      parts.forEach(part => part.classList.toggle('is-selected', part.dataset.robotDevice === id));
       paused = true; updatePlayback();
-    }));
+    };
+    deviceButtons.forEach(button => button.addEventListener('click', () => selectDevice(button.dataset.deviceSelect!)));
+    parts.forEach(part => {
+      part.style.cursor = 'pointer';
+      part.addEventListener('click', () => selectDevice(part.dataset.robotDevice!));
+    });
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updatePlayback(); }, { threshold: .15 }).observe(diagram);
     document.addEventListener('visibilitychange', updatePlayback);
     motion.addEventListener('change', () => { elapsed = 0; draw(0); updatePlayback(); });
@@ -225,19 +236,33 @@ const feedback = [
 </script>
 
 <style>
-  .device-diagram { --signal: var(--accent); max-width: 860px; margin: 0 auto; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); overflow: hidden; }
-  .device-diagram[data-flow='observe'], .device-diagram[data-flow='feedback'] { --signal: var(--ok); }
+  .device-showcase {
+    --signal: var(--accent);
+    --c: var(--devices);
+    display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
+    gap: clamp(20px, 2.2vw, 30px); align-items: stretch;
+  }
+  .device-showcase[data-flow='observe'], .device-showcase[data-flow='feedback'] { --signal: var(--ok); }
   [hidden] { display: none !important; }
-  .diagram-top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--rule); }
-  .diagram-label { color: var(--ink-2); font: 11px var(--font-mono); }
-  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 10px; }
-  .legend span::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin-right: 5px; background: currentColor; }
+  .device-stage {
+    margin: 0; min-width: 0; display: flex; flex-direction: column;
+    border: 1px solid var(--rule); border-radius: 14px;
+    background: var(--panel); overflow: hidden; box-shadow: var(--shadow);
+  }
+  .diagram-top {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 38px;
+    padding: 6px 14px; border-bottom: 1px solid var(--rule); background: var(--bg-2);
+  }
+  .diagram-label { color: var(--ink-2); font: 11.5px var(--font-mono); letter-spacing: var(--tracking); }
+  .diagram-label b { color: var(--devices); font-weight: 700; margin-right: 5px; }
+  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 11px; color: var(--ink-2); }
+  .legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: currentColor; vertical-align: 1px; }
   .command-key { color: var(--accent-ink); } .feedback-key { color: var(--ok); }
   .playback-controls { display: flex; gap: 6px; }
-  .playback-controls button { border: 1px solid var(--rule); border-radius: 4px; padding: 3px 7px; background: var(--bg); color: var(--ink-2); font: 11px var(--font-body); cursor: pointer; }
-  .diagram-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; }
-  .flow-view { min-width: 0; padding: 8px 8px 12px; }
-  svg { display: block; width: 100%; height: auto; }
+  .playback-controls button { border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; background: var(--panel); color: var(--ink-2); font: 11.5px var(--font-body); cursor: pointer; }
+  .playback-controls button:hover { color: var(--ink); border-color: var(--rule-2); }
+  .flow-view { min-width: 0; flex: 1; display: flex; align-items: center; padding: 8px 14px 4px; }
+  svg { display: block; width: 100%; max-height: 390px; height: auto; margin: 0 auto; }
   .flow-path, .feedback-branch { fill: none; stroke-width: 1.3; stroke: var(--rule-2); }
   .observation-path, .return-path { marker-end: url(#device-feedback-arrow); }
   .command-path { marker-end: url(#device-command-arrow); }
@@ -276,31 +301,117 @@ const feedback = [
   [data-flow='compute'] .target-reticle { opacity: 1; }
   .packets circle { opacity: 0; }
   .feedback-packet { fill: var(--ok); } .command-packet { fill: var(--accent); }
-  .flow-summary { margin: 0 12px; min-height: 3em; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
-  .device-bank { align-self: stretch; border-left: 1px solid var(--rule); padding: 14px 12px 12px; }
-  .bank-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; font-size: 15px; font-weight: 600; }
-  .bank-title span { color: var(--ink-3); font-size: 10px; font-weight: 400; }
-  .device-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .device-chip { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; min-width: 0; border: 1px solid var(--rule); border-radius: 4px; padding: 6px; background: var(--bg); color: var(--ink-2); cursor: pointer; font: 11px/1.35 var(--font-body); }
-  .device-chip small { flex-shrink: 0; color: var(--ink-3); font: 9px var(--font-mono); }
-  .device-chip:hover, .device-chip.is-selected { border-color: var(--accent); }
-  .device-chip.is-flowing { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 6%, var(--panel)); }
-  .device-inspection { font-size: 11px; line-height: 1.6; color: var(--ink-2); margin: 14px 0 0; }
-  .device-inspection strong { color: var(--ink); font-weight: 600; }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  @media (max-width: 760px) {
-    .diagram-body { grid-template-columns: minmax(0, 1fr); }
-    .device-bank { border-left: 0; border-top: 1px solid var(--rule); padding: 14px 16px; }
-    .device-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .device-inspection { min-height: 3.2em; }
+  .flow-summary {
+    margin: 0; padding: 9px 14px; border-top: 1px solid var(--rule);
+    font-size: 13px; line-height: 1.5; color: var(--ink-2);
+  }
+  .device-rail { min-width: 0; display: flex; }
+  .device-list {
+    position: relative; list-style: none; margin: 0; padding: 0; flex: 1;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 1px;
+  }
+  .device-list::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+    border-radius: 999px; background: color-mix(in srgb, var(--ink) 8.5%, transparent); pointer-events: none;
+  }
+  :global(:root[data-theme='dark']) .device-list::before {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .device-list li { display: flex; flex: 1; }
+  .device-list li:has(.device-row.is-selected) { flex: 1.5; }
+  .device-row {
+    position: relative;
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 3px 10px;
+    width: 100%; text-align: left; padding: 4px 12px 4px 18px; font: inherit; color: inherit; cursor: pointer;
+    background: transparent; border: 0; border-radius: 0 10px 10px 0;
+    transition: background 180ms ease, color 150ms ease;
+  }
+  .device-row::before {
+    content: ''; position: absolute; left: -0.5px; top: 0; bottom: 0; width: 2px;
+    border-radius: 999px; background: color-mix(in srgb, var(--c) 50%, var(--panel));
+    opacity: 0; transform: scaleY(0.45);
+    transition: opacity 180ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1), background 180ms ease;
+  }
+  .sig-dot {
+    display: inline-grid; place-items: center; width: 16px; height: 16px;
+  }
+  .sig-dot i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--rule-2);
+    transition: background 150ms, box-shadow 150ms;
+  }
+  .dev-name { font-size: 14px; line-height: 1.3; letter-spacing: -0.015em; font-weight: 500; color: var(--ink-2); transition: color 150ms; }
+  .dev-type {
+    padding: 2px 7.5px; border-radius: 999px; border: 1px solid transparent;
+    font: 10.5px/1.3 var(--font-mono); color: var(--ink-3); background: transparent;
+    white-space: nowrap; text-align: right; transition: background 150ms, color 150ms, border-color 150ms;
+  }
+  .dev-detail { display: none; grid-column: 2 / -1; font-size: 12.8px; line-height: 1.42; color: var(--ink-2); padding: 1px 0 2px; }
+  .device-row:hover {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.52) 0%, rgb(255 255 255 / 0) 88%);
+  }
+  :global(:root[data-theme='dark']) .device-row:hover {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.035) 0%, transparent 88%);
+  }
+  .device-row:hover::before { opacity: 0.3; transform: scaleY(0.7); background: var(--ink-3); }
+  .device-row:hover .dev-name { color: var(--ink); }
+  .device-row.is-flowing::before { opacity: 0.32; transform: scaleY(0.74); background: color-mix(in srgb, var(--signal) 50%, var(--panel)); }
+  .device-row.is-flowing .sig-dot i {
+    background: color-mix(in srgb, var(--signal) 78%, var(--panel));
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--signal) 14%, transparent);
+  }
+  .device-row.is-flowing .dev-type { color: var(--signal); }
+  .device-row.is-selected {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--c) 3%, rgb(255 255 255 / 0.68)) 0%,
+      rgb(255 255 255 / 0.36) 48%,
+      rgb(255 255 255 / 0) 92%
+    );
+    padding-block: 7px;
+  }
+  :global(:root[data-theme='dark']) .device-row.is-selected {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--c) 8%, transparent) 0%,
+      color-mix(in srgb, var(--c) 2.5%, transparent) 50%,
+      transparent 92%
+    );
+  }
+  .device-row.is-selected::before {
+    opacity: 1; transform: scaleY(1);
+    background: color-mix(in srgb, var(--c) 50%, var(--panel));
+  }
+  :global(:root[data-theme='dark']) .device-row.is-selected::before {
+    background: color-mix(in srgb, var(--c) 58%, transparent);
+  }
+  .device-row.is-selected .sig-dot i {
+    background: color-mix(in srgb, var(--c) 78%, var(--panel));
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--c) 15%, transparent);
+  }
+  .device-row.is-selected .dev-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .device-row.is-selected .dev-type {
+    color: var(--c); font-weight: 500;
+    background: color-mix(in srgb, var(--c) 7%, #ffffff);
+    border-color: color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  :global(:root[data-theme='dark']) .device-row.is-selected .dev-type {
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    border-color: color-mix(in srgb, var(--c) 28%, transparent);
+  }
+  .device-row.is-selected .dev-detail { display: block; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+  @media (max-width: 1100px) {
+    .device-showcase { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 22px; }
+  }
+  @media (max-width: 860px) {
+    .device-showcase { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .flow-summary { min-height: 3em; }
   }
   @media (max-width: 480px) {
-    .diagram-top { gap: 10px; padding: 12px; }
+    .diagram-top { gap: 8px; padding: 8px 12px; }
     .diagram-label { flex-basis: 100%; }
-    .legend { margin-left: 0; gap: 10px; font-size: 9px; }
+    .legend { margin-left: 0; gap: 10px; font-size: 10px; }
     .playback-controls { margin-left: auto; }
-    .flow-view { padding: 8px 2px 12px; }
-    .flow-summary { font-size: 11px; }
-    .device-bank { padding: 12px; }
+    .flow-view { padding: 8px 6px 4px; }
   }
 </style>

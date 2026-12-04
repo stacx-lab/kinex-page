@@ -1,183 +1,568 @@
 ---
-// Theme-aware redraw of kinex/assets/architecture-*.svg. On the landing page the three
-// layer cards below the figure light up their layer; docs pages embed the figure alone.
+// Interactive 3-column architecture diagram on a flat CSS Grid (zero subgrid quirks) with hover examples.
 import { url } from '../lib/url';
 interface Props { diagramOnly?: boolean }
 const { diagramOnly = false } = Astro.props;
-const layers = [
-  { id: 'skills', name: 'Skills', what: 'Procedures, calibration and distilled know-how', chips: ['setup-device', 'calibrate-*', 'learned'], y: 84, href: '/docs/skills/',
-    more: 'Written procedures loaded on demand — shipped with Kinex, written for your lab or distilled from trials with /code-as-skill.' },
-  { id: 'graph', name: 'Graph', what: 'Python the agent submits to perceive and control', chips: ['exec', 'device · world', 'kinex.lib'], y: 214, href: '/docs/graph/',
-    more: 'The agent submits a graph, runs it with exec and reads back a result and images. Then the next one. Graphs that work are saved as programs.' },
-  { id: 'devices', name: 'Devices', what: 'Typed ROS 2 interfaces, profiles and nodes', chips: ['arm', 'camera', 'sam3', 'world'], y: 400, href: '/docs/devices/',
-    more: 'Arms, cameras, models and a clock, each a set of ROS 2 topics, services and actions described by a profile.' },
+
+type ExampleLine = { k: string; t: string; v?: string; kw?: string; cmt?: string };
+type LayerSpec = {
+  id: string;
+  name: string;
+  what: string;
+  chips: string[];
+  href: string;
+  example: { file: string; tag: string; note: string; lines: ExampleLine[] };
+};
+
+const layers: LayerSpec[] = [
+  {
+    id: 'skills',
+    name: 'Skills',
+    what: 'Procedures, calibration and distilled know-how',
+    chips: ['setup-device', 'calibrate-*', 'learned'],
+    href: '/docs/skills/',
+    example: {
+      file: '.kinex/skills/hang-mug/SKILL.md',
+      tag: 'procedure',
+      note: 'Hand-written or distilled via /code-as-skill.',
+      lines: [
+        { k: 'dim', t: '---' },
+        { k: 'key', t: 'name: ', v: 'hang-mug' },
+        { k: 'key', t: 'description: ', v: 'Hang mug on peg & verify support' },
+        { k: 'dim', t: '---' },
+        { k: 'num', t: '1. ', v: 'Align handle normal to peg via wrist cam.' },
+        { k: 'num', t: '2. ', v: 'Advance 4 cm on peg axis; stop if F > 6 N.' },
+        { k: 'num', t: '3. ', v: 'Confirm peg clears handle before release.' },
+      ],
+    },
+  },
+  {
+    id: 'graph',
+    name: 'Graph',
+    what: 'Python the agent submits to perceive and control',
+    chips: ['exec', 'device · world', 'kinex.lib'],
+    href: '/docs/graph/',
+    example: {
+      file: 'exec · reach_and_verify.py',
+      tag: 'closed-loop',
+      note: 'Synthesized per step; saved to .kinex/programs/.',
+      lines: [
+        { k: 'code', t: 'q0   = (', kw: 'await ', v: 'arm.topic("joint_state").next()).q' },
+        { k: 'code', t: 'plan = lib.motion.trajectory(joints, q0, goal)' },
+        { k: 'kw',   t: 'await ', v: 'arm.action("move").call(plan)  ', cmt: '# command' },
+        { k: 'kw',   t: 'await ', v: 'world.wait(0.2)                ', cmt: '# clock' },
+        { k: 'code', t: 'img, _ = ', kw: 'await ', v: 'lib.images.camera_frame("wrist")' },
+        { k: 'fn',   t: 'finish', v: '({"err": err}, file=[img])     ', cmt: '# report' },
+      ],
+    },
+  },
+  {
+    id: 'devices',
+    name: 'Devices',
+    what: 'Typed ROS 2 interfaces, profiles and nodes',
+    chips: ['arm', 'camera', 'sam3', 'world'],
+    href: '/docs/devices/',
+    example: {
+      file: '.kinex/devices/arm/profile.yaml',
+      tag: 'ROS 2',
+      note: 'Same ROS 2 contract in simulation and hardware.',
+      lines: [
+        { k: 'key', t: 'name: ', v: 'arm  ', cmt: '# type: joint (arm.urdf → flange)' },
+        { k: 'key', t: 'frames: ', v: '{ base: { parent: world:base } }' },
+        { k: 'key', t: 'operations:', v: '' },
+        { k: 'op',  t: '  joint_state: ', v: 'topic   .../joint_state ', cmt: '# State' },
+        { k: 'op',  t: '  move:        ', v: 'action  .../move        ', cmt: '# Goal' },
+        { k: 'op',  t: '  stop:        ', v: 'service .../stop        ', cmt: '# Halt' },
+      ],
+    },
+  },
 ];
+
 const environments = [
-  { name: 'Hardware', lines: ['Arms, grippers, bases,', 'cameras and sensors'], y: 84 },
-  { name: 'Simulators', lines: ['Kinex-Sim worlds on', 'the same contract'], y: 236 },
-  { name: 'Neural models', lines: ['Vision, VLA and WAM', 'models as devices'], y: 388 },
+  { name: 'Hardware', desc: 'Arms, grippers, bases, cameras and sensors', chips: ['URDF', 'ros2_control'] },
+  { name: 'Simulators', desc: 'Kinex-Sim worlds on the exact same contract', chips: ['MuJoCo', 'world clock'] },
+  { name: 'Neural models', desc: 'Vision, VLA and WAM models served as devices', chips: ['SAM3', 'FastWAM'] },
 ];
-const hosts = [
-  { name: 'Kinex', x: 40, y: 420, w: 62 }, { name: 'Pi', x: 110, y: 420, w: 40 },
-  { name: 'Claude Code', x: 40, y: 452, w: 104 }, { name: 'Codex', x: 152, y: 452, w: 62 },
-];
-// Chip widths follow the monospace advance (about 7.3 units per character at 12px).
-const chipWidth = (text: string) => Math.round(text.length * 7.3 + 22);
-const chipRow = (chips: string[], x: number) => chips.reduce<{ text: string; x: number; w: number }[]>((row, text) => {
-  const last = row.at(-1);
-  return [...row, { text, x: last ? last.x + last.w + 8 : x, w: chipWidth(text) }];
-}, []);
+
+const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
 ---
 <div class:list={['arch', { 'diagram-only': diagramOnly }]}>
-  <div class="figure" tabindex={0} role="group" aria-label="Kinex architecture diagram">
-    <svg viewBox="0 0 1000 560" role="img" aria-labelledby="arch-t arch-d">
-      <title id="arch-t">Kinex: skills, graph and devices</title>
-      <desc id="arch-d">A coding agent loads skills, runs graph programs through exec and calls devices directly; both return results. Programs operate devices and receive their observations. Device nodes exchange commands and feedback with hardware, simulators and neural models.</desc>
-      <defs>
-        <marker id="arch-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9Z" class="head" /></marker>
-        <marker id="arch-head-back" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9Z" class="head back" /></marker>
-        <pattern id="arch-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.1" class="dot" /></pattern>
-      </defs>
-      <rect width="1000" height="560" rx="22" class="canvas" />
-      <rect width="1000" height="560" rx="22" fill="url(#arch-dots)" />
+  <div class="figure" role="group" aria-label="Kinex architecture diagram">
+    <div class="board">
+      <svg class="flow-defs" aria-hidden="true" width="0" height="0">
+        <defs>
+          <marker id="arch-arr" viewBox="0 0 10 10" refX="7.3" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="var(--ink-3)" />
+          </marker>
+          <marker id="arch-arr-ret" viewBox="0 0 10 10" refX="7.3" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M1 1.5L8.5 5L1 8.5Z" fill="var(--accent)" />
+          </marker>
+        </defs>
+      </svg>
 
-      <g class="agent">
-        <rect x="22" y="84" width="204" height="432" rx="14" />
-        <text x="40" y="118" class="lbl">Agent</text>
-        <text x="40" y="150" class="h">Coding agent</text>
-        {['Reasons and plans', 'Submits graphs', 'Interprets results'].map((line, i) => (
-          <g><circle cx="45" cy={187 + i * 28} r="3" class="bullet" /><text x="60" y={192 + i * 28} class="b">{line}</text></g>
-        ))}
-        <path d="M40 378H208" class="divider" />
-        <text x="40" y="404" class="lbl">Runs in</text>
-        {hosts.map((host) => (
-          <g class="chip"><rect x={host.x} y={host.y} width={host.w} height="24" rx="12" /><text x={host.x + host.w / 2} y={host.y + 16} text-anchor="middle">{host.name}</text></g>
-        ))}
-      </g>
+      <!-- Three column background frames spanning rows 1..9 -->
+      <div class="col-bg bg-agent" aria-hidden="true"></div>
+      <div class="col-bg bg-kinex" aria-hidden="true"></div>
+      <div class="col-bg bg-env" aria-hidden="true"></div>
 
-      <g class="kinex">
-        <rect x="296" y="22" width="404" height="516" rx="18" class="frame" />
-        <image class="day" href={url('/img/kinex-logo-text-day.svg')} x="314" y="40" width="102" height="24" />
-        <image class="night" href={url('/img/kinex-logo-text-night.svg')} x="314" y="40" width="102" height="24" />
-        <text x="682" y="57" text-anchor="end" class="lbl">Robotics harness</text>
-      </g>
+      <!-- Column 1: Agent -->
+      <div class="col-head head-agent">
+        <span class="col-lbl">Agent</span>
+      </div>
 
-      {layers.map((layer) => (
-        <g class={`layer l-${layer.id}`}>
-          <rect x="312" y={layer.y} width="372" height="116" rx="12" />
-          <rect x="326" y={layer.y + 18} width="4" height="42" rx="2" class="bar" />
-          <text x="344" y={layer.y + 38} class="h">{layer.name}</text>
-          <text x="344" y={layer.y + 61} class="b">{layer.what}</text>
-          {chipRow(layer.chips, 344).map((chip) => (
-            <g class="chip"><rect x={chip.x} y={layer.y + 76} width={chip.w} height="24" rx="12" /><text x={chip.x + chip.w / 2} y={layer.y + 92} text-anchor="middle">{chip.text}</text></g>
-          ))}
-        </g>
+      <div class="card agent-main">
+        <div class="card-top">
+          <span class="card-title">Coding agent</span>
+        </div>
+        <p class="card-desc">Plans in closed loop from live observations and tool results.</p>
+        <ul class="agent-steps">
+          <li><span class="dot"></span>Reads profiles &amp; skills</li>
+          <li><span class="dot"></span>Submits control graphs</li>
+          <li><span class="dot"></span>Inspects JSON &amp; images</li>
+        </ul>
+      </div>
+
+      <div class="card agent-hosts">
+        <span class="col-lbl">Runs in</span>
+        <div class="host-grid">
+          {hosts.map((h) => <span class="chip">{h}</span>)}
+        </div>
+      </div>
+
+      <!-- Left connector lane cells (direct board children, exact rows 3, 5, 7) -->
+      <div class="lane-cell lc-skills" aria-hidden="true">
+        <svg class="lane-svg" viewBox="0 0 84 118">
+          <text x="42" y="51" text-anchor="middle" class="fl">load</text>
+          <path d="M2 59H80.8" class="f" />
+        </svg>
+      </div>
+
+      <div class="lane-cell lc-graph" aria-hidden="true">
+        <svg class="lane-svg" viewBox="0 0 84 118">
+          <text x="42" y="39" text-anchor="middle" class="fl">exec</text>
+          <path d="M2 47H80.8" class="f" />
+          <path d="M82 71H3.2" class="f ret" />
+          <text x="42" y="87.5" text-anchor="middle" class="fl ret-t">results</text>
+        </svg>
+      </div>
+
+      <div class="lane-cell lc-devices" aria-hidden="true">
+        <svg class="lane-svg" viewBox="0 0 84 118">
+          <text x="42" y="39" text-anchor="middle" class="fl">call</text>
+          <path d="M2 47H80.8" class="f" />
+          <path d="M82 71H3.2" class="f ret" />
+          <text x="42" y="87.5" text-anchor="middle" class="fl ret-t">results</text>
+        </svg>
+      </div>
+
+      <!-- Column 2: Kinex Harness -->
+      <div class="col-head head-kinex">
+        <span class="brand">
+          <img class="day" src={url('/img/kinex-logo-text-day.svg')} alt="Kinex" width="88" height="21" />
+          <img class="night" src={url('/img/kinex-logo-text-night.svg')} alt="Kinex" width="88" height="21" />
+        </span>
+      </div>
+
+      {layers.map((layer, idx) => (
+        <>
+          <div class={`layer-wrap l-${layer.id} row-${idx}`}>
+            <a class="card layer-card" href={url(layer.href)} aria-label={`${layer.name} — ${layer.what}. Open documentation.`}>
+              <span class="accent-bar" aria-hidden="true"></span>
+              <div class="layer-body">
+                <div class="card-top">
+                  <span class="card-title">{layer.name}</span>
+                  <span class="card-actions" aria-hidden="true">
+                    {!diagramOnly && <span class="ex-pill">Example</span>}
+                    <span class="doc-ico" title={`${layer.name} docs`}>
+                      <svg viewBox="0 0 14 14" fill="none"><path d="M4 10L10 4M10 4H5.2M10 4V8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </span>
+                  </span>
+                </div>
+                <p class="card-desc">{layer.what}</p>
+                <div class="chip-row">
+                  {layer.chips.map((c) => <span class="chip">{c}</span>)}
+                </div>
+              </div>
+            </a>
+
+            {!diagramOnly && (
+              <div class="layer-pop" role="region" aria-label={`${layer.name} code example`}>
+                <div class="pop-head">
+                  <span class="pop-dot"></span>
+                  <code class="pop-file">{layer.example.file}</code>
+                  <span class="pop-tag">{layer.example.tag}</span>
+                </div>
+                <div class="pop-code">
+                  {layer.example.lines.map((ln) => (
+                    <div class={`ln k-${ln.k}`}>{ln.k === 'dim' && <span class="t-dim">{ln.t}</span>}{ln.k === 'key' && <><span class="t-key">{ln.t}</span><span class="t-val">{ln.v}</span>{ln.cmt && <span class="t-cmt">{ln.cmt}</span>}</>}{ln.k === 'op' && <><span class="t-op">{ln.t}</span><span class="t-val">{ln.v}</span>{ln.cmt && <span class="t-cmt">{ln.cmt}</span>}</>}{ln.k === 'num' && <><span class="t-key">{ln.t}</span><span class="t-val">{ln.v}</span></>}{ln.k === 'code' && <><span class="t-val">{ln.t}</span>{ln.kw && <span class="t-kw">{ln.kw}</span>}{ln.v && <span class="t-val">{ln.v}</span>}</>}{ln.k === 'kw' && <><span class="t-kw">{ln.t}</span><span class="t-val">{ln.v}</span>{ln.cmt && <span class="t-cmt">{ln.cmt}</span>}</>}{ln.k === 'fn' && <><span class="t-fn">{ln.t}</span><span class="t-val">{ln.v}</span>{ln.cmt && <span class="t-cmt">{ln.cmt}</span>}</>}</div>
+                  ))}
+                </div>
+                <div class="pop-foot">
+                  <span class="pop-note">{layer.example.note}</span>
+                  <a class="pop-link" href={url(layer.href)}>Docs →</a>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {idx === 1 && (
+            <div class="mid-flow" aria-hidden="true">
+              <svg viewBox="0 0 360 46" class="mid-svg">
+                <text x="126" y="27" text-anchor="end" class="fl">operations</text>
+                <path d="M138 3V41.5" class="f" />
+                <path d="M222 43V4.5" class="f ret" />
+                <text x="234" y="27" class="fl ret-t">observations</text>
+              </svg>
+            </div>
+          )}
+        </>
       ))}
 
-      <text x="790" y="57" class="lbl">Environments</text>
-      {environments.map((env) => (
-        <g class="env">
-          <rect x="790" y={env.y} width="190" height="128" rx="12" />
-          <rect x="804" y={env.y + 18} width="4" height="92" rx="2" class="bar" />
-          <text x="822" y={env.y + 40} class="h">{env.name}</text>
-          {env.lines.map((line, i) => <text x="822" y={env.y + 66 + i * 20} class="b">{line}</text>)}
-        </g>
-      ))}
+      <!-- Right connector lane bus (direct board child spanning rows 3..8 = 416px; y=193 is exact 50% vertical center of board) -->
+      <div class="lane-bus" aria-hidden="true">
+        <svg class="bus-svg" viewBox="0 0 92 416">
+          <path d="M2 181H64" class="f plain" />
+          <path d="M64 59V357" class="f plain" stroke-linecap="square" />
+          <path d="M64 59H88.8" class="f" />
+          <path d="M64 193H88.8" class="f" />
+          <path d="M64 357H88.8" class="f" />
+          <path d="M64 205H3.2" class="f ret" />
+          <circle cx="64" cy="181" r="2.6" class="joint" />
+          <circle cx="64" cy="193" r="2.6" class="joint" />
+          <circle cx="64" cy="205" r="2.6" class="joint ret-j" />
+          <text x="33" y="173" text-anchor="middle" class="fl">commands</text>
+          <text x="33" y="221.5" text-anchor="middle" class="fl ret-t">feedback</text>
+        </svg>
+      </div>
 
-      <g class="flows">
-        <path d="M226 142H310" class="f" /><text x="268" y="133" text-anchor="middle" class="fl">load</text>
-        <path d="M226 256H310" class="f" /><text x="268" y="247" text-anchor="middle" class="fl">exec</text>
-        <path d="M312 288H228" class="f r" /><text x="268" y="306" text-anchor="middle" class="fl">results</text>
-        <path d="M226 442H310" class="f" /><text x="268" y="433" text-anchor="middle" class="fl">call</text>
-        <path d="M312 474H228" class="f r" /><text x="268" y="492" text-anchor="middle" class="fl">results</text>
-        <path d="M440 330V398" class="f" /><text x="430" y="369" text-anchor="end" class="fl">operations</text>
-        <path d="M556 400V332" class="f r" /><text x="566" y="369" class="fl">observations</text>
-        <path d="M684 444H766" class="f plain" /><text x="736" y="435" text-anchor="middle" class="fl">commands</text>
-        <path d="M766 472H686" class="f r" /><text x="736" y="490" text-anchor="middle" class="fl">feedback</text>
-        <path d="M766 472V148" class="f plain" />
-        <path d="M766 148H788" class="f" /><path d="M766 300H788" class="f" /><path d="M766 452H788" class="f" />
-        <circle cx="766" cy="148" r="3" class="joint" /><circle cx="766" cy="300" r="3" class="joint" /><circle cx="766" cy="444" r="3" class="joint" />
-      </g>
-    </svg>
+      <!-- Column 3: Environments -->
+      <div class="col-head head-env">
+        <span class="col-lbl">Environments</span>
+      </div>
+
+      {environments.map((env, idx) => (
+        <div class={`card env-card env-row-${idx}`}>
+          <span class="accent-bar" aria-hidden="true"></span>
+          <div class="layer-body">
+            <div class="card-top">
+              <span class="card-title">{env.name}</span>
+            </div>
+            <p class="card-desc">{env.desc}</p>
+            <div class="chip-row">
+              {env.chips.map((c) => <span class="chip">{c}</span>)}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   </div>
 
   <p class="hint" aria-hidden="true">Scroll sideways to see the whole figure →</p>
-
-  {!diagramOnly && <ul class="cards">
-    {layers.map((layer, i) => (
-      <li class={`c-${layer.id}`}>
-        <a href={url(layer.href)}>
-          <span class="n">0{i + 1}</span>
-          <span class="nm">{layer.name}</span>
-          <span class="w">{layer.more}</span>
-          <span class="go" aria-hidden="true">Read the concept →</span>
-        </a>
-      </li>
-    ))}
-  </ul>}
 </div>
 
 <style>
-  .arch { --l-skills: var(--skills); --l-graph: var(--graph); --l-devices: var(--devices); }
-  .figure { overflow-x: auto; border-radius: 16px; scrollbar-width: thin; }
-  .figure:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  svg { display: block; width: 100%; min-width: 720px; height: auto; }
-  .diagram-only svg { min-width: 640px; }
-  .diagram-only { margin: 0 0 1.4em; }
-  .hint { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
-  @media (max-width: 760px) { .hint { display: block; } }
-
-  .canvas { fill: var(--panel); stroke: var(--rule); }
-  .dot { fill: var(--ink); opacity: 0.1; }
-  text { font-family: var(--font-body); }
-  .h { font-family: var(--font-head); font-size: 20px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
-  .b { font-size: 14px; fill: var(--ink-2); }
-  .lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--ink-3); }
-  .fl { font-family: var(--font-mono); font-size: 11.5px; fill: var(--ink-2); }
-  .chip rect { fill: var(--bg-2); stroke: var(--rule); }
-  .chip text { font-family: var(--font-mono); font-size: 12px; fill: var(--ink-2); }
-
-  .agent > rect { fill: var(--bg); stroke: var(--rule-2); stroke-width: 1.5; }
-  .bullet { fill: var(--accent); }
-  .divider { stroke: var(--rule); }
-  .frame { fill: color-mix(in srgb, var(--accent) 6%, var(--panel)); stroke: color-mix(in srgb, var(--accent) 45%, var(--rule)); stroke-width: 1.5; }
-  .night { display: none; }
-  :global(:root[data-theme='dark']) .day { display: none; }
-  :global(:root[data-theme='dark']) .night { display: inline; }
-
-  .l-skills { --c: var(--skills); } .l-graph { --c: var(--graph); } .l-devices { --c: var(--devices); }
-  .env { --c: var(--env); }
-  .layer > rect:first-child, .env > rect:first-child {
-    fill: color-mix(in srgb, var(--c) 6%, var(--panel)); stroke: color-mix(in srgb, var(--c) 50%, var(--rule));
-    stroke-width: 1.5; transition: fill .2s, stroke .2s;
+  .arch { --l-skills: var(--skills); --l-graph: var(--graph); --l-devices: var(--devices); position: relative; }
+  .figure {
+    border: 1px solid var(--rule);
+    border-radius: 20px;
+    background-color: var(--panel);
+    background-image: radial-gradient(circle, rgb(23 23 28 / 0.1) 1.1px, transparent 1.1px);
+    background-size: 24px 24px;
+    padding: 22px;
   }
-  .bar { fill: var(--c); }
+  :global(:root[data-theme='dark']) .figure {
+    background-image: radial-gradient(circle, rgb(233 231 225 / 0.08) 1.1px, transparent 1.1px);
+  }
+  @media (max-width: 960px) {
+    .figure { overflow-x: auto; scrollbar-width: thin; padding: 16px; }
+  }
+  .diagram-only { margin: 0 0 1.4em; }
+  .diagram-only .figure { container-type: inline-size; overflow: hidden; padding: 14px; }
 
-  .head { fill: var(--ink-3); }
-  .head.back { fill: var(--accent); }
-  .f { fill: none; stroke: var(--ink-3); stroke-width: 1.6; marker-end: url(#arch-head); }
-  .f.r { stroke: var(--accent); marker-end: url(#arch-head-back); stroke-dasharray: 5 5; animation: arch-flow 1.2s linear infinite; }
+  .flow-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+
+  /* ── Flat 11-column × 8-row CSS Grid (zero subgrid, identical across Safari/Chrome/Firefox) ── */
+  .board {
+    display: grid;
+    grid-template-columns:
+      16px minmax(170px, 0.95fr) 16px
+      84px
+      16px minmax(320px, 1.65fr) 16px
+      92px
+      16px minmax(178px, 1fr) 16px;
+    grid-template-rows: 14px 32px 118px 16px 118px 46px 118px 16px;
+    min-width: 940px;
+    position: relative;
+  }
+  @container (max-width: 940px) {
+    .diagram-only .board { zoom: 0.64; min-width: 980px; }
+  }
+
+  .col-bg {
+    grid-row: 1 / -1;
+    border-radius: 16px;
+    border: 1px solid var(--rule-2);
+    background: color-mix(in srgb, var(--bg) 72%, var(--panel));
+    pointer-events: none;
+  }
+  .bg-agent { grid-column: 1 / 4; }
+  .bg-kinex {
+    grid-column: 5 / 8;
+    background: color-mix(in srgb, var(--accent) 5.5%, var(--panel));
+    border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--rule));
+  }
+  .bg-env {
+    grid-column: 9 / 12;
+    background: color-mix(in srgb, var(--env) 4%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--env) 32%, var(--rule));
+  }
+
+  .col-head {
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    padding: 0 2px 8px;
+    z-index: 1;
+  }
+  .head-agent { grid-column: 2; }
+  .head-kinex { grid-column: 6; }
+  .head-env   { grid-column: 10; }
+
+  .col-lbl {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .brand { display: inline-flex; align-items: center; }
+  .brand img { display: block; height: 21px; width: auto; }
+  .night { display: none !important; }
+  :global(:root[data-theme='dark']) .day { display: none !important; }
+  :global(:root[data-theme='dark']) .night { display: block !important; }
+
+  /* ── Cards ── */
+  .card {
+    position: relative;
+    z-index: 1;
+    border-radius: 12px;
+    border: 1px solid var(--rule);
+    background: var(--panel);
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .agent-main {
+    grid-column: 2;
+    grid-row: 3 / 6;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 15px;
+  }
+  .agent-steps {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .agent-steps li { display: flex; align-items: center; gap: 9px; }
+  .agent-steps .dot { width: 5.5px; height: 5.5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  .agent-hosts {
+    grid-column: 2;
+    grid-row: 7;
+    padding: 12px 14px;
+    justify-content: space-between;
+  }
+  .host-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* Kinex layers (col 6) and Environments (col 10) share exact rows 3, 5, 7 */
+  .layer-wrap { grid-column: 6; position: relative; z-index: 2; min-width: 0; display: flex; }
+  .layer-wrap:is(:hover, :focus-within) { z-index: 30; }
+  .env-card   { grid-column: 10; --c: var(--env); flex-direction: row; gap: 11px; justify-content: flex-start; align-items: stretch; }
+  .row-0, .env-row-0 { grid-row: 3; }
+  .row-1, .env-row-1 { grid-row: 5; }
+  .row-2, .env-row-2 { grid-row: 7; }
+  .mid-flow { grid-column: 6; grid-row: 6; z-index: 1; display: flex; align-items: center; justify-content: center; }
+  .mid-svg { width: 100%; height: 46px; display: block; overflow: visible; }
+
+  .l-skills { --c: var(--skills); }
+  .l-graph { --c: var(--graph); }
+  .l-devices { --c: var(--devices); }
+
+  .layer-card {
+    flex: 1;
+    flex-direction: row;
+    gap: 11px;
+    justify-content: flex-start;
+    align-items: stretch;
+    text-decoration: none;
+    color: inherit;
+    background: color-mix(in srgb, var(--c) 5%, var(--panel));
+    border: 1.5px solid color-mix(in srgb, var(--c) 44%, var(--rule));
+    transition: background 160ms, border-color 160ms, box-shadow 160ms, transform 160ms;
+  }
+  .env-card {
+    background: color-mix(in srgb, var(--c) 4.5%, var(--panel));
+    border: 1.5px solid color-mix(in srgb, var(--c) 38%, var(--rule));
+  }
+  .accent-bar { width: 3.5px; border-radius: 99px; background: var(--c); flex-shrink: 0; }
+  .layer-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { font-family: var(--font-head); font-size: 17.5px; font-weight: 600; line-height: 1.18; letter-spacing: -0.015em; color: var(--ink); }
+  .card-desc { margin: 0; font-size: 13px; line-height: 1.38; color: var(--ink-2); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8.5px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--bg-2);
+    font: 11px/1.35 var(--font-mono);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .card-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .ex-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font: 500 10px/1.3 var(--font-mono);
+    letter-spacing: 0.02em;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 10%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+    transition: background 150ms, border-color 150ms;
+  }
+  .doc-ico {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 9%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+    transition: background 150ms, color 150ms, border-color 150ms, transform 150ms;
+  }
+  .doc-ico svg { width: 12px; height: 12px; display: block; }
+
+  .layer-wrap:is(:hover, :focus-within) .layer-card {
+    background: color-mix(in srgb, var(--c) 12%, var(--panel));
+    border-color: var(--c);
+    box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--c) 45%, transparent);
+  }
+  .layer-wrap:is(:hover, :focus-within) .doc-ico { background: var(--c); border-color: var(--c); color: #fff; }
+  .layer-card:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+
+  /* ── Connector cells (direct grid items, plain div wrappers around 1:1 SVGs) ── */
+  .lane-cell { grid-column: 4; width: 84px; height: 118px; pointer-events: none; }
+  .lc-skills  { grid-row: 3; }
+  .lc-graph   { grid-row: 5; }
+  .lc-devices { grid-row: 7; }
+  .lane-svg { width: 84px; height: 118px; display: block; overflow: visible; }
+
+  .lane-bus { grid-column: 8; grid-row: 3 / 8; width: 92px; height: 416px; pointer-events: none; }
+  .bus-svg { width: 92px; height: 416px; display: block; overflow: visible; }
+
+  .fl { font: 11px/1 var(--font-mono); fill: var(--ink-3); }
+  .ret-t { fill: var(--accent-ink); }
+  .f { fill: none; stroke: var(--ink-3); stroke-width: 1.5; marker-end: url(#arch-arr); }
+  .f.ret { stroke: var(--accent); marker-end: url(#arch-arr-ret); stroke-dasharray: 4.5 4.5; animation: arch-flow 1.2s linear infinite; }
   .f.plain { marker-end: none; }
   .joint { fill: var(--ink-3); }
-  @keyframes arch-flow { to { stroke-dashoffset: -20; } }
+  .joint.ret-j { fill: var(--accent); }
+  @keyframes arch-flow { to { stroke-dashoffset: -18; } }
 
-  .arch:has(.c-skills:is(:hover, :focus-within)) .l-skills > rect:first-child,
-  .arch:has(.c-graph:is(:hover, :focus-within)) .l-graph > rect:first-child,
-  .arch:has(.c-devices:is(:hover, :focus-within)) .l-devices > rect:first-child {
-    fill: color-mix(in srgb, var(--c) 18%, var(--panel)); stroke: var(--c);
+  /* ── Hover/focus interactive code example popover ── */
+  .layer-pop {
+    position: absolute;
+    z-index: 30;
+    left: calc(100% + 30px);
+    width: clamp(336px, 27vw, 376px);
+    border-radius: 13px;
+    border: 1px solid color-mix(in srgb, var(--c) 55%, var(--rule-2));
+    background: var(--term-bg);
+    color: var(--term-ink);
+    box-shadow: 0 18px 44px -12px rgb(12 12 18 / 0.42), 0 0 0 1px rgb(255 255 255 / 0.05) inset;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-6px);
+    transition: opacity 160ms ease, transform 160ms cubic-bezier(.2, .8, .2, 1), visibility 160ms;
   }
+  .layer-pop::before { content: ''; position: absolute; left: -32px; top: 0; bottom: 0; width: 32px; }
+  .row-0 .layer-pop { top: -4px; }
+  .row-1 .layer-pop { top: 50%; transform: translate(-6px, -50%); }
+  .row-2 .layer-pop { bottom: -4px; }
 
-  .cards { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .c-skills { --c: var(--skills); } .c-graph { --c: var(--graph); } .c-devices { --c: var(--devices); }
-  .cards a {
-    position: relative; display: grid; gap: 6px; height: 100%; align-content: start; padding: 18px 20px 18px 24px;
-    border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); transition: border-color .15s, transform .15s, box-shadow .15s;
+  .layer-wrap:is(:hover, :focus-within) .layer-pop {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
   }
-  .cards a::before { content: ''; position: absolute; left: 10px; top: 18px; width: 4px; height: 38px; border-radius: 2px; background: var(--c); }
-  .cards a:hover { border-color: color-mix(in srgb, var(--c) 60%, var(--rule)); transform: translateY(-2px); box-shadow: var(--shadow); }
-  .n { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
-  .nm { font-family: var(--font-head); font-weight: 600; font-size: 18px; line-height: 1.2; }
-  .w { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
-  .go { margin-top: 4px; font-size: 13px; color: var(--c); font-weight: 700; }
-  @media (max-width: 820px) { .cards { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+  .row-1.layer-wrap:is(:hover, :focus-within) .layer-pop { transform: translate(0, -50%); }
+
+  .pop-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+    background: rgb(255 255 255 / 0.03);
+    border-radius: 12px 12px 0 0;
+  }
+  .pop-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+  .pop-file { font: 11px/1.2 var(--font-mono); color: #f1efe9; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop-tag {
+    padding: 2px 7px;
+    border-radius: 999px;
+    font: 600 9.5px/1.2 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #fff;
+    background: color-mix(in srgb, var(--c) 65%, #17171c);
+  }
+  .pop-code { margin: 0; padding: 10px 13px; font: 11px/1.56 var(--font-mono); display: grid; gap: 1px; overflow-x: auto; }
+  .ln { display: block; white-space: pre; }
+  .t-dim { color: #787784; }
+  .t-key { color: #b9b3ff; }
+  .t-op  { color: #7fdac0; }
+  .t-kw  { color: #ff9eb5; }
+  .t-fn  { color: #7cc4ff; }
+  .t-val { color: #eceae3; }
+  .t-cmt { color: #7e7d8a; }
+
+  .pop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px 9px;
+    border-top: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.02);
+    border-radius: 0 0 12px 12px;
+  }
+  .pop-note { font-size: 11.5px; line-height: 1.35; color: #a9a7b3; }
+  .pop-link { flex-shrink: 0; font: 600 11px/1 var(--font-mono); color: #c8c3ff; text-decoration: none; white-space: nowrap; }
+  .pop-link:hover { text-decoration: underline; color: #fff; }
+
+  @media (max-width: 960px) { .layer-pop, .ex-pill { display: none; } }
+  .hint { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
+  @media (max-width: 960px) { .hint { display: block; } }
+  @media (prefers-reduced-motion: reduce) {
+    .f.ret { animation: none; }
+    .layer-card, .layer-pop, .doc-ico { transition: none; }
+  }
 </style>

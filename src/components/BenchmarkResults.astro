@@ -1,55 +1,44 @@
 ---
 import BenchmarkChart from './BenchmarkChart.astro';
-import { benchmark, benchmarkScopes, astraComparison } from '../data/benchmark';
+import { benchmark, benchmarkScopes } from '../data/benchmark';
 ---
 
 <div class="benchmark-content">
-  <p>
-    We evaluate 132 tasks from LIBERO, RoboTwin, and RoboDojo under a <strong>zero-shot</strong> protocol
-    with native success criteria. Control-step budgets are unchanged except for RoboDojo, increased to
-    1,875 steps per episode. Following
-    <a href="https://huggingface.co/benchmend">BenchMend</a>,
-    we rewrite task instructions to make hidden criteria explicit, such as parking the arm at its home position.
-  </p>
-  <p>
-    For GPT-6-Astra (high effort), we compare Codex with the
-    <strong>benchmark-native action API</strong>, with the <strong>device abstraction</strong>,
-    and <strong>Kinex</strong> (v1.0.0). Kinex raises success from {astraComparison.baselineSuccessRate.toFixed(1)}%
-    to <strong>{astraComparison.kinexSuccessRate.toFixed(1)}%</strong> at
-    <strong>{astraComparison.costReductionPercent.toFixed(1)}% lower cost</strong>
-    than Codex + Bare action API.
-    See the <a href={benchmark.source}>Hugging Face release</a>
-    for evaluation details, demos, and agent traces.
-  </p>
-  <fieldset class="scope-picker">
-    <legend class="sr-only">Choose benchmark results</legend>
-    {benchmarkScopes.map((scope) => (
-      <label>
-        <input class="sr-only" type="radio" name="benchmark-scope" value={scope.id} checked={scope.id === 'average'} />
-        <span>{scope.label}</span>
-      </label>
-    ))}
-  </fieldset>
-  <div class="scope-summary" aria-live="polite" aria-atomic="true">
-    {benchmarkScopes.map((scope) => (
-      <p data-scope-panel={scope.id} hidden={scope.id !== 'average'}>
-        {scope.id === 'average' ? 'All benchmarks' : scope.label} · {scope.tasks} tasks per setup
-      </p>
-    ))}
-  </div>
   <section class="model" aria-labelledby="astra-heading">
-    <header><h3 id="astra-heading">GPT-6-Astra</h3><span>Codex · high effort</span></header>
+    <div class="benchmark-bar">
+      <div class="scope-group">
+        <fieldset class="scope-picker">
+          <legend class="sr-only">Choose benchmark results</legend>
+          {benchmarkScopes.map((scope) => (
+            <label>
+              <input class="sr-only" type="radio" name="benchmark-scope" value={scope.id} checked={scope.id === 'average'} />
+              <span>{scope.label}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div class="scope-summary" aria-live="polite" aria-atomic="true">
+          {benchmarkScopes.map((scope) => (
+            <p data-scope-panel={scope.id} hidden={scope.id !== 'average'}>
+              {scope.id === 'average' ? 'All benchmarks' : scope.label} · {scope.tasks} tasks per setup
+            </p>
+          ))}
+        </div>
+      </div>
+      <div class="model-meta">
+        <h3 id="astra-heading">GPT-6-Astra</h3>
+        <span>Codex · high effort</span>
+      </div>
+    </div>
     <div class="chart-grid">
       <BenchmarkChart metric="success" />
       <BenchmarkChart metric="cost" />
     </div>
   </section>
-  <p class="chart-note">
-    Average weights all 132 tasks equally. Success rate is successful tasks / evaluated tasks;
-    cost is the mean API-equivalent estimate in USD per task, including successful and failed episodes.
-  </p>
-  <div class="source-links">
-    <a href={benchmark.source}>Evaluation details, demos, and agent traces <span aria-hidden="true">↗</span></a>
+  <div class="benchmark-foot">
+    <p class="chart-note">
+      Native success criteria and step budgets (RoboDojo: 1,875 steps/episode), with <a href="https://huggingface.co/benchmend">BenchMend</a> prompts making hidden criteria explicit (e.g., home parking). Average weights all {benchmark.tasks} tasks equally; cost is mean API-equivalent USD/task across succeeded and failed episodes.
+    </p>
+    <a class="source-link" href={benchmark.source}>Evaluation details, demos &amp; agent traces <span aria-hidden="true">↗</span></a>
   </div>
 </div>
 
@@ -68,25 +57,31 @@ import { benchmark, benchmarkScopes, astraComparison } from '../data/benchmark';
 
 <style>
   .benchmark-content { margin-top: 0; }
-  .benchmark-content > p { max-width: 880px; }
-  h3 { margin: 0 0 16px; font-size: var(--fs-4); font-weight: 600; letter-spacing: -0.02em; }
-  p { color: var(--ink-2); margin: 0 0 16px; line-height: 1.75; }
-  strong { color: var(--ink); font-weight: 600; }
+  p { color: var(--ink-2); margin: 0; line-height: 1.6; }
   a { text-decoration: underline; text-underline-offset: 3px; }
   a:hover { color: var(--accent); }
-  .scope-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 28px 0 8px; padding: 0; border: 0; }
+  .model { min-width: 0; }
+  .benchmark-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--rule);
+  }
+  .scope-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .scope-picker { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
   .scope-picker label { cursor: pointer; }
-  .scope-picker span { display: block; padding: 6px 14px; border: 1px solid var(--rule); border-radius: 4px; font-size: var(--fs-1); background: var(--panel); color: var(--ink-2); }
-  .scope-picker input:checked + span { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-ink); }
+  .scope-picker span { display: block; padding: 5px 13px; border: 1px solid var(--rule); border-radius: 6px; font-size: var(--fs-1); background: var(--panel); color: var(--ink-2); transition: border-color .15s, color .15s, background .15s; }
+  .scope-picker input:checked + span { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-ink); font-weight: 600; }
   .scope-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
   .scope-picker label:hover span { border-color: var(--accent); }
-  .scope-summary p { margin: 0; font-size: var(--fs-1); }
-  .model { min-width: 0; margin-top: 20px; }
-  .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 16px; }
-  header { border-bottom: 1px solid var(--rule); padding-bottom: 14px; }
-  header h3 { font-size: var(--fs-3); margin: 0 0 4px; }
-  header span { color: var(--ink-2); font-size: var(--fs-1); }
-  .chart-note { margin: 20px 0 12px; font-size: var(--fs-1); }
-  .source-links { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--fs-1); }
+  .scope-summary p { font-size: var(--fs-1); color: var(--ink-3); }
+  .model-meta { display: flex; align-items: baseline; gap: 10px; }
+  .model-meta h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .model-meta span { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+  .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 18px; }
+  .benchmark-foot {
+    margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 10px 28px; font-size: var(--fs-1);
+  }
+  .chart-note { flex: 1 1 560px; max-width: 900px; text-wrap: pretty; }
+  .source-link { flex-shrink: 0; font-weight: 600; color: var(--ink); white-space: nowrap; }
   @media (max-width: 700px) { .chart-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 </style>

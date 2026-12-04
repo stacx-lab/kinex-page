@@ -42,9 +42,9 @@ const robots = [
       ))}
     </ul>
     <dl class="traits">
-      <div><dt>One workspace per task</dt><dd>Exported with the task’s devices and calibration, ready to open.</dd></div>
-      <div><dt>Stepped or realtime</dt><dd>In stepped mode the world waits while the agent thinks.</dd></div>
-      <div><dt>Judged natively</dt><dd>Each benchmark’s own success criteria, hidden from the agent.</dd></div>
+      <div><dt>One workspace per task</dt><dd>Pre-exported devices &amp; calibration.</dd></div>
+      <div><dt>Stepped or realtime</dt><dd>World pauses while the agent thinks.</dd></div>
+      <div><dt>Judged natively</dt><dd>Native checks, hidden from the agent.</dd></div>
     </dl>
     <pre class="cmds" aria-label="Three commands from task to session"><code><span class="p">$</span> kinex-sim setup  libero/libero-spatial-01 --directory ws --domain-id 83
 <span class="p">$</span> kinex-sim launch libero/libero-spatial-01 --execution-mode stepped --domain-id 83
@@ -65,7 +65,7 @@ const robots = [
       <ul class="robots">
         {robots.map((robot) => <li><b>{robot.name}</b><span>{robot.kind}</span></li>)}
       </ul>
-      <p class="note">Shown in the gallery above. Robots that already run ROS 2 Jazzy or Humble keep their drivers.</p>
+      <p class="note">Existing ROS 2 Jazzy or Humble stacks keep their native drivers.</p>
       <a class="more" href={url('/docs/real-robots/')}>Connect a real robot →</a>
     </section>
 

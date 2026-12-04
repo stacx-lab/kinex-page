@@ -8,8 +8,8 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
 ---
 
 <section class="wrap gallery" id="gallery" aria-labelledby="gallery-heading" aria-roledescription="carousel">
-  <SectionHead n="01" label="Gallery" title="See the agent at work in the real world." id="gallery-heading">
-    Every demo is <strong>zero-shot</strong>: a text instruction, no human demonstrations and no task-specific training. The agent senses, reasons, acts and recovers by writing its own control code.
+  <SectionHead n="01" title="See the agent at work in the real world." id="gallery-heading">
+    <strong>Zero-shot</strong> from a text prompt — no demonstrations, no task-specific training.
   </SectionHead>
   <div class="gallery-layout">
       <label class="mobile-picker">
@@ -31,39 +31,29 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
           ))}
         </div>
       </div>
-      <button type="button" class="floating-arrow" data-gallery-prev aria-label="Previous video" aria-controls="gallery-track" title="Previous video">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6.5 10.5 5.5-5.5 5.5 5.5M12 5v14" /></svg>
-      </button>
-      <button type="button" class="floating-arrow" data-gallery-next aria-label="Next video" aria-controls="gallery-track" title="Next video">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6.5 13.5 5.5 5.5 5.5-5.5M12 19V5" /></svg>
-      </button>
     </div>
     <div class="gallery-sidebar">
       <div class="task-notes" role="group" aria-label="Video playlist">
         {galleryVideos.map((clip, index) => (
           <details class:list={['details', { 'is-active': index === 0 }]} data-gallery-details={index} open={index === 0}>
             <summary data-gallery-select={index} aria-controls={`${clip.id}-details`}>
-              <h3 id={`${clip.id}-title`}>
-                {clip.title} <span class="robot-name">· {clip.robot}</span>
-              </h3>
-              <svg class="title-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
+              <span class="item-idx" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <h3 id={`${clip.id}-title`}>{clip.title}</h3>
+              <span class="robot-name">{clip.robot}</span>
             </summary>
             <div class="details-body" id={`${clip.id}-details`}>
-              <p class="metadata">
-                {clip.embodiment} <span aria-hidden="true">·</span> <span class="model-name">{clip.model}</span> <span aria-hidden="true">·</span> <span class="sr-only">Effort: </span>{clip.effort} <span aria-hidden="true">·</span> {clip.environment}
-              </p>
               {clip.highlights ? (
                 <ul id={`${clip.id}-description`} class="capabilities">
-                  {clip.highlights.map((highlight, index) => (
-                    <li data-highlight-note={index} style={`--highlight-color: var(--cue-${index % 3})`}>
+                  {clip.highlights.map((highlight, hIdx) => (
+                    <li data-highlight-note={hIdx} style={`--highlight-color: var(--cue-${hIdx % 3})`}>
                       {highlight.moments?.length ? (
-                      <button class="highlight-jump" type="button" data-highlight-time={highlight.moments[0].start} aria-label={`Jump to ${highlight.title} at ${Math.round(highlight.moments[0].start)} seconds`}>
-                        <span class="highlight-heading">
-                          <strong>{highlight.title}</strong>
-                          <span class="highlight-time">{`${Math.floor(Math.round(highlight.moments[0].start) / 60)}:${String(Math.round(highlight.moments[0].start) % 60).padStart(2, '0')}`}</span>
-                        </span>
-                        <span class="highlight-text">{highlight.text}</span>
-                      </button>
+                        <button class="highlight-jump" type="button" data-highlight-time={highlight.moments[0].start} aria-label={`Jump to ${highlight.title} at ${Math.round(highlight.moments[0].start)} seconds`}>
+                          <span class="highlight-heading">
+                            <strong>{highlight.title}</strong>
+                            <span class="highlight-time">{`${Math.floor(Math.round(highlight.moments[0].start) / 60)}:${String(Math.round(highlight.moments[0].start) % 60).padStart(2, '0')}`}</span>
+                          </span>
+                          <span class="highlight-text">{highlight.text}</span>
+                        </button>
                       ) : (
                         <div class="highlight-note">
                           <strong>{highlight.title}</strong>
@@ -80,7 +70,6 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
           </details>
         ))}
       </div>
-      <p class="counter" aria-live="polite" aria-atomic="true" data-gallery-counter>01 / {String(galleryVideos.length).padStart(2, '0')}</p>
     </div>
   </div>
 </section>
@@ -92,16 +81,10 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
     const cards = Array.from(gallery.querySelectorAll<HTMLElement>('.video-card'));
     const players = Array.from(gallery.querySelectorAll<HTMLVideoElement>('[data-gallery-video]'));
     const titles = Array.from(gallery.querySelectorAll<HTMLElement>('[data-gallery-select]'));
-    const counter = gallery.querySelector<HTMLElement>('[data-gallery-counter]')!;
-    const previous = gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-prev]');
-    const next = gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-next]');
     const rotor = gallery.querySelector<HTMLElement>('[data-gallery-rotor]')!;
     const details = Array.from(gallery.querySelectorAll<HTMLDetailsElement>('[data-gallery-details]'));
     const previews = Array.from(gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-preview]'));
     const picker = gallery.querySelector<HTMLSelectElement>('[data-gallery-picker]')!;
-    const sidebar = gallery.querySelector<HTMLElement>('.gallery-sidebar')!;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let notesAnimation: Animation | undefined;
     let active = 0;
     const wrap = (index: number, count = cards.length) => ((index % count) + count) % count;
     const offset = (index: number) => wrap(index - active + cards.length / 2) - cards.length / 2;
@@ -125,7 +108,6 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
       });
     });
     const select = (index: number) => {
-      const direction = Math.sign(index - active);
       active = index;
       rotor.style.setProperty('--rotation', `${active * 360 / cards.length}deg`);
       cards.forEach((card, i) => {
@@ -144,7 +126,6 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
       });
       const clip = wrap(active, details.length);
       picker.value = String(clip);
-      counter.textContent = `${String(clip + 1).padStart(2, '0')} / ${String(details.length).padStart(2, '0')}`;
       details.forEach((detail, i) => {
         detail.classList.toggle('is-active', i === clip);
         const panel = detail.querySelector<HTMLElement>('.details-body')!;
@@ -155,13 +136,6 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
         else titles[i].removeAttribute('aria-current');
       });
       showHighlights(Array.from(cards[wrap(active)].querySelectorAll<HTMLElement>('[data-moment].is-current')).map(moment => Number(moment.dataset.highlight)));
-      notesAnimation?.cancel();
-      if (direction && !reducedMotion.matches) {
-        notesAnimation = sidebar.animate([
-          { opacity: 0, transform: `translateY(${direction * 20}px)` },
-          { opacity: 1, transform: 'translateY(0)' },
-        ], { duration: 600, easing: 'cubic-bezier(.22, .68, .2, 1)' });
-      }
     };
     const goTo = (index: number) => {
       select(index);
@@ -173,8 +147,6 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
       if (distance) goTo(active + distance);
     };
     picker.addEventListener('change', () => goToClip(Number(picker.value)));
-    previous.forEach(button => button.addEventListener('click', () => goTo(active - 1)));
-    next.forEach(button => button.addEventListener('click', () => goTo(active + 1)));
     titles.forEach((title, i) => {
       title.addEventListener('click', event => {
         // The selected video always stays expanded; native details remain usable without JS.
@@ -242,25 +214,15 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
 <style>
   .gallery { --cue-0: #137d78; --cue-1: #a4660c; --cue-2: #2563a6; padding-top: 88px; scroll-margin-top: 20px; }
   :global(:root[data-theme="dark"]) .gallery { --cue-0: #52c8b8; --cue-1: #e7ad55; --cue-2: #68b8f0; }
-  .intro { margin-bottom: 24px; }
-  h2 { font-size: var(--fs-4); letter-spacing: -0.02em; font-weight: 600; margin: 6px 0 10px; }
-  .lead { color: var(--ink-2); margin: 0; }
-  .gallery-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 32px; align-items: center; }
-  .gallery-sidebar { min-width: 0; padding-block: 24px; }
+  .gallery :global(.sh) { margin-bottom: 22px; }
+  .gallery-layout { --ring-peek: clamp(40px, 4.4vw, 60px); display: grid; grid-template-columns: minmax(0, 1.92fr) minmax(356px, 1.05fr); gap: clamp(20px, 2.2vw, 30px); align-items: stretch; }
+  .gallery-sidebar { min-width: 0; display: flex; flex-direction: column; }
+  .is-enhanced .gallery-sidebar { padding-block: var(--ring-peek); }
   .mobile-picker { display: none; }
-  .counter { display: none; margin: 16px 2px 0; font: 16px/1.5 var(--font-mono); color: var(--ink-3); white-space: nowrap; }
-  .is-enhanced .counter { display: block; }
-  .video-stage { --ring-peek: clamp(64px, 8vw, 104px); position: relative; isolation: isolate; min-width: 0; }
-  .floating-arrow { display: none; position: absolute; z-index: 2; right: 24px; width: 52px; height: 52px; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--panel) 8%, transparent); color: var(--accent-ink); backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); box-shadow: 0 2px 8px rgb(0 0 0 / .03); cursor: pointer; touch-action: manipulation; transition: background 180ms, border-color 180ms, box-shadow 180ms, transform 180ms; }
-  .is-enhanced .floating-arrow { display: grid; place-items: center; }
-  .floating-arrow[data-gallery-prev] { top: calc(50% - 58px); }
-  .floating-arrow[data-gallery-next] { top: calc(50% + 6px); }
-  .floating-arrow svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .floating-arrow:hover, .floating-arrow:focus-visible { background: color-mix(in srgb, var(--accent) 6%, transparent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 3px 10px rgb(0 0 0 / .08); }
-  .floating-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-  .videos { position: relative; min-width: 0; padding: 12px; }
+  .video-stage { position: relative; isolation: isolate; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .videos { position: relative; min-width: 0; margin-inline: -20px; padding: 12px 20px; }
   .rotor { display: grid; gap: 20px; }
-  .video-card { position: relative; min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+  .video-card { position: relative; min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; }
   .is-copy, .preview-select { display: none; }
   .is-enhanced .videos { overflow: hidden; padding-block: var(--ring-peek); perspective: 1800px; touch-action: pan-x pinch-zoom; mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
   .is-enhanced .rotor { grid-template-columns: minmax(0, 1fr); gap: 0; transform-style: preserve-3d; transform: translateZ(calc(-1 * var(--radius))); }
@@ -270,57 +232,144 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
   .is-enhanced .preview-select:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
   .preview-select:focus-visible { outline-offset: -3px; }
   button:focus-visible, .videos:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .task-notes { border-top: 1px solid var(--rule); }
-  .details { border-bottom: 1px solid var(--rule); }
-  .details summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 15px 2px; cursor: pointer; list-style: none; }
+  .task-notes {
+    position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 2px;
+    padding: 0; border: 0; background: none;
+  }
+  .task-notes::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+    border-radius: 999px; background: color-mix(in srgb, var(--ink) 8.5%, transparent); pointer-events: none;
+  }
+  :global(:root[data-theme="dark"]) .task-notes::before {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .details {
+    position: relative; border: 0; border-radius: 0 10px 10px 0; background: transparent;
+    display: flex; flex-direction: column; justify-content: center; flex: 1;
+    transition: background 180ms ease;
+  }
+  .details::before {
+    content: ''; position: absolute; left: -0.5px; top: 0; bottom: 0; width: 2px;
+    border-radius: 999px; background: color-mix(in srgb, var(--accent) 50%, var(--panel));
+    opacity: 0; transform: scaleY(0.45);
+    transition: opacity 180ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1), background 180ms ease;
+  }
+  .details.is-active, .details[open] {
+    flex: 0 0 auto;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 3%, rgb(255 255 255 / 0.68)) 0%,
+      rgb(255 255 255 / 0.36) 48%,
+      rgb(255 255 255 / 0) 92%
+    );
+  }
+  :global(:root[data-theme="dark"]) .details.is-active,
+  :global(:root[data-theme="dark"]) .details[open] {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 2.5%, transparent) 50%,
+      transparent 92%
+    );
+  }
+  .details.is-active::before, .details[open]::before {
+    opacity: 1; transform: scaleY(1);
+    background: color-mix(in srgb, var(--accent) 50%, var(--panel));
+  }
+  :global(:root[data-theme="dark"]) .details.is-active::before,
+  :global(:root[data-theme="dark"]) .details[open]::before {
+    background: color-mix(in srgb, var(--accent) 58%, transparent);
+  }
+  .details:not([open]):hover {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.52) 0%, rgb(255 255 255 / 0) 88%);
+  }
+  :global(:root[data-theme="dark"]) .details:not([open]):hover {
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.035) 0%, transparent 88%);
+  }
+  .details:not([open]):hover::before { opacity: 0.3; transform: scaleY(0.7); background: var(--ink-3); }
+  .details summary {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 10px;
+    padding: 6px 12px 6px 18px; cursor: pointer; list-style: none;
+  }
   .details summary::-webkit-details-marker { display: none; }
-  .details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  h3 { font-size: 17px; line-height: 1.4; letter-spacing: -0.02em; margin: 0; font-weight: 600; color: var(--ink-2); }
-  .details[open] h3 { font-size: 21px; color: var(--ink); }
-  .details[open] summary { padding-bottom: 6px; }
-  .details summary:hover h3 { color: var(--accent-ink); }
-  .title-chevron { flex-shrink: 0; width: 18px; height: 18px; margin-top: 4px; color: var(--ink-3); stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 180ms, color 180ms; }
-  .details[open] .title-chevron { transform: rotate(180deg); color: var(--accent-ink); }
-  .details-body { padding: 0 2px 18px; }
-  .is-enhanced .details:not(.is-active) { display: none; }
-  .is-enhanced .task-notes { border-top: 0; }
-  .is-enhanced .details summary { padding-top: 0; }
-  .is-enhanced .title-chevron { display: none; }
-  .robot-name, .model-name { white-space: nowrap; }
-  .metadata { font: 400 13px/1.5 var(--font-head); letter-spacing: -0.02em; color: var(--ink-2); margin: 0 0 16px; }
-  .capabilities { display: grid; gap: 18px; list-style: none; padding: 0; margin: 0; }
-  .capabilities li { border-left: 2px solid color-mix(in srgb, var(--highlight-color) 35%, var(--rule)); border-radius: 0 4px 4px 0; transition: background 180ms, border-color 180ms; }
-  .capabilities li.is-current, .capabilities li:hover, .capabilities li:focus-within { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 8%, transparent); }
-  .highlight-jump { font: inherit; display: block; width: 100%; padding: 4px 8px 4px 12px; border: 0; border-radius: inherit; background: transparent; text-align: left; cursor: pointer; }
-  .highlight-note { padding: 4px 8px 4px 12px; }
-  .highlight-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .highlight-time { flex-shrink: 0; color: var(--highlight-color); font: 10px var(--font-mono); white-space: nowrap; }
+  .details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+  .item-idx {
+    font: 500 11.5px/1 var(--font-mono); font-variant-numeric: tabular-nums;
+    color: var(--ink-3); opacity: 0.72;
+    transition: color 150ms ease, opacity 150ms ease;
+  }
+  .details.is-active .item-idx, .details[open] .item-idx {
+    color: color-mix(in srgb, var(--accent-ink) 68%, var(--ink-2)); font-weight: 600; opacity: 1;
+  }
+  h3 { font-size: 14.5px; line-height: 1.3; letter-spacing: -0.016em; margin: 0; font-weight: 500; color: var(--ink-2); transition: color 150ms; }
+  .details[open] h3 { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .details[open] summary { padding: 8px 12px 4px 18px; }
+  .details summary:hover h3 { color: var(--ink); }
+  .details summary:hover .item-idx { color: var(--accent-ink); opacity: 1; }
+  .robot-name {
+    padding: 2px 8px; border-radius: 999px; border: 1px solid transparent;
+    font: 11px/1.3 var(--font-mono); color: var(--ink-3); background: transparent;
+    white-space: nowrap; text-align: right; transition: background 150ms, color 150ms, border-color 150ms;
+  }
+  .details[open] .robot-name {
+    color: var(--accent-ink); font-weight: 500;
+    background: color-mix(in srgb, var(--accent) 7%, #ffffff);
+    border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  :global(:root[data-theme="dark"]) .details[open] .robot-name {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .details-body { padding: 2px 12px 7px 42px; }
+  .capabilities { display: grid; gap: 2px; list-style: none; padding: 0; margin: 0; }
+  .capabilities li {
+    min-width: 0; border-radius: 6px;
+    transition: background 150ms ease;
+  }
+  .capabilities li.is-current, .capabilities li:hover, .capabilities li:focus-within {
+    background: color-mix(in srgb, var(--highlight-color) 8%, #ffffff);
+  }
+  :global(:root[data-theme="dark"]) .capabilities li.is-current,
+  :global(:root[data-theme="dark"]) .capabilities li:hover,
+  :global(:root[data-theme="dark"]) .capabilities li:focus-within {
+    background: color-mix(in srgb, var(--highlight-color) 13%, transparent);
+  }
+  .highlight-jump { font: inherit; display: block; width: 100%; padding: 4px 8px 5px; border: 0; border-radius: inherit; background: transparent; text-align: left; cursor: pointer; }
+  .highlight-note { padding: 4px 8px 5px; }
+  .highlight-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .highlight-time { flex-shrink: 0; color: var(--highlight-color); font: 500 10.5px/1 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .highlight-jump:hover .highlight-time { text-decoration: underline; text-underline-offset: 3px; }
-  .highlight-jump:hover strong { color: var(--highlight-color); }
-  .capabilities strong { display: block; font-size: 14px; line-height: 1.4; font-weight: 700; color: var(--accent-ink); }
-  .highlight-text { display: block; font-size: 14px; line-height: 1.55; color: var(--ink-2); margin: 5px 0 0; }
-  .description { font-size: 15px; line-height: 1.75; color: var(--ink-2); margin: 0; }
-  @media (max-width: 1100px) {
-    .gallery-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; }
+  .capabilities strong {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 13px; line-height: 1.3; font-weight: 600; color: var(--ink); transition: color 150ms;
+  }
+  .capabilities strong::before {
+    content: ''; width: 5.5px; height: 5.5px; border-radius: 50%; flex-shrink: 0;
+    background: var(--highlight-color);
+  }
+  .capabilities li.is-current strong, .highlight-jump:hover strong { color: var(--highlight-color); }
+  .highlight-text { display: block; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin: 2px 0 0 12.5px; }
+  .description { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin: 0; }
+  @media (max-width: 1220px) {
+    .gallery-layout { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 22px; align-items: center; }
+    .is-enhanced .gallery-sidebar { padding-block: 0; }
   }
   @media (max-width: 760px) {
+    .gallery :global(.sh) { margin-bottom: 18px; }
     .gallery-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .gallery-sidebar { padding: 8px 12px 0; }
-    .is-enhanced .mobile-picker { display: grid; gap: 6px; padding: 0 12px 14px; font-size: 13px; color: var(--ink-2); }
+    .gallery-sidebar { padding: 4px 0 0; }
+    .is-enhanced .details:not(.is-active) { display: none; }
+    .is-enhanced .task-notes { padding: 0; border: 0; background: transparent; }
+    .is-enhanced .mobile-picker { display: grid; gap: 6px; padding: 0 0 10px; font-size: 13px; color: var(--ink-2); }
     .mobile-picker select { width: 100%; min-width: 0; min-height: 44px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; }
     .mobile-picker select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .is-enhanced .videos { perspective: 1200px; }
   }
   @media (max-width: 600px) {
     .gallery { padding-top: 48px; }
-    .intro { margin-bottom: 12px; }
-    .videos { padding-inline: 4px; }
-    .floating-arrow { right: 12px; }
-    .gallery-sidebar { padding-inline: 4px; }
-    .is-enhanced .mobile-picker { padding-inline: 4px; }
+    .videos { margin-inline: -12px; padding-inline: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .title-chevron, .floating-arrow, .is-enhanced .video-card { transition: none; }
-    .floating-arrow[data-gallery-prev]:hover, .floating-arrow[data-gallery-next]:hover, .floating-arrow[data-gallery-prev]:active, .floating-arrow[data-gallery-next]:active { transform: none; }
+    .is-enhanced .video-card { transition: none; }
   }
 </style>
