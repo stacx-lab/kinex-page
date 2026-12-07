@@ -6,14 +6,13 @@ import Wordmark from './Wordmark.astro';
 <header class="topbar">
   <nav class="wrap bar" aria-label="main">
     <a class="brand" href={url('/')} aria-label="Kinex home">
-      <Wordmark size={20} />
+      <Wordmark size="var(--brand, 20px)" />
     </a>
     <div class="links">
-      <a class="link" href={url('/docs/')}>Documentation</a>
-      <a class="link opt" href={url('/#gallery')}>Gallery</a>
-      <a class="link opt" href={site.benchmark} rel="noopener">Benchmark</a>
-      <a class="link github" href={site.repo} rel="noopener">GitHub</a>
-      <a class="link opt" href={site.report || undefined} aria-disabled={site.report ? undefined : 'true'} rel="noopener">Report</a>
+      <a class="link" href={url('/docs/')}><span class="long">Documentation</span><span class="short">Docs</span></a>
+      <a class="link" href={site.benchmark} rel="noopener">Benchmark</a>
+      <a class="link" href={site.repo} rel="noopener">GitHub</a>
+      <a class="link" href={site.report || undefined} aria-disabled={site.report ? undefined : 'true'} rel="noopener">Report</a>
     </div>
     <div class="tools">
       <button class="search-trigger" type="button" data-search-open aria-label="search">
@@ -46,7 +45,8 @@ import Wordmark from './Wordmark.astro';
   /* The same width on every page: the site's track (global.css). */
   .bar { height: 100%; display: flex; align-items: center; gap: 28px; max-width: var(--site-track); padding-inline: var(--site-pad); }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  .links { display: flex; gap: 22px; font-size: 14.5px; }
+  .links { display: flex; gap: 22px; font-size: 14.5px; white-space: nowrap; }
+  .short { display: none; }
   .link { color: var(--ink-2); }
   .link:hover { color: var(--ink); }
   .tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
@@ -62,13 +62,26 @@ import Wordmark from './Wordmark.astro';
   }
   .theme:hover { border-color: var(--rule); }
   :global(:root[data-theme='dark']) .sun, :global(:root[data-theme='light']) .moon { display: none; }
+  .link[aria-disabled] { cursor: default; }
+  /* Narrower windows shorten Documentation to Docs; phones set the bar a little smaller so the four
+     links stay in one row. */
+  @media (max-width: 680px) {
+    .long { display: none; }
+    .short { display: inline; }
+  }
   @media (max-width: 640px) {
     .bar { gap: 14px; }
     .q { display: none; }
     .links { gap: 12px; }
     .search-trigger { gap: 0; padding: 0 6px; }
   }
-  .link[aria-disabled] { cursor: default; }
-  @media (max-width: 900px) { .opt { display: none; } }
-  @media (max-width: 380px) { .github { display: none; } }
+  @media (max-width: 480px) {
+    .bar { gap: 8px; --brand: 15px; }
+    .links { gap: 8px; font-size: 12.5px; }
+    .tools { gap: 2px; }
+    .theme { width: 28px; }
+  }
+  /* The smallest phones: the theme toggle goes (the theme follows the system), then search. */
+  @media (max-width: 380px) { .theme { display: none; } }
+  @media (max-width: 350px) { .search-trigger { display: none; } }
 </style>
