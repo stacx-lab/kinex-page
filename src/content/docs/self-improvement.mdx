@@ -1,74 +1,43 @@
 ---
-title: Run self-improvement
-description: Practice simulated tasks across parallel sandboxes and distill verified task programs, tool libraries and skills back into .kinex/.
-group: Guides
-order: 60
-label: Run self-improvement
-sources: ["docs/self-improve.md", "packages/self-improve/README.md", "packages/self-improve/src/strategies/code-as-skill/index.ts", "packages/self-improve/src/strategies/code-as-policy/index.ts"]
+title: Self-improvement
+description: How Kinex practises tasks in simulation and distills what works into a task program (Code-as-Policy) or a reusable library of tools and skills (Code-as-Skill).
+group: Concepts
+order: 30
+sources: ["docs/code-as-skill.md", "paper: sections/system.tex"]
 ---
 
-import SelfImproveDiagram from '../../components/SelfImproveDiagram.astro';
+import SelfImproveFlow from '../../components/SelfImproveFlow.astro';
 
-Where [Save programs & tools](/docs/programs/) and [Write custom skills](/docs/writing-skills/) capture experience by hand during a session, self-improvement automates both in [kinex-sim](/docs/simulators/) — practicing across parallel sandboxes and distilling verified task programs, tool libraries and skills back into `.kinex/`.
+A harness with fixed tools caps the agent at what it can work out on the spot. Because Kinex exposes the robot as composable device operations, an agent can also practise a task in [simulation](/docs/simulators/), learn from objective outcomes and write what worked back into the workspace. Kinex does this in two ways:
 
-## Two paradigms
-
-| | Code-as-Policy (`/code-as-policy`) | Code-as-Skill (`/code-as-skill`) |
+| | Code-as-Policy | Code-as-Skill |
 | --- | --- | --- |
-| **Task scope** | One target task across varying layouts, shapes and lighting | A suite of tasks sharing one robot embodiment |
-| **Deliverable** | Standalone `asyncio` task program (`.kinex/programs/*.py`) | Versioned library (`L0 → Lk`) of `kinex.lib` functions (`lib/`) and playbooks (`skills/`) |
-| **At deployment** | Runs end to end via `exec` or `/exec` with minimal or zero LLM turns | Installed verbatim into `.kinex/`, transferring to unseen tasks |
+| **Practises** | **One task** across varied scenes | **Many tasks** on the same robot |
+| **Delivers** | A standalone task program | A library of tools and skills |
+| **At deployment** | Runs the task with **no agent in the loop** | **A coding agent is still needed**, and uses the library on new tasks |
 
-## How a wave runs
-
-<SelfImproveDiagram />
-
-1. **Plan and approve.** Your session resolves the target tasks, round count and concurrency into a plan. Once you approve the single `unattended` prompt, a deterministic scheduler drives the run in the background while your terminal stays responsive.
-2. **Sandboxed trials.** Each worker runs inside an isolated Bubblewrap or Docker sandbox against a stepped `kinex-sim` instance on its own ROS domain. Simulator control and `kinex-sim judge` stay outside the sandbox, so workers can neither stop the simulator nor forge verdicts.
-3. **Distill and validate.** Between waves, a separate distiller compares traces and images across successes and failures, refines the code or skills, and passes static validation (syntax, frontmatter, symbol checks and no built-in collisions) before publishing the next version.
+Both repeat the same round. Practice agents attempt tasks in parallel, each in an isolated sandbox. The simulator judges every attempt independently. A separate distillation agent compares the attempts, works out why some failed and writes the next version. That version is tested before the next round starts.
 
 ## Code-as-Policy
 
-Use `/code-as-policy` when you want one reliable closed-loop script for a specific task across scene variations:
+Code-as-Policy turns **one task** into a program that solves it end to end with **no agent in the loop**. The program still perceives, acts and recovers in closed loop, so it handles a shifted layout, a new object shape or dim lighting, but nothing in it calls a model.
 
-```text
-/code-as-policy robodojo/pack-objects-into-box across layouts, four rounds
-/code-as-policy status
-/code-as-policy stop
-```
+<SelfImproveFlow kind="policy" />
 
-Instead of hard-coding coordinates from one scene, each distillation round adds perception and recovery guards — such as verifying contact after a grasp and retrying before placement — until one `.kinex/programs/<task>.py` script generalizes across fresh seeds:
-
-```python
-async def main():
-    cube = await lib.grasp.locate("blue cube")
-    tray = await lib.grasp.locate("tray")
-    await lib.grasp.pick(cube)
-    if not await lib.grasp.holding():
-        await lib.grasp.regrasp(cube)
-    await lib.grasp.place(tray)
-```
+1. **Practice.** Starting from the current program Pₖ, practice agents attempt the same task across randomized scenes. Each attempt leaves a trace, camera images and a pass or fail verdict.
+2. **Distill.** The distillation agent compares the attempts across scenes and fixes what failed. A grasp missed in dim light, for example, becomes a grasp check with a retry in Pₖ₊₁.
+3. **Test.** Pₖ₊₁ runs on fresh scenes. If it fails, the next round practises with it.
+4. **Deploy.** Once it succeeds reliably, the program runs the task by itself: no model calls, no reasoning time.
 
 ## Code-as-Skill
 
-Use `/code-as-skill` to build reusable tools and procedures across a multi-task benchmark or workspace domain:
+Code-as-Skill practises **many tasks** and builds what an agent needs to handle tasks it has never seen on the same robot: a library of Python tools composed from device operations, and skills that capture how to approach the robot and its domain rather than recipes for single tasks.
 
-```text
-/code-as-skill ten RoboCasa door tasks, three rounds    # plan, approve and start
-/code-as-skill robocasa/* six rounds, batches of 10, 20, 40
-/code-as-skill status                                   # solved counts per library version
-/code-as-skill install L2                               # copy L2 into this workspace's .kinex/
-/code-as-skill resume                                   # continue an interrupted run from disk
-/code-as-skill stop                                     # stop active background jobs
-```
+<SelfImproveFlow kind="skill" />
 
-- **Verbatim installation.** `/code-as-skill install <version>` copies the version's `lib/`, `skills/`, `programs/` and a short library summary (`brief.md`) straight into `.kinex/` with no custom runtime hooks.
-- **Sim-to-real transfer.** Because simulated and physical workspaces share the same [device contract and `world` clock](/docs/architecture/#the-world-device-owns-time), distilled libraries and programs transfer directly to calibrated hardware.
+1. **Practice.** Starting from the current library Lₖ (empty at first), practice agents attempt different tasks from a training suite, such as stacking blocks, nesting bowls and hanging a mug.
+2. **Distill.** The distillation agent compares the attempts across tasks, finds recurring failures and reusable patterns, and writes Lₖ₊₁: new or improved tools and skills.
+3. **Backtest.** Each task that was solved in practice is retried once from a fresh start with Lₖ₊₁. A failure reopens the task for practice; a pass retires it.
+4. **Deploy.** **A coding agent is still needed.** It loads the relevant skills and decides which tools to call as each new observation comes in.
 
-## Requirements
-
-| Requirement | Why |
-| --- | --- |
-| Linux with [kinex-sim](/docs/simulators/) prepared | Runs parallel stepped episodes and out-of-band benchmark evaluators |
-| [Bubblewrap](https://github.com/containers/bubblewrap) (user namespaces) or Docker | Mandatory OS sandboxing for every worker and distiller; runs are refused without one |
-| Standalone `kinex` | Uses the bundled `pi-subagents` extension for background waves |
+Because simulated and physical workspaces [line up](/docs/real-sim-alignment/), task programs and libraries distilled in simulation transfer better to a calibrated robot. To start a run, see [Run Code-as-Skill](/docs/run-self-improvement/).

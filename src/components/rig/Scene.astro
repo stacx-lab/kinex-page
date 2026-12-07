@@ -1,0 +1,127 @@
+---
+// One robot setup drawn as an SVG group, within x 28–460 and y 20–262 (ground at y = 250), for
+// placing inside a larger diagram. Schematic: joints, grippers, wheels, legs and the
+// cameras that watch them, not any particular product. Every device part carries
+// data-robot-device, matching the ids in DeviceDiagram's device lists. Motion is SMIL,
+// timed by the setup's cycle in data/rig-timelines.
+import Arm from './Arm.astro';
+import Camera from './Camera.astro';
+import { rigTimelines, there, easeThere, type RigKind, type RigTimeline } from '../../data/rig-timelines';
+interface Props { kind: RigKind }
+const { kind } = Astro.props;
+const tl: RigTimeline = rigTimelines[kind];
+const arm = (i: number) => ({ dur: tl.dur, reach: tl.arms[i].reach, ret: tl.arms[i].ret });
+const cycle = { dur: `${tl.dur}s`, repeatCount: 'indefinite' };
+// Drive out and back: the base glides and the wheels roll the matching distance.
+const drive = tl.drive && { ...cycle, keyTimes: there(tl.dur, tl.drive.out, tl.drive.back), calcMode: 'spline', keySplines: easeThere };
+const roll = (dx: number) => `0;0;${Math.round(dx / (2 * Math.PI * 11) * 360)};${Math.round(dx / (2 * Math.PI * 11) * 360)};0;0`;
+// Legs swing only while walking: a triangle wave, sampled every quarter period, inside the drive spans.
+const gait = (amp: number, base: number, quarter: number, period = 0.6, fmt = (v: number) => String(v)) => {
+  const points: [number, number][] = [[0, base]];
+  const wave = [0, 1, 0, -1];
+  for (const [a, b] of tl.drive ? [tl.drive.out, tl.drive.back] : []) {
+    points.push([a, base]);
+    for (let k = 1; a + k * period / 4 < b - 1e-6; k++) points.push([a + k * period / 4, base + amp * wave[(k + quarter) % 4]]);
+    points.push([b, base]);
+  }
+  points.push([tl.dur, base]);
+  return { ...cycle, values: points.map(([, v]) => fmt(v)).join(';'), keyTimes: points.map(([t]) => +(t / tl.dur).toFixed(4)).join(';') };
+};
+---
+<g class="rig-scene">
+  <line x1="28" y1="250" x2="460" y2="250" class="ground" />
+
+  {kind === 'single' && <>
+    <rect x="214" y="216" width="52" height="34" rx="5" class="body" />
+    <rect x="326" y="236" width="16" height="14" rx="2" class="target" />
+    <Camera id="top-camera" x={240} y={34} angle={90} sight={60} />
+    <Camera id="left-camera" x={62} y={124} angle={28} pole={126} sight={80} />
+    <Camera id="right-camera" x={418} y={110} angle={160} pole={140} sight={80} />
+    <Arm id="arm" tool="gripper" cam="wrist-camera" x={240} y={216} {...arm(0)} />
+  </>}
+
+  {kind === 'dual' && <>
+    <rect x="84" y="216" width="52" height="34" rx="5" class="body" />
+    <rect x="344" y="216" width="52" height="34" rx="5" class="body" />
+    <rect x="186" y="236" width="16" height="14" rx="2" class="target" />
+    <rect x="278" y="236" width="16" height="14" rx="2" class="target" />
+    <Camera id="head-camera" x={240} y={34} angle={90} sight={60} />
+    <Camera id="side-camera" x={440} y={120} angle={160} pole={130} sight={80} />
+    <Arm id="left-arm" tool="left-gripper" cam="left-wrist" x={110} y={216} scale={0.72} {...arm(0)} />
+    <Arm id="right-arm" tool="right-gripper" cam="right-wrist" x={370} y={216} mirror scale={0.72} {...arm(1)} />
+  </>}
+
+  {kind === 'hands' && <>
+    <rect x="84" y="216" width="52" height="34" rx="5" class="body" />
+    <rect x="344" y="216" width="52" height="34" rx="5" class="body" />
+    <rect x="186" y="236" width="16" height="14" rx="2" class="target" />
+    <rect x="278" y="236" width="16" height="14" rx="2" class="target" />
+    <Camera id="head-camera" x={240} y={34} angle={90} sight={60} />
+    <Camera id="side-camera" x={54} y={120} angle={20} pole={130} sight={80} />
+    <Arm id="left-arm" tool="left-hand" cam={false} x={110} y={216} scale={0.72} hand {...arm(0)} />
+    <Arm id="right-arm" tool="right-hand" cam={false} x={370} y={216} mirror scale={0.72} hand {...arm(1)} />
+  </>}
+
+  {kind === 'mobile-arm' && <>
+    <rect x="366" y="236" width="16" height="14" rx="2" class="target" />
+    <Camera id="scene-camera" x={62} y={90} angle={30} pole={160} sight={90} />
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="-60 0;-60 0;30 0;30 0;-60 0;-60 0" {...drive} />
+      <rect x="185" y="214" width="110" height="26" rx="8" class="body" data-robot-device="base" />
+      {[208, 272].map((cx) => (
+        <g transform={`translate(${cx} 250)`} data-robot-device="base">
+          <animateTransform attributeName="transform" type="rotate" values={roll(90)} {...drive} additive="sum" />
+          <circle r="11" class="wheel" /><path d="M-7 0h14M0 -7v14" class="spoke" />
+        </g>
+      ))}
+      <Camera id="base-camera" x={300} y={222} angle={0} sight={40} />
+      <Arm id="arm" tool="gripper" cam="wrist-camera" x={240} y={214} {...arm(0)} />
+    </g>
+  </>}
+
+  {kind === 'legged' && <>
+    <rect x="400" y="236" width="16" height="14" rx="2" class="target" />
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="-40 0;-40 0;50 0;50 0;-40 0;-40 0" {...drive} />
+      <g>
+        <animateTransform attributeName="transform" type="translate" {...gait(1.5, -1.5, 1, 0.3, v => `0 ${v}`)} />
+        <rect x="166" y="170" width="150" height="38" rx="14" class="body" data-robot-device="base" />
+        <Camera id="front-camera" x={322} y={182} angle={0} sight={50} />
+        <Arm id="arm" tool="gripper" cam={false} x={290} y={170} scale={0.68} {...arm(0)} />
+      </g>
+      {[[186, 0], [216, 2], [266, 2], [296, 0]].map(([hx, quarter]) => (
+        <g transform={`translate(${hx} 208)`} data-robot-device="base">
+          <animateTransform attributeName="transform" type="rotate" {...gait(16, 0, quarter)} additive="sum" />
+          <line x1="0" y1="0" x2="3" y2="22" class="link" />
+          <circle r="5" class="joint" />
+          <g transform="translate(3 22)">
+            <animateTransform attributeName="transform" type="rotate" {...gait(20, -6, quarter + 1)} additive="sum" />
+            <line x1="0" y1="0" x2="-3" y2="20" class="link" />
+            <circle r="4" class="joint" />
+          </g>
+        </g>
+      ))}
+    </g>
+  </>}
+</g>
+
+<style>
+  /* Each device part resets the palette, so a selected arm lights up without its gripper or wrist camera. */
+  .rig-scene, .rig-scene :global([data-robot-device]) { --rig-link: var(--ink-2); --rig-edge: var(--ink-3); --rig-dev: var(--devices); --rig-cam: var(--graph); }
+  .rig-scene :global([data-robot-device].is-selected) { --rig-link: var(--accent); --rig-edge: var(--accent); --rig-dev: var(--accent); --rig-cam: var(--accent); }
+  .rig-scene :global([data-robot-device].is-flowing) { --rig-link: var(--signal); --rig-edge: var(--signal); --rig-dev: var(--signal); --rig-cam: var(--signal); }
+  .ground { stroke: var(--rule-2); stroke-width: 1.5; stroke-linecap: round; }
+  .target { fill: color-mix(in srgb, var(--warn) 20%, var(--panel)); stroke: var(--warn); stroke-width: 1.5; }
+  .rig-scene :global(.body) { fill: var(--bg-2); stroke: var(--rig-edge); stroke-width: 1.6; }
+  .rig-scene :global(.link) { fill: none; stroke: var(--rig-link); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .rig-scene :global(.joint) { fill: var(--panel); stroke: var(--rig-dev); stroke-width: 2; }
+  .rig-scene :global(.finger) { fill: none; stroke: var(--rig-dev); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .rig-scene :global(.wheel) { fill: var(--rig-link); }
+  .rig-scene :global(.spoke) { stroke: var(--panel); stroke-width: 1.6; }
+  .rig-scene :global(.cam) { fill: var(--panel); stroke: var(--rig-cam); stroke-width: 1.6; }
+  .rig-scene :global(.lens) { fill: var(--panel); stroke: var(--rig-cam); stroke-width: 1.4; }
+  .rig-scene :global(.lens-dot) { fill: var(--rig-cam); }
+  .rig-scene :global(.pole) { stroke: var(--rule-2); stroke-width: 2; }
+  .rig-scene :global(.sight) { stroke: var(--rig-cam); stroke-width: 1; stroke-dasharray: 3 5; opacity: .55; }
+  .rig-scene :global(.is-selected > .body), .rig-scene :global(.body.is-selected) { stroke-width: 2.4; }
+</style>

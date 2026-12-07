@@ -1,0 +1,191 @@
+---
+// Theme-aware redraw of the Kinex technical report's figure on software devices: four neural models
+// and ROS 2 packages served as devices. Time runs down each panel. Purple arrows connect the agent
+// to a device; green arrows are direct ROS 2 traffic between devices, which can run on separate hosts.
+type Msg = {
+  from: number; to: number; y: number;
+  label?: string; mono?: boolean; below?: boolean;
+  via?: string; viaY?: number; peer?: boolean;
+};
+type Panel = {
+  name: string; what: string;
+  agent: number; device: number; robot?: number;
+  shade?: [number, number, number, number];
+  shadeTitle?: string;
+  msgs: Msg[];
+  art?: 'mask' | 'frames' | 'plan';
+};
+const A = 40, D = 220, R = 400;
+const panels: Panel[] = [
+  {
+    name: 'SAM3', what: 'Segments objects from a prompt', agent: 48, device: 222, art: 'mask',
+    msgs: [
+      { from: 48, to: 222, y: 92, label: 'image + “mug”', via: 'service', viaY: 110 },
+      { from: 222, to: 48, y: 126, label: 'mask + box', below: true },
+    ],
+  },
+  {
+    name: 'VLA', what: 'Predicts actions from images and instructions', agent: A, device: D, robot: R,
+    shade: [206, 92, 210, 104],
+    msgs: [
+      { from: A, to: D, y: 68, label: 'task instruction', via: 'service' },
+      { from: R, to: D, y: 130, label: 'image + robot state', via: 'topics', peer: true },
+      { from: D, to: R, y: 176, label: 'commands a₁, a₂, …', via: 'topic', peer: true },
+    ],
+  },
+  {
+    name: 'WBC', what: 'Tracks a target frame with whole-body control', agent: A, device: D, robot: R, art: 'frames',
+    shade: [206, 80, 210, 118], shadeTitle: 'Continuous feedback',
+    msgs: [
+      { from: A, to: D, y: 64, label: 'target frame', via: 'service' },
+      { from: R, to: D, y: 128, label: 'measured state', via: 'topic', peer: true },
+      { from: D, to: R, y: 158, label: 'joint commands', via: 'topic', peer: true },
+      { from: R, to: D, y: 188, label: 'next state', via: 'topic', peer: true },
+    ],
+  },
+  {
+    name: 'MoveIt 2', what: 'Plans and executes robot trajectories', agent: A, device: D, robot: R, art: 'plan',
+    shade: [206, 38, 210, 160],
+    msgs: [
+      { from: R, to: D, y: 62, label: '/joint_states', mono: true, via: 'topic', peer: true },
+      { from: A, to: D, y: 70, label: 'start state + goal pose', via: 'service', viaY: 86 },
+      { from: D, to: A, y: 100, label: 'planned trajectory', below: true },
+      { from: A, to: D, y: 150, label: 'ExecuteTrajectory', mono: true, via: 'action' },
+      { from: D, to: R, y: 162, label: 'FollowJointTrajectory', mono: true, via: 'action', peer: true },
+      { from: D, to: A, y: 188, label: 'execution result', via: 'action' },
+    ],
+  },
+];
+
+const line = (m: Msg) => (m.from < m.to ? `M${m.from} ${m.y}H${m.to - 7}` : `M${m.from} ${m.y}H${m.to + 7}`);
+const tip = (m: Msg) =>
+  m.from < m.to
+    ? `M${m.to - 7} ${m.y - 4}L${m.to} ${m.y}L${m.to - 7} ${m.y + 4}Z`
+    : `M${m.to + 7} ${m.y - 4}L${m.to} ${m.y}L${m.to + 7} ${m.y + 4}Z`;
+const mid = (m: Msg) => (m.from + m.to) / 2;
+const chipW = (s: string) => s.length * 6.7 + 12;
+const devW = (s: string) => s.length * 8.6 + 22;
+// A mug, centred on 0,0.
+const MUG = 'M-13 -12H11V7Q11 13 5 13H-7Q-13 13 -13 7Z';
+const HANDLE = 'M11 -6C21 -6 21 8 11 8';
+---
+<figure class="md" role="group" aria-label="Neural models and ROS 2 packages served as devices">
+  <div class="md-grid">
+    {panels.map((p) => (
+      <section class="panel">
+        <p class="panel-head"><b>{p.name}</b> <span>{p.what}</span></p>
+        <svg viewBox="0 0 440 204" role="img" aria-label={`${p.name}: ${p.msgs.map((m) => `${m.label} (${m.via ?? 'reply'})`).join(', ')}`}>
+          {p.shade && <rect x={p.shade[0]} y={p.shade[1]} width={p.shade[2]} height={p.shade[3]} rx="8" class="shade" />}
+          {p.shadeTitle && <text x={p.shade![0] + p.shade![2] / 2} y={p.shade![1] + 18} text-anchor="middle" class="shade-title">{p.shadeTitle}</text>}
+
+          <text x={p.agent} y="21" text-anchor="middle" class="who">Agent</text>
+          <rect x={p.device - devW(p.name) / 2} y="3" width={devW(p.name)} height="25" rx="5" class="dev-chip" />
+          <text x={p.device} y="21" text-anchor="middle" class="who dev-name">{p.name}</text>
+          {p.robot && <text x={p.robot} y="21" text-anchor="middle" class="who">Robot</text>}
+          {[p.agent, p.device, p.robot].filter(Boolean).map((x) => <line x1={x} y1="34" x2={x} y2="198" class="life" />)}
+
+          {p.art === 'mask' && (
+            <g>
+              <rect x="300" y="44" width="116" height="60" rx="5" class="photo" />
+              <g transform="translate(356 76)"><ellipse cx="-1" cy="14" rx="20" ry="3" class="mug-shadow" /><path d={MUG} class="mug" /><path d={HANDLE} class="mug-handle" /></g>
+              <path d="M358 110V124" class="down" /><path d="M354 120L358 126L362 120" class="down" />
+              <rect x="300" y="130" width="116" height="60" rx="5" class="mask" />
+              <g transform="translate(356 160)"><path d={MUG} class="mug-cut" /><path d={HANDLE} class="mug-cut-handle" /></g>
+              <rect x="336" y="142" width="44" height="36" class="bbox" />
+            </g>
+          )}
+          {p.art === 'frames' && (
+            <g>
+              <g transform="translate(64 182)" class="axes now-frame"><path d="M0 0V-18M0 0L-16 8M0 0L14 6" /></g>
+              <path d="M76 176C104 172 108 140 140 130" class="track" />
+              <path d="M134 126L142 129L137 136" class="track-head" />
+              <g transform="translate(156 124)" class="axes goal-frame"><path d="M0 0L4 -22M0 0L-16 10M0 0L18 6" /></g>
+            </g>
+          )}
+          {p.art === 'plan' && (
+            <g>
+              <rect x="262" y="80" width="96" height="42" rx="4" class="plot" />
+              <path d="M262 94H358M262 108H358M286 80V122M310 80V122M334 80V122" class="grid" />
+              <rect x="301" y="94" width="18" height="16" class="obstacle" />
+              <path d="M272 116C284 80 334 78 348 92" class="traj" />
+              <circle cx="272" cy="116" r="3" class="traj-end" /><circle cx="348" cy="92" r="3" class="traj-end fill" />
+            </g>
+          )}
+
+          {p.msgs.map((m) => (
+            <g class:list={['msg', m.peer ? 'peer' : 'agent']}>
+              <path d={line(m)} class="ln" />
+              <path d={tip(m)} class="tip" />
+              {m.label && <text x={mid(m)} y={m.below ? m.y + 18 : m.y - 9} text-anchor="middle" class:list={['m-lbl', { mono: m.mono }]}>{m.label}</text>}
+              {m.via && m.viaY === undefined && (
+                <g>
+                  <rect x={mid(m) - chipW(m.via) / 2} y={m.y - 8} width={chipW(m.via)} height="16" rx="3" class:list={['chip', { 'on-shade': m.peer || (p.shade && mid(m) > p.shade[0]) }]} />
+                  <text x={mid(m)} y={m.y + 4} text-anchor="middle" class="via">{m.via}</text>
+                </g>
+              )}
+              {m.via && m.viaY !== undefined && <text x={mid(m)} y={m.viaY} text-anchor="middle" class="via">{m.via}</text>}
+            </g>
+          ))}
+        </svg>
+      </section>
+    ))}
+  </div>
+  <figcaption>Time runs down each panel. Purple arrows connect the agent to a device; green arrows are direct ROS 2 traffic between devices, which can run on separate hosts.</figcaption>
+</figure>
+
+<style>
+  .md { margin: 0.9em 0 1.3em; container-type: inline-size; }
+  .md-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @container (max-width: 620px) { .md-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  .panel { padding: 12px 14px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); min-width: 0; }
+  .panel-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); line-height: 1.25; }
+  .panel-head b { font: 700 19px/1.1 var(--font-head); color: var(--ink); flex: none; }
+  .panel-head span { font-size: 13.5px; color: var(--ink-2); }
+  svg { display: block; width: 100%; height: auto; }
+  text { font-family: var(--font-body); }
+
+  .who { font-size: 14.5px; font-weight: 700; fill: var(--ink); }
+  .dev-chip { fill: var(--accent-bg); stroke: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .dev-name { fill: var(--accent-ink); }
+  .life { stroke: var(--rule-2); stroke-width: 1.2; }
+  .shade { fill: color-mix(in srgb, var(--devices) 6%, var(--panel)); stroke: color-mix(in srgb, var(--devices) 16%, transparent); }
+  .shade-title { font-size: 13px; fill: var(--devices); }
+
+  .ln { fill: none; stroke-width: 1.6; }
+  .agent .ln { stroke: var(--accent); }
+  .agent .tip { fill: var(--accent); }
+  .peer .ln { stroke: var(--devices); }
+  .peer .tip { fill: var(--devices); }
+  .m-lbl { font-size: 13px; fill: var(--ink); }
+  .m-lbl.mono { font-family: var(--font-mono); font-size: 11.5px; }
+  .chip { fill: var(--panel); }
+  .chip.on-shade { fill: color-mix(in srgb, var(--devices) 6%, var(--panel)); }
+  .via { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+  .agent .via { fill: var(--accent-ink); }
+  .peer .via { fill: var(--devices); }
+
+  /* Drawings */
+  .photo { fill: color-mix(in srgb, var(--warn) 8%, var(--panel)); stroke: var(--rule-2); }
+  .mug { fill: color-mix(in srgb, var(--accent) 30%, var(--panel)); stroke: var(--ink-2); stroke-width: 1.2; stroke-linejoin: round; }
+  .mug-handle { fill: none; stroke: var(--ink-2); stroke-width: 2.6; stroke-linecap: round; }
+  .mug-shadow { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .down { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+  .mask { fill: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
+  .mug-cut { fill: var(--bg); }
+  .mug-cut-handle { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; }
+  .bbox { fill: none; stroke: var(--bg); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .axes path { fill: none; stroke-width: 1.6; stroke-linecap: round; }
+  .now-frame path { stroke: var(--ink-3); stroke-dasharray: 3 2.5; }
+  .goal-frame path { stroke: var(--accent); }
+  .track { fill: none; stroke: var(--devices); stroke-width: 1.4; stroke-dasharray: 4 3.5; }
+  .track-head { fill: none; stroke: var(--devices); stroke-width: 1.4; stroke-linejoin: round; }
+  .plot { fill: var(--bg); stroke: var(--rule-2); }
+  .grid { stroke: var(--rule); stroke-width: 0.8; }
+  .obstacle { fill: color-mix(in srgb, var(--ink) 14%, var(--panel)); stroke: var(--ink-3); }
+  .traj { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+  .traj-end { fill: var(--bg); stroke: var(--accent); stroke-width: 1.4; }
+  .traj-end.fill { fill: var(--accent); }
+
+  figcaption { margin-top: 8px; }
+</style>

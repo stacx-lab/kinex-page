@@ -24,7 +24,7 @@ The agent reuses whatever the workspace already holds, asks for missing facts in
 
 1. **Settles the ROS 2 distribution** (`ros-jazzy` or `ros-humble`) and sets up the `world` clock device.
 2. **Prepares each device** with `setup-device`: writes its profile, sets up or connects its node, loads it and verifies that it reads, rejects bad inputs and stops.
-3. **Plans task calibration** in `.kinex/setup/plan.json`, deferring anything the task doesn't depend on.
+3. **Plans task calibration**, deferring anything the task doesn't depend on.
 
 It never invents unknown geometry or silent speed caps: limits come from your hardware or URDF unless you ask for a tighter cap. To add or remove hardware later, simply tell the agent what changed (or use `/register` and `/unregister`).
 
@@ -41,29 +41,21 @@ Sampling and numerical solving run directly inside `exec` programs through `kine
 1. **Prepare.** Reuse trusted manufacturer or URDF facts and list only what must be measured.
 2. **Sample at rest.** Move the robot or place a target, wait until measured velocities settle, and archive raw images and readings.
 3. **Solve and verify.** Estimate the parameters and check residuals (such as reprojection RMSE or pivot radius).
-4. **Apply.** Gate `profile.yaml` updates on an archived quality receipt; failed checks stay flagged rather than overwriting good values.
+4. **Apply.** Update the device profile only when the checks pass; a failed check stays flagged rather than overwriting good values.
 
 ### What can be calibrated
 
-| Calibration | Determines |
-| --- | --- |
-| Camera intrinsics | Pinhole or fisheye projection and distortion |
-| Camera extrinsics | Eye-in-hand, eye-to-hand and multi-camera mounts |
-| Tool-center point (TCP) | Working tip offset relative to the flange, from multi-orientation pivots |
-| Arm mount & dual-arm | Where an arm sits on a table, base or torso, and how two arms align |
-| Joint range & gripper grip | Joint limits, plus a gripper's actuated joint and open/closed positions |
-| Sensor bias & base checks | Static IMU or force/torque zero bias, and mobile-base motion and stop response |
-| World geometry | Workspace bounds and support surfaces |
+| Calibration | Determines | Skills |
+| --- | --- | --- |
+| Camera intrinsics | Pinhole or fisheye projection and distortion | `calibrate-camera-intrinsics` |
+| Camera extrinsics | Eye-in-hand, eye-to-hand and multi-camera mounts | `calibrate-camera-extrinsics` |
+| Tool-center point (TCP) | The tool's working tip in its own base frame, from multi-orientation pivots | `calibrate-tcp-offset` |
+| Arm mount & dual-arm | Where an arm sits on a table, base or torso, and how two arms align | `calibrate-fixed-arm-mount`, `calibrate-dual-arm` |
+| Joint range & gripper grip | Joint limits, plus a gripper's actuated joint and open/closed positions | `calibrate-joint-range`, `calibrate-gripper-grip` |
+| Sensor bias & base checks | Static IMU or force/torque zero bias, and mobile-base motion and stop response | `calibrate-sensor-bias`, `verify-base-interface`, `verify-base-motion`, `verify-base-posture` |
+| World geometry | Workspace bounds and support surfaces | `calibrate-world-geometry` |
 
 For a custom procedure of your own, see [Write custom skills](/docs/writing-skills/).
-
-### Where the evidence goes
-
-| Path | Holds |
-| --- | --- |
-| `.kinex/setup/plan.json` | Task prerequisite DAG: what is needed, completed and deferred |
-| `.kinex/calib/<run>/` | Archived samples, images, solver outputs and quality receipts |
-| `.kinex/devices/<name>/profile.yaml` | Accepted values with calibration timestamp and provenance |
 
 ### Calibration in practice
 

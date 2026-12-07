@@ -1,57 +1,48 @@
 ---
-// One graph, annotated: selecting a step lights up the lines that carry it out.
-// The program is the one explained in /docs/graph/.
+// One exec program, annotated: selecting a step lights up the lines that carry it out.
+// The program is the report's example of concurrent multi-device execution: one call reads a
+// camera, looks up its pose, segments the cube and moves both arms at once.
 import { Code } from 'astro:components';
 import { url } from '../lib/url';
 
 const code = `import asyncio
-import numpy as np
-from kinex import args, device, finish, lib, world
+from kinex import device, finish, lib
 
 async def main():
-    target = args()["target"]
-    arm = device("arm")
-    model = lib.kinematics.joint_model("arm")
-
-    state = await arm.topic("joint_state").next()
-    plan = lib.motion.trajectory(model.joints, state.position, target,
-                                 period_s=0.02)
-    step = plan.duration_s / len(plan.actions)
-    await arm.topic("joint_target").publish({"joint_names": model.names, "points": [
-        {"positions": q, "time_from_start": (i + 1) * step}
-        for i, q in enumerate(plan.actions)]})
-    await world.wait(plan.duration_s + 0.2)
-
-    reached = await arm.topic("joint_state").next()
-    error = float(np.abs(np.asarray(reached.position) - target).max())
-    image, _ = await lib.images.camera_frame("camera_wrist")
-    finish({"max_error_rad": error}, file=[image])
+    cam = device("head_cam").topic("rgb")
+    rgb = await cam.next()
+    T = await lib.frames.lookup_transform("world", "head_cam", rgb)
+    seg = await device("sam3").service("detect")(image=rgb, prompt="cube")
+    left = device("left_arm").action("move")(position=T.apply(seg.point))
+    right = device("right_arm").action("move")(position=[0.4, -0.3, 0.5])
+    await asyncio.gather(left, right)
+    finish({"status": left.status}, file=[await cam.next()])
 
 asyncio.run(main())`;
 
 // Lines are 1-based and inclusive.
 const steps = [
-  { id: 'observe', name: 'Observe', api: 'topic.next', lines: [10, 10], text: 'Read measured joint state in its profile’s ROS type.' },
-  { id: 'compute', name: 'Compute', api: 'lib.motion', lines: [11, 13], text: 'Plan a velocity-limited trajectory with kinex.lib.' },
-  { id: 'command', name: 'Command', api: 'topic.publish', lines: [14, 16], text: 'Publish the trajectory to the arm’s command topic.' },
-  { id: 'wait', name: 'Wait', api: 'world.wait', lines: [17, 17], text: 'Let world time pass; nothing else steps a paused sim.' },
-  { id: 'verify', name: 'Verify', api: 'camera_frame', lines: [19, 21], text: 'Command ≠ arrival: re-read state and capture.' },
-  { id: 'report', name: 'Report', api: 'finish', lines: [22, 22], text: 'Return JSON and the image for the next step.' },
+  { id: 'observe', name: 'Observe', api: 'topic.next', lines: [5, 6], text: 'Read one frame from the head camera’s RGB topic.' },
+  { id: 'locate', name: 'Locate', api: 'lib.frames', lines: [7, 7], text: 'Look up the camera’s pose when that frame was taken.' },
+  { id: 'perceive', name: 'Perceive', api: 'service', lines: [8, 8], text: 'Ask the sam3 model device where the cube is.' },
+  { id: 'command', name: 'Command', api: 'action', lines: [9, 10], text: 'Start both arms: left to the cube, right out of the way.' },
+  { id: 'coordinate', name: 'Coordinate', api: 'asyncio.gather', lines: [11, 11], text: 'Await both moves together; the arms run in parallel.' },
+  { id: 'report', name: 'Report', api: 'finish', lines: [12, 12], text: 'Return JSON and a fresh frame for the next step.' },
 ];
 ---
 <div class="loop" data-loop>
   <figure class="window">
     <figcaption>
       <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="file"><b>exec</b> one graph: move the arm and check arrival</span>
-      <a href={url('/docs/graph/#a-program')}>Explained in the docs →</a>
+      <span class="file"><b>exec</b> one program: find the cube, move both arms</span>
+      <a href={url('/docs/python-api/')}>Python API →</a>
     </figcaption>
     <div class="source" tabindex="0" aria-label="An exec program">
       <Code code={code} lang="python" themes={{ light: 'min-light', dark: 'min-dark' }} defaultColor={false} />
     </div>
-    <p class="result"><span class="ok">✓</span> <span class="dim">returns</span> {'{"max_error_rad": 0.0018}'} <span class="dim">and one image</span></p>
+    <p class="result"><span class="ok">✓</span> <span class="dim">returns</span> {'{"status": "succeeded"}'} <span class="dim">and a fresh frame</span></p>
   </figure>
-  <ol class="steps" aria-label="Steps inside one graph">
+  <ol class="steps" aria-label="Steps inside one program">
     {steps.map((step, i) => (
       <li>
         <button type="button" class:list={['step', { on: i === 0 }]} data-step={step.id} data-from={step.lines[0]} data-to={step.lines[1]} aria-pressed={i === 0 ? 'true' : 'false'}>

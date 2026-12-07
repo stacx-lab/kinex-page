@@ -1,0 +1,255 @@
+---
+// The homepage hero's backdrop: a wall of the robots one agent works with — camera frames from
+// simulators and real robots, and each robot configuration as its set of devices. The wall stands
+// turned toward the headline, near on the right and receding behind the text; its rows run in
+// alternate directions, and frame tiles step through their session frames, lighting up as each new
+// frame comes in. Decorative: the hero's text carries the message.
+import { rows, type WallTile } from '../data/hero-wall';
+import { url } from '../lib/url';
+
+// Seconds per tile and start offset, per row. Rows two apart share tiles and run the same way, so
+// their paces differ widely: a tile that lines up with its twin soon moves on.
+const PACE = [9.4, 11.8, 12.6, 8.8, 10.6, 13.4];
+const START = [-31, -77, -12, -54, -90, -40];
+
+const src = (id: string, n: number) => url(`/media/hero/${id}-${n}.webp`);
+const frames = (tile: Extract<WallTile, { kind: 'frame' }>) =>
+  Array.from({ length: tile.frames }, (_, i) => src(tile.id, i + 1)).join('|');
+
+const envLabel = { sim: 'SIM', real: 'REAL' } as const;
+---
+<div class="wall" data-hero-wall aria-hidden="true">
+  <div class="plane">
+    {rows.map((row, r) => (
+      <div class="row" style={`--dur:${(row.length * PACE[r]).toFixed(1)}s;--delay:${START[r]}s`}>
+        <div class="track">
+          {[...row, ...row].map((tile) => (
+            tile.kind === 'frame' ? (
+              <figure class="t t-frame">
+                <div class="shot" data-frames={tile.frames > 1 ? frames(tile) : undefined}>
+                  <img src={src(tile.id, 1)} alt="" width="400" height="300" decoding="async" fetchpriority="low" />
+                </div>
+                <figcaption>
+                  <span class:list={['env', tile.env]}>{envLabel[tile.env]}</span>
+                  <b>{tile.name}</b>
+                  <span class="meta">{tile.meta}</span>
+                </figcaption>
+              </figure>
+            ) : (
+              <div class="t t-cfg">
+                <header>
+                  <span class:list={['env', tile.env]}>{envLabel[tile.env]}</span>
+                  {tile.sim && <span class="sim">{tile.sim}</span>}
+                  <span class="form">{tile.form}</span>
+                </header>
+                <b class="name">{tile.name}</b>
+                <ul>
+                  {tile.devices.map(([id, type]) => <li><code>{id}</code><i class={`k-${type}`}>{type}</i></li>)}
+                </ul>
+              </div>
+            )
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  // Step frame tiles through their session frames while the hero is on screen.
+  const wall = document.querySelector<HTMLElement>('[data-hero-wall]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (wall) {
+    let onScreen = true;
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      wall.classList.toggle('is-paused', !onScreen);
+    }).observe(wall);
+
+    const shots = [...wall.querySelectorAll<HTMLElement>('[data-frames]')].map((el) => ({
+      el,
+      tile: el.closest<HTMLElement>('.t')!,
+      frames: el.dataset.frames!.split('|'),
+      i: 0,
+      due: performance.now() + 1500 + Math.random() * 6000,
+    }));
+    const advance = async (shot: (typeof shots)[number]) => {
+      shot.i = (shot.i + 1) % shot.frames.length;
+      const img = new Image();
+      img.alt = '';
+      img.src = shot.frames[shot.i];
+      try { await img.decode(); } catch { return; }
+      const old = [...shot.el.querySelectorAll('img')];
+      img.className = 'in';
+      shot.el.append(img);
+      shot.tile.classList.add('is-new');
+      setTimeout(() => old.forEach((o) => o.remove()), 900);
+      setTimeout(() => shot.tile.classList.remove('is-new'), 2400);
+    };
+    // One new frame at a time, like observations coming back: the most overdue tile in clear view.
+    setInterval(() => {
+      if (!onScreen || document.hidden || reduce.matches) return;
+      const now = performance.now();
+      const box = wall.getBoundingClientRect();
+      const clear = box.left + box.width * (box.width > 960 ? 0.5 : 0.08);
+      const due = shots.filter((shot) => now >= shot.due).sort((a, b) => a.due - b.due);
+      for (const shot of due) {
+        shot.due = now + 5000 + Math.random() * 6000;
+        const r = shot.el.getBoundingClientRect();
+        if (r.left < clear || r.right > box.right || r.top < box.top + 30 || r.bottom > box.bottom - 30) continue;
+        if (shot.tile.matches(':hover')) continue;
+        advance(shot);
+        break;
+      }
+    }, 650);
+  }
+</script>
+
+<style>
+  .wall {
+    /* Rows across the hero's height at the wall's near edge, and the turn toward the headline. */
+    --vis: 5;
+    --ry: -24deg;
+    --gap: clamp(10px, 1.7cqh, 20px);
+    --th: calc((100cqh - (var(--vis) - 1) * var(--gap)) / var(--vis));
+    position: absolute; inset: 0; z-index: 0;
+    overflow: hidden;
+    container-type: size;
+    perspective: 1500px;
+    perspective-origin: 30% 50%;
+    /* Faint under the text, which ends at --clear (the page sets it), and clear soon after it;
+       dissolving top and bottom. */
+    --fade: linear-gradient(90deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.13) calc(var(--clear, 50%) - 2%), #000 calc(var(--clear, 50%) + 13%));
+    -webkit-mask-image: var(--fade), linear-gradient(transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: var(--fade), linear-gradient(transparent, #000 10%, #000 90%, transparent);
+    mask-composite: intersect;
+    animation: wall-in 1.4s 0.15s ease both;
+  }
+  @keyframes wall-in { from { opacity: 0; } }
+  .plane {
+    position: absolute; top: 50%; right: -1.5%;
+    width: min(150%, calc(var(--th) * 16));
+    display: flex; flex-direction: column; gap: var(--gap);
+    overflow: hidden;
+    transform-origin: 100% 50%;
+    transform: translateY(-50%) rotateY(var(--ry));
+    font-size: calc(var(--th) * 0.056);
+  }
+  .row { flex: none; height: var(--th); }
+  /* Each track holds its row twice and moves by one copy per cycle. */
+  .track {
+    display: flex; width: max-content; height: 100%;
+    animation: wall-run var(--dur) linear var(--delay) infinite;
+  }
+  .row:nth-child(even) .track { animation-direction: reverse; }
+  @keyframes wall-run { to { transform: translateX(-50%); } }
+  .row:hover .track, .wall.is-paused .track { animation-play-state: paused; }
+
+  /* ── tiles ── */
+  .t {
+    flex: none; position: relative;
+    height: 100%;
+    margin: 0 var(--gap) 0 0;
+    overflow: hidden;
+    border-radius: 0.8em;
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+    box-shadow: 0 1px 2px rgb(23 23 28 / 0.05), 0 12px 26px -16px rgb(40 34 110 / 0.32);
+    transition: border-color 0.5s, box-shadow 0.5s;
+  }
+  .t:hover, .t.is-new {
+    border-color: color-mix(in srgb, var(--accent) 62%, var(--rule));
+    box-shadow: 0 0 0 0.3em color-mix(in srgb, var(--accent) 16%, transparent), 0 16px 32px -16px rgb(40 34 110 / 0.4);
+  }
+  .env {
+    flex: none;
+    padding: 0.3em 0.45em 0.25em;
+    border-radius: 0.3em;
+    font: 600 0.82em/1 var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+  .env.sim { color: var(--accent-ink); background: var(--accent-bg); }
+  .env.real { color: var(--env); background: color-mix(in srgb, var(--env) 15%, transparent); }
+
+  /* camera frames: 4:3 shots, sized from the row height */
+  .t-frame {
+    display: flex; flex-direction: column;
+    width: calc((var(--th) - 2.9em) * 4 / 3 + 1.1em);
+    margin-block: 0; padding: 0.55em;
+  }
+  .shot { position: relative; flex: 1; overflow: hidden; border-radius: 0.45em; background: var(--bg-2); }
+  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shot img.in { animation: wall-frame 0.8s ease both; }
+  @keyframes wall-frame { from { opacity: 0; } }
+  figcaption {
+    flex: none; display: flex; align-items: center; gap: 0.55em;
+    padding: 0.6em 0.15em 0.05em;
+    font: 500 1em/1 var(--font-mono); letter-spacing: -0.01em; white-space: nowrap;
+    color: var(--ink-3);
+  }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  figcaption .meta { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+
+  /* robot configurations: a robot as its devices, typed in the site's colours */
+  .t-cfg {
+    width: calc(var(--th) * 1.4);
+    display: flex; flex-direction: column;
+    padding: 0.9em 1.1em 0.7em;
+    background: linear-gradient(170deg, color-mix(in srgb, var(--devices) 6%, var(--panel)), var(--panel) 55%);
+  }
+  .t-cfg header {
+    display: flex; align-items: center; gap: 0.55em;
+    font: 600 0.84em/1 var(--font-mono); letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .t-cfg .sim { color: var(--ink-2); }
+  .t-cfg .form { margin-left: auto; overflow: hidden; text-overflow: ellipsis; font-weight: 400; letter-spacing: 0; color: var(--ink-3); }
+  .t-cfg .name {
+    margin: 0.5em 0 0.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 700 1.32em/1.1 var(--font-head); letter-spacing: -0.01em; color: var(--ink);
+  }
+  .t-cfg ul { margin: 0; padding: 0; list-style: none; display: grid; }
+  .t-cfg li {
+    display: flex; justify-content: space-between; gap: 1em;
+    padding: 0.19em 0; border-top: 1px dashed var(--rule);
+    font: 0.88em/1.15 var(--font-mono);
+  }
+  .t-cfg li code { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .t-cfg li i { flex: none; font-style: normal; }
+  .k-joint { color: var(--accent-ink); }
+  .k-gripper { color: var(--env); }
+  .k-locomotion { color: var(--devices); }
+  .k-rgb, .k-rgbd { color: var(--graph); }
+  .k-other { color: var(--ink-3); }
+
+  :global(:root[data-theme='dark']) .shot img { filter: brightness(0.86) saturate(0.9); }
+  :global(:root[data-theme='dark']) .t {
+    border-color: color-mix(in srgb, var(--ink) 12%, transparent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
+  }
+  :global(:root[data-theme='dark']) .t:hover, :global(:root[data-theme='dark']) .t.is-new {
+    border-color: color-mix(in srgb, var(--accent) 70%, var(--rule));
+    box-shadow: 0 0 0 0.3em color-mix(in srgb, var(--accent) 22%, transparent), 0 16px 32px -16px rgb(0 0 0 / 0.7);
+  }
+
+  /* Narrow screens: a full-bleed band under the pitch, filling the rest of the first screen (the
+     page stretches it), turned less, dissolving on every side. */
+  @media (max-width: 960px) {
+    .wall {
+      --vis: 3;
+      --ry: -14deg;
+      --gap: 10px;
+      position: relative; inset: auto;
+      min-height: clamp(320px, 82vw, 500px);
+      perspective-origin: 20% 50%;
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent, #000 12%, #000 92%, transparent),
+        linear-gradient(transparent, #000 12%, #000 88%, transparent);
+      mask-image:
+        linear-gradient(90deg, transparent, #000 12%, #000 92%, transparent),
+        linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    }
+    .plane { right: -6%; width: min(190%, calc(var(--th) * 16)); }
+    .row:nth-child(n + 5) { display: none; }
+  }
+</style>

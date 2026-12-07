@@ -1,61 +1,170 @@
 ---
+// Site footer, the same on every page: brand and link columns and the team behind Kinex, over a
+// large, fading wordmark, then the license line.
 import { site } from '../config';
 import { url } from '../lib/url';
+import { team } from '../data/team';
 import Wordmark from './Wordmark.astro';
-const columns = [
+
+interface Link { label: string; href?: string; ext?: boolean }
+const columns: { title: string; links: Link[] }[] = [
   { title: 'Get started', links: [
     { label: 'Install', href: url('/docs/#install') },
     { label: 'Try it in simulation', href: url('/docs/simulators/') },
     { label: 'Connect a real robot', href: url('/docs/real-robots/') },
+    { label: 'Onboard & calibrate', href: url('/docs/onboarding/') },
   ] },
   { title: 'Learn', links: [
     { label: 'Architecture', href: url('/docs/architecture/') },
-    { label: 'Graph', href: url('/docs/graph/') },
+    { label: 'Programs', href: url('/docs/programs/') },
     { label: 'Self-improvement', href: url('/docs/self-improvement/') },
     { label: 'Python API', href: url('/docs/python-api/') },
   ] },
-  { title: 'Projects', links: [
-    { label: 'kinex', href: site.repo },
-    { label: 'kinex-sim', href: site.sim },
-    { label: 'kinex-plugins', href: site.plugins },
+  { title: 'Research', links: [
+    { label: 'Benchmark', href: site.benchmark, ext: true },
+    { label: 'Gallery', href: url('/#gallery') },
+    { label: 'Report', href: site.report || undefined, ext: true },
+  ] },
+  { title: 'Code', links: [
+    { label: 'kinex', href: site.repo, ext: true },
+    { label: 'kinex-sim', href: site.sim, ext: true },
+    { label: 'kinex-plugins', href: site.plugins, ext: true },
   ] },
 ];
 ---
 
 <footer class="foot" data-pagefind-ignore>
+  <div class="upper">
+  <div class="giant" aria-hidden="true"><Wordmark size="clamp(64px, 24vw, 300px)" /></div>
   <div class="wrap top">
     <div class="brand">
-      <a href={url('/')} aria-label="Kinex home"><Wordmark size={22} /></a>
-      <p>{site.tagline}.</p>
+      <a class="home" href={url('/')} aria-label="Kinex home"><Wordmark size={30} /></a>
+      <p class="tag">{site.tagline}.</p>
+      <p class="slogan">One agent <em>for</em> any robot</p>
     </div>
-    {columns.map((column) => (
-      <nav aria-label={column.title}>
-        <p class="label">{column.title}</p>
-        <ul>{column.links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}</ul>
-      </nav>
-    ))}
+    <div class="cols">
+      {columns.map((column) => (
+        <nav aria-label={column.title}>
+          <p class="label">{column.title}</p>
+          <ul>
+            {column.links.map((link) => (
+              <li>
+                {link.href
+                  ? <a href={link.href} rel={link.ext ? 'noopener' : undefined}>{link.label}{link.ext && <span class="ext" aria-hidden="true">↗</span>}</a>
+                  : <a aria-disabled="true">{link.label}</a>}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
   </div>
+
+  <section class="wrap team" aria-labelledby="team-heading">
+    <h2 id="team-heading" class="label">Team behind Kinex</h2>
+    <div class="orgs">
+      {team.map((group) => (
+        <div class="org">
+          <p class="org-n">{group.name}</p>
+          <ul>
+            {group.people.map((person) => {
+              const face = person.photo
+                ? <img src={url(`/img/contributors/${person.photo}`)} alt="" width="30" height="30" loading="lazy" decoding="async" />
+                : <span class="initials" aria-hidden="true">{person.name.split(' ').map((w) => w[0]).join('')}</span>;
+              return (
+                <li>
+                  {person.href
+                    ? <a class="person" href={person.href} rel="noopener">{face}<span>{person.name}</span></a>
+                    : <span class="person">{face}<span>{person.name}</span></span>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+  </div>
+
   <div class="wrap row">
     <span>Kinex is licensed under <a href={`${site.repo}/blob/main/LICENSE`}>Apache 2.0</a>. Built on <a href="https://pi.dev">Pi</a>.</span>
     <span class="dim">© {new Date().getFullYear()} Kinex contributors</span>
   </div>
 </footer>
+
 <style>
-  .foot { border-top: 1px solid var(--rule); margin-top: 96px; font-size: 13.5px; color: var(--ink-2); background: var(--bg-2); }
+  .foot {
+    position: relative; overflow: hidden; margin-top: 112px; font-size: 13.5px; color: var(--ink-2);
+    border-top: 1px solid var(--rule);
+    background:
+      radial-gradient(ellipse 60% 70% at 85% 100%, var(--glow), transparent 70%),
+      var(--bg-2);
+  }
   :global(.docs-page) .foot { margin-top: 0; }
-  :global(.docs-page) .top { display: none; }
-  .top { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 32px; padding-block: 44px 32px; }
-  .brand p { margin: 12px 0 0; max-width: 26ch; line-height: 1.5; }
-  .label { margin: 0 0 12px; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-  .top a:hover, .row a:hover { color: var(--accent); }
-  .row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; padding-block: 16px; border-top: 1px solid var(--rule); font-size: 12px; }
-  :global(.docs-page) .row { border-top: 0; }
+  /* The same track as the homepage and the docs (body.home, body.docs-page), so the footer is identical on both. */
+  .foot .wrap { max-width: 1520px; padding-inline: clamp(24px, 4.2vw, 64px); }
+
+  /* The name, large and faded, lies behind the link columns and the team: it adds no height. */
+  .upper { position: relative; isolation: isolate; }
+  .giant {
+    position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; overflow: hidden;
+    line-height: 0; opacity: .06; pointer-events: none; user-select: none;
+    -webkit-mask-image: linear-gradient(#000 25%, transparent 100%);
+    mask-image: linear-gradient(#000 25%, transparent 100%);
+  }
+  :global(:root[data-theme='dark']) .giant { opacity: .09; }
+
+  /* Brand on the left, four link columns on the right; the team row below shares the split. */
+  .top, .team { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 3fr); gap: 40px; }
+  .top { padding-block: 56px 44px; }
+  .brand { display: grid; align-content: start; gap: 14px; }
+  .home { justify-self: start; line-height: 0; }
+  .tag { margin: 4px 0 0; max-width: 28ch; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+  .slogan { margin: 0; font: 600 13px var(--font-head); letter-spacing: -0.01em; color: var(--ink); }
+  .slogan em { font-weight: 400; color: var(--ink-3); }
+
+  .cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+  .label { margin: 0 0 14px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .cols a { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ink-2); transition: color .15s; }
+  .cols a[href]:hover { color: var(--accent-ink); }
+  .cols a[aria-disabled] { color: var(--ink-3); cursor: default; }
+  .ext { font-size: 0.85em; color: var(--ink-3); transition: transform .15s, color .15s; }
+  .cols a:hover .ext { color: var(--accent-ink); transform: translate(1px, -1px); }
+
+  /* ── team ── */
+  .team { padding-block: 26px 30px; border-top: 1px solid var(--rule); }
+  .team h2 { margin: 6px 0 0; font-weight: 400; }
+  .orgs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
+  .org-n { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .org ul { grid-template-columns: repeat(2, minmax(0, max-content)); gap: 10px 28px; }
+  .person { display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); transition: color .15s; }
+  a.person:hover { color: var(--accent-ink); }
+  .initials {
+    display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%;
+    border: 1px solid var(--rule-2); background: var(--accent-bg); color: var(--accent-ink); font: 600 11px var(--font-mono);
+  }
+  .org img {
+    width: 30px; height: 30px; flex: none; object-fit: cover; object-position: center 30%; border-radius: 50%;
+    border: 1px solid var(--rule-2); background: var(--panel); filter: grayscale(.35); transition: filter .2s, border-color .2s;
+  }
+  a.person:hover img { filter: none; border-color: color-mix(in srgb, var(--accent) 60%, var(--rule-2)); }
+
+  /* ── license and copyright ── */
+  .row { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; padding-block: 18px; border-top: 1px solid var(--rule); font-size: 12px; }
   .row a { text-decoration: underline; text-underline-offset: 3px; }
+  .row a:hover { color: var(--accent-ink); }
   .row > :last-child { margin-left: auto; }
+
+  @media (max-width: 1080px) {
+    .top, .team { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .team { gap: 18px; }
+  }
   @media (max-width: 760px) {
-    .top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
-    .brand { grid-column: 1 / -1; }
+    .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
+    .orgs { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 640px) { .row > :last-child { margin-left: 0; } }
+  @media (max-width: 420px) { .org ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; } }
+  @media (max-width: 340px) { .org ul { grid-template-columns: minmax(0, 1fr); } }
 </style>

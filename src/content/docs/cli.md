@@ -14,7 +14,7 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 | Command | Does |
 | --- | --- |
 | `kinex ["prompt" ...]` | Start an interactive session, optionally sending prompts right away |
-| `kinex run "prompt"` | Run one task without the TUI and print the final reply (same as `-p`). A slash command works as the prompt and needs no model. |
+| `kinex run "prompt"` | Run one task without the TUI and print the final reply (same as `-p`). A direct command such as `/ping all` or `/exec` works as the prompt and needs no model; `/register`, `/onboarding` and `/calibrate` still hand their workflow to the model. |
 | `kinex --export <session.jsonl> [output.html]` | Turn a saved session into HTML without starting a model |
 | `kinex install <source> [-l]` | Install a Pi package (`npm:`, `git:` or a local path); `-l`/`--local` installs for this project only |
 | `kinex remove <source> [-l\|--local]` | Remove a package (alias: `uninstall`) |
@@ -23,6 +23,11 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 | `kinex update --extensions` | Update installed packages, keeping version pins |
 | `kinex update <source>` | Update one package |
 | `kinex update --all` | Update Kinex, then all packages |
+| `kinex code-as-skill run <campaign.json>` | Run a [Code-as-Skill campaign](/docs/run-self-improvement/) until it ends; run it again to continue |
+| `kinex code-as-skill status` | Tasks solved, episodes, cost and library versions of this workspace's campaign |
+| `kinex code-as-skill stop [--jobs]` | Stop the campaign's driver; with `--jobs`, its trials and distillation sessions too |
+| `kinex code-as-skill install <version> [--task <id>]` | Install a distilled version's `skills/` and `lib/` into `.kinex/` |
+| `kinex code-as-skill check <library>` | Check a library the way a campaign does before publishing it. Add `--tasks <campaign.json>` to check it against that campaign's tasks, and `--python <dir>` to load it in the workers' Python environment. |
 
 ## Options
 
@@ -37,7 +42,7 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 
 | Option | Does |
 | --- | --- |
-| `-c`, `--continue` | Continue the most recent session in this workspace |
+| `-c`, `--continue` | Continue the most recent session started in this folder |
 | `-r`, `--resume` | Choose a saved session from a list (needs a terminal) |
 | `--session <id\|path>` | Open a specific session by ID, ID prefix or file path |
 
@@ -45,7 +50,7 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 
 | Option | Does |
 | --- | --- |
-| `--model <pattern>` | Choose the model as `provider/model` or a name pattern |
+| `--model <pattern>` | Choose the model as `provider/model` or a name pattern. A `:<level>` suffix, as in `provider/model:high`, sets the reasoning effort; `--thinking` overrides it. |
 | `--provider <name>` | Only match models from this provider (use with `--model`) |
 | `--thinking <level>` | Reasoning effort: `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max` |
 
@@ -53,8 +58,8 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 
 | Option | Does |
 | --- | --- |
-| `--auto` | Allow ordinary tool calls; still prompts for questions and `unattended` background runs |
-| `--yolo` | Allow all tool calls including `unattended`, and answer agent questions automatically |
+| `--auto` | Allow every tool call; you still answer the agent's questions |
+| `--yolo` | Allow every tool call and answer the agent's questions automatically |
 
 `--auto` and `--yolo` cannot be combined. See [Approval modes](/docs/agent/#approval-modes).
 
@@ -84,10 +89,9 @@ See [Record data](/docs/recording/) for per-operation rates and video vs MCAP ba
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `KINEX_CONFIG_DIR` | Global configuration, skills and library directory | `~/.config/kinex` |
-| `KINEX_DATA_DIR` | Saved sessions, credentials and installer files | `~/.local/share/kinex` |
-| `KINEX_SUBAGENTS` | Set to `on` to load `pi-subagents` from session start | on demand |
-| `PI_OFFLINE` | Set to `1` or `true` to disable package updates | unset |
+| `KINEX_CONFIG_DIR` | Global configuration, skills and library directory | `$XDG_CONFIG_HOME/kinex`, else `~/.config/kinex` |
+| `KINEX_DATA_DIR` | Saved sessions, credentials and installer files | `$XDG_DATA_HOME/kinex`, else `~/.local/share/kinex` |
+| `PI_OFFLINE` | Set to `1` or `true` to block package updates; updating Kinex itself still works | unset |
 
 Model provider API keys follow your configured providers in `/login`.
 
@@ -99,7 +103,7 @@ kinex run "/ping all"                                               # run a slas
 kinex run '/exec .kinex/programs/home.py speed=0.3'                 # run a saved program, no model
 kinex -p --mode json "Describe the scene" > events.jsonl
 kinex -c --model provider/model                                     # continue with a different model
-kinex -p --record "arm=10 cam.color=10 cam.depth=2" "Pick the mug"  # scripted run, recorded
+kinex -p --record "arm=10 cam.image=10 cam.depth=2" "Pick the mug"  # scripted run, recorded
 kinex --export session.jsonl out.html
 kinex update --all
 ```
@@ -112,15 +116,15 @@ Install or reinstall with:
 curl -fsSL https://raw.githubusercontent.com/stacx-lab/kinex/main/install.sh | bash
 ```
 
-The installer:
+The installer runs on Linux and macOS and needs `curl`. It:
 
-- uses your existing Node.js ≥ 22.19 and npm, or asks before installing them;
+- uses your existing Node.js ≥ 22.19 and npm, or asks before installing them (run without a terminal, it can't ask, so a missing Node.js is an error);
 - verifies the downloaded release against published checksums;
-- installs into `~/.local/share/kinex/install` and links `~/.local/bin/kinex`;
+- installs into `install/` under `KINEX_DATA_DIR` (by default `~/.local/share/kinex/install`) and writes a `~/.local/bin/kinex` launcher;
 - asks before adding `~/.local/bin` to `PATH`;
-- refuses to overwrite or shadow a `kinex` binary it didn't install.
+- refuses to overwrite or shadow a `kinex` it didn't install.
 
-Install [Pixi](https://pixi.sh) separately before Kinex builds its ROS Python environment; see [Kinex Python](/docs/workspace/#kinex-python). `kinex update` upgrades installer and npm installs without rewriting device nodes, library modules or skills in your workspaces.
+Workspaces also need [Pixi](https://pixi.sh) for the ROS providers of [Kinex Python](/docs/workspace/#kinex-python), or [uv](https://docs.astral.sh/uv/) for the plain-Python `uv` provider. `kinex update` moves an installer or npm install to the latest release, never to an older one, and leaves the device nodes, library modules and skills in your workspaces as they are.
 
 ### Build from source
 
@@ -132,11 +136,4 @@ npm run build
 npm run dev          # run Kinex from source
 ```
 
-To run the test suite (requires Node.js ≥ 22.19, Python 3 and Linux or macOS):
-
-```sh
-python3 -m pip install -r packages/core/test/requirements.txt -r packages/setup/test/requirements.txt
-npm run check
-```
-
-See [AGENTS.md](https://github.com/stacx-lab/kinex/blob/main/AGENTS.md) for contribution guidelines.
+`kinex update` doesn't update a source checkout: pull it, then run `npm ci` and `npm run build` again. Tests and contribution guidelines are in [AGENTS.md](https://github.com/stacx-lab/kinex/blob/main/AGENTS.md).

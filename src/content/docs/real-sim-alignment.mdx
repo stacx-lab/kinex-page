@@ -1,0 +1,54 @@
+---
+title: Real-sim alignment
+description: How Kinex lines up simulation and physical hardware — one device contract, and one way of managing time and space — so programs, tools and skills transfer better between them.
+group: Concepts
+order: 20
+sources: ["docs/architecture.md", "docs/devices.md", "docs/communication.md", "docs/setup.md", "packages/core/assets/python/kinex/__init__.py", "kinex-sim: README.md"]
+---
+
+import WorldTimeDiagram from '../../components/WorldTimeDiagram.astro';
+
+Kinex makes simulation and physical hardware look as alike as it can to a program, so programs, tools and skills developed in one transfer better to the other. Two things line up across both: the devices a program talks to, and how it relates time and space.
+
+## One device contract
+
+A simulated arm and a real arm are the same kind of [device](/docs/architecture/#device-layer), with the same operations and the same profile fields, so a program talks to both the same way. What differs is where the devices come from:
+
+| | In simulation | On physical hardware |
+| --- | --- | --- |
+| **Devices** | [Kinex-Sim](/docs/simulators/) exports a workspace whose profiles point at the simulator's endpoints | [`/onboarding`](/docs/real-robots/) writes profiles and nodes from your hardware, SDKs and URDFs |
+| **Calibration** | Exported with the profiles | Measured with [`/calibrate`](/docs/onboarding/#calibration) |
+| **Clock** | The simulator's, running in realtime or stepped | Wall time |
+
+On hardware, setup is scoped to the task: onboarding and calibration prepare what the current task needs, and a fact nobody knows yet stays `???` until a task depends on it.
+
+## Spatiotemporal management
+
+A program also has to know when things happen and where they are. Kinex manages both relationships for it, the same way on every backend: time through one world clock, and space through one frame tree. The two are tied together, so a program can ask where something was at the moment a reading was taken.
+
+### Time: one world clock
+
+Wall time, the host's clock, and world time, the clock the environment's dynamics follow, don't always coincide:
+
+- **On physical hardware**, they are the same.
+- **In a realtime simulation**, physics runs continuously but can fall behind wall time under load.
+- **In a stepped simulation**, physics pauses while the agent thinks and advances only while a program waits on `world` or on an action goal. Reading a camera or a joint state never advances it.
+
+A program timed with `asyncio.sleep` or host timestamps would therefore behave differently on each. Kinex anchors time to one `world` device in every workspace instead. It publishes the clock that device data, frames and recordings follow, and programs pace themselves through it with `world.now()`, `world.wait(seconds)` and `world.rate(hz)`:
+
+<WorldTimeDiagram />
+
+The same `await world.wait(0.2)` takes a different amount of wall time on each backend, but always returns after 0.2 seconds of world time. A stepped simulator's `world.now()` also reports the episode's budget (`used_s` and `max_s`).
+
+### Space: one frame tree
+
+Every spatial device declares a `base` frame and where it is mounted: `parent: world:base` for an arm on a table, `parent: arm:flange` for a wrist camera. Joint and gripper devices add one frame per URDF link, moved by their measured `joint_state`.
+
+Together these form one `tf2` tree that keeps 120 seconds of history on world time, so a program can ask where a camera was at the moment an image was taken:
+
+```python
+# the camera's optical frame in the arm's base, when the image was captured
+camera_in_arm = await lib.frames.lookup_transform("arm:base", image.header.frame_id, image)
+```
+
+A mount still marked `???` is left out of the tree rather than assumed to be the identity, so a lookup across it fails loudly until calibration fills it in.

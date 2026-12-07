@@ -1,9 +1,10 @@
 ---
 import { url } from '../lib/url';
-interface Props { size?: number }
+/** Height in px, or any CSS length (the hero passes a clamp()). */
+interface Props { size?: number | string }
 const { size = 16 } = Astro.props;
 ---
-<span class="wordmark" style={`font-size: ${size}px`}>
+<span class="wordmark" style={`font-size: ${typeof size === 'number' ? `${size}px` : size}`}>
   <img class="day" src={url('/img/kinex-logo-text-day.svg')} alt="Kinex" width="814" height="191" />
   <img class="night" src={url('/img/kinex-logo-text-night.svg')} alt="Kinex" width="814" height="191" />
 </span>

@@ -1,79 +1,69 @@
 ---
 title: Architecture
-description: The three layers Kinex gives a coding agent, how one task flows through them, and why the same code runs across simulation and hardware.
+description: The three layers Kinex puts between a coding agent and the physical world — the device, execution and skill layers — and how a task runs through them, one program at a time.
 group: Concepts
 order: 10
-sources: ["README.md", "docs/architecture.md", "docs/overview.md", "docs/communication.md", "docs/devices.md", "packages/core/src/context/robotics.txt", "assets/architecture-day.svg"]
+sources: ["README.md", "docs/architecture.md", "docs/overview.md", "docs/communication.md", "docs/devices.md", "docs/tools-and-skills.md", "packages/core/README.md", "packages/core/src/tool/exec.txt", "packages/core/assets/builtin/device/sam3/DEVICE.md", "packages/core/assets/python/kinex/__init__.py", "paper: sections/architecture/*.tex"]
 ---
 
 import ArchDiagram from '../../components/ArchDiagram.astro';
-import WorldTimeDiagram from '../../components/WorldTimeDiagram.astro';
+import ExecEpisodeStrip from '../../components/ExecEpisodeStrip.astro';
+import DeviceDecomposition from '../../components/DeviceDecomposition.astro';
+import ExecZoom from '../../components/ExecZoom.astro';
+import OperationsDiagram from '../../components/OperationsDiagram.astro';
+import ModelDevices from '../../components/ModelDevices.astro';
+import SkillLoading from '../../components/SkillLoading.astro';
 
-A coding agent already knows how to work: read what is there, write a program, run it, check the result. Kinex lets it work on a robot the same way by putting three layers between the agent and the physical world.
+A coding agent already knows how to work: read what is there, write a program, run it, check the result. Kinex lets it work on a robot the same way, through three layers between the agent and the physical world.
 
 <ArchDiagram diagramOnly />
 
-| Layer | Answers | What it is |
-| --- | --- | --- |
-| [Devices](/docs/devices/) | *What can the robot do?* | Typed ROS 2 interfaces to hardware, simulators and models, each described by a profile |
-| [Graph](/docs/graph/) | *How does the agent do it?* | Python `asyncio` programs the agent writes and runs with `exec`, built from device operations and library functions |
-| [Skills](/docs/skills/) | *How should it approach the task?* | Written procedures the agent loads when a task calls for them |
-
-Each layer changes without touching the others. A new robot needs new devices. A new task needs a new graph. New know-how needs a new skill.
+The **device layer** says what the robot can do. The **execution layer** is where the agent acts: it writes a short program, runs it, reads what came back and decides on the next one. The **skill layer** says how to approach a task. A new robot needs new devices and new know-how needs a new skill, while programs are written as the task goes.
 
 ## One task, end to end
 
-Say you ask for *"put the red block in the bin"*:
+A task is rarely one program. The agent works in small steps: run a program, read the result, think, write the next. Here it puts a cube in a tray with two `exec` calls:
 
-1. **Read.** The agent sees the workspace's devices and operations in context and reads their profiles: an arm, a gripper, two cameras and a `world`.
-2. **Look.** It reads a camera. The image comes back attached to the tool result.
-3. **Write and run.** It writes an `asyncio` program that locates the block, plans an approach, commands the arm and waits on the world clock or an action goal. `exec` runs it.
-4. **Observe.** A sent command is not an arrival: the program checks fresh feedback and finishes with a small result and new camera images.
-5. **Decide.** The agent grasps, re-plans or stops, and repeats from step 3 until the task is done.
+<ExecEpisodeStrip />
 
-The agent works in closed loop: it ends a graph wherever its next move depends on something it has to see.
+Each call ends where the agent wants to look again. A call can be a single camera read or a whole pick-and-place: the agent sets the boundary by what it needs to see next.
 
-## Design principles
+## Device layer
 
-### Devices are ROS 2 contracts
+Kinex treats a robot as a set of independent devices: arms, grippers, cameras, a mobile base, a vision model, a clock. A program uses only the ones a task needs, and if a sensor goes offline the agent works with the rest. Two robots, split into devices:
 
-A device's profile names each operation, its ROS type and what it does — whether hardware in [real life](/docs/real-robots/) or a benchmark in [kinex-sim](/docs/simulators/) sits behind it. The agent never handles a vendor SDK, and a simulated arm is indistinguishable from a real one.
+<DeviceDecomposition />
 
-### Nodes own the hardware
+Each device has a **type** such as `joint`, `gripper`, `rgbd`, `model` or `world`, a `profile.yaml` that describes its operations and physical facts in plain language, and the ROS 2 nodes that serve them. Facts nobody has measured are written `???`, never guessed. See [Profiles & ROS interfaces](/docs/profiles/).
 
-Only device nodes talk to SDKs, simulators and model services, and only they hold long-lived resources such as an open connection or a model on the GPU. Programs run on a warm Python runtime with a clean scope each time, and Kinex never stops a ROS stack it merely connected to.
+### Operations
 
-### The world device owns time
+Every operation is one of three ROS 2 patterns. A service call blocks until its one reply. A topic streams at a steady rate. An action goal runs in the background, and the program only waits for it when it awaits the goal:
 
-Wall time and environment time don't always coincide, so every workspace anchors time to one `world` device. Reading a sensor never advances the world, and a program that paces itself through `world` runs unchanged on hardware, in a realtime simulation and in a stepped one:
+<OperationsDiagram />
 
-<WorldTimeDiagram />
+### Neural models and ROS packages
 
-### Setup is scoped to the task
+Neural models and ROS 2 packages are devices too: a segmenter such as SAM3, a VLA policy, a whole-body controller, a planner such as MoveIt 2. Each runs in its own environment on its own compute (`cpu`, `cuda`, `mps` or a remote host). The agent calls it like any other device, and it exchanges observations and commands with the robot directly over ROS 2, so heavy traffic never passes through the agent:
 
-[Onboarding and calibration](/docs/onboarding/) prepare what the current task needs and nothing more. A fact nobody knows yet stays unknown, written `???`, and is measured when a task first depends on it.
+<ModelDevices />
 
-### Experience lives in the workspace
+To add one, see [Integrate neural models](/docs/models/) and [Integrate ROS 2 packages](/docs/ros-packages/).
 
-Everything the agent builds stays in `.kinex/` as ordinary files: saved [programs](/docs/programs/) (`programs/`), reusable `async` functions (`lib/`) and [skills](/docs/writing-skills/) (`skills/`). Keep them during a session, or distill them across simulation trials with [`/code-as-policy` and `/code-as-skill`](/docs/self-improvement/).
+## Execution layer
 
-## Why ROS 2
+The agent acts through one tool, `exec`, which runs an `asyncio` Python program against the robot's devices and returns a JSON result with images. Here are the two calls from the episode above, step by step:
 
-Kinex builds on ROS 2 instead of a protocol of its own because it brings:
+<ExecZoom />
 
-- **A flexible communication stack.** Topics carry streams and commands, services carry requests and actions carry goals that take time — peer to peer over DDS across processes, local machines or remote GPU servers without bottlenecking through the agent.
-- **Typed messages.** Standard types such as `JointState`, `JointTrajectory`, `Image` and `Twist` make every interface explicit, alongside four small `custom_interfaces` definitions for JSON calls and world time.
-- **An ecosystem.** Vendor drivers and packages work as they are, and so do `tf2` for frames and `rosbag2` for [recording](/docs/recording/), inside an isolated [Kinex Python](/docs/workspace/#kinex-python) environment that leaves your system ROS untouched.
+Because `pick.py` is saved in the workspace, `/exec` can run it again with no agent at all.
 
-## Packages
+A program can also drive several devices at once: send a goal to each arm, then `await asyncio.gather(left, right)`. The [Python API](/docs/python-api/) lists every call.
 
-| Package | Role |
-| --- | --- |
-| `@kinex/core` | The robotics runtime: devices, ROS communication, `exec`, `kinex.lib` and recording. Depends on no agent or UI. |
-| `@kinex/setup` | Hardware onboarding and calibration on top of core |
-| `@kinex/self-improve` | Sandboxed simulation trials and distillation (`/code-as-skill`, `/code-as-policy`) |
-| `kinex` | The standalone app, combining the packages above with the [Pi](https://pi.dev) coding agent |
-| [kinex-plugins](https://github.com/stacx-lab/kinex-plugins) | MCP and plugin adapters exposing the same runtime inside Pi, Claude Code and Codex |
-| [kinex-sim](https://github.com/stacx-lab/kinex-sim) | Public robotics benchmarks served as native Kinex devices |
+## Skill layer
 
-For the contracts behind these principles, see the [design documents](https://github.com/stacx-lab/kinex/blob/main/docs/README.md) in the Kinex repository.
+A skill is a written procedure in a `SKILL.md` file: what to do, in what order and what to check. The agent sees every skill's name and description, and loads a full guide only when a task calls for it:
+
+<SkillLoading />
+
+Kinex ships skills for its own setup, such as `setup-device` and the [calibration skills](/docs/onboarding/#what-can-be-calibrated). Yours live in `.kinex/skills/` and replace a bundled skill of the same name. Write them by hand ([Write custom skills](/docs/writing-skills/)) or distill them in simulation ([Self-improvement](/docs/self-improvement/)).

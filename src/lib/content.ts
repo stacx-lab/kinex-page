@@ -22,9 +22,9 @@ export async function getDocs(collection: DocCollection = 'docs'): Promise<Doc[]
 export const docSlug = (d: Doc) => (d.id === 'index' ? undefined : d.id);
 export const docHref = (d: Doc) => url(trees[d.collection].base + (d.id === 'index' ? '' : `${d.id}/`));
 
-/** The current page that replaces an archived slug, if any. */
+/** The current page (and section) that replaces an archived slug, if any. */
 export function successor(id: string, current: ReadonlySet<string>): string | undefined {
-  const next = archive.moved[id] ?? id;
+  const [next, section] = (archive.moved[id] ?? id).split('#');
   if (!current.has(next)) return undefined;
-  return url(next === 'index' ? '/docs/' : `/docs/${next}/`);
+  return url(next === 'index' ? '/docs/' : `/docs/${next}/`) + (section ? `#${section}` : '');
 }

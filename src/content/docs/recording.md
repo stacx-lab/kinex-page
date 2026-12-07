@@ -1,31 +1,37 @@
 ---
 title: Record robot data
-description: Capture camera video, compressed MCAP bags, snapshots and session traces, inspect what was recorded and read recordings in Python.
+description: Keep what the robot saw and did, with the conversation that drove it, to diagnose failures, replay runs and build training data.
 group: Guides
 order: 70
 label: Record data
 sources: ["docs/agent-integration.md", "docs/commands.md", "packages/core/src/commands.ts", "packages/core/src/record/spec.ts", "packages/core/src/tool/record.txt", "packages/core/src/record/layout.ts", "packages/core/src/record/schema.ts"]
 ---
 
-A recording captures what your devices observed and what they were commanded to do across turns, alongside the conversation that drove the run. Recording is passive: it never advances simulation time.
+A recording keeps a run on one timeline: what every device observed and was commanded to do, the world clock and frame tree, and the conversation that drove it. With it you can:
+
+- **Diagnose a failure.** Point the agent at a recording to inspect trajectories, camera views and timing around a missed step.
+- **Replay a run.** Every sample carries its world time, so camera views and joint states line up as they happened.
+- **Build training data.** Synchronized camera views, joint states, commanded targets and outcome labels become episodes for training a [policy](/docs/models/#run-a-policy).
+
+Recording only listens: it never commands a device or advances simulation time.
 
 ## How to record
 
 ### In a session
 
-Only loaded devices can be recorded. Name each device with its max rate in Hz, or set rates and formats per operation:
+Devices must be loaded before they can be recorded, and in simulation the world clock too. Name each device with its max rate in Hz, or set rates and formats per operation:
 
 ```text
 /record start arm=10 gripper=10 wrist_cam=5 pick up the red mug
 /record start wrist_cam.image=10 wrist_cam.depth=2       # lower rate for heavy depth frames
-/record start wrist_cam.image=10:bag                     # lossless raw pixels instead of MP4
+/record start wrist_cam.image=10:bag                     # exact pixels instead of MP4, as calibration needs
 ```
 
 While the agent works:
 
 ```text
-/record snap wrist_cam grasp attempt     # save a snapshot and mark the timeline
-/record status                           # inspect message counts and drops
+/record snap wrist_cam grasp attempt     # read the camera once and mark the moment
+/record status                           # counts, drops and errors so far
 /record stop success Mug placed cleanly  # finalize with success, failure or partial
 ```
 
@@ -56,8 +62,8 @@ Each recording writes a folder under `.kinex/recordings/`:
 │   │   │   ├── bag/              # Zstd-compressed MCAP bag for depth and typed topics
 │   │   │   ├── operations.json   # recorded operations and ROS topic names
 │   │   │   └── samples.jsonl     # per-sample world time, epoch and video frame index
-│   │   ├── frames/               # images from /record snap
-│   │   └── events.jsonl          # direct device-tool calls
+│   │   ├── frames/               # images from snapshots and device reads
+│   │   └── events.jsonl          # one row per operation call on the device
 │   └── arm/
 │       └── ...
 └── passive/                # other devices the agent touched outside your spec
@@ -74,9 +80,13 @@ Kinex stores each kind of data in the form that suits it:
 
 ### Checking a recording
 
-`/record status` and `recording.json` report sample counts, rate-filtered outputs and any queue drops per device. Recordings stop when you run `/record stop`, when `record.max_mb` in `.kinex/kinex.json` is reached (`4096` MB default), or when Kinex exits.
+`/record status` writes what has been captured so far to disk and reports each device's samples, the outputs skipped by rate filtering (`filtered`) and any queue losses (`transport_dropped`); `recording.json` keeps the same counts. A recording ends at `/record stop`, at `record.max_mb` in `.kinex/kinex.json` (`4096` MB by default), or when Kinex exits, and the manifest's `endedBy` says which. The outcome and summary given to `/record stop` are labels, not a check that the task succeeded.
+
+To export only the chat transcript, use `/export` (see [Work with the agent](/docs/agent/)).
 
 ## Opening a recording
+
+### Bags
 
 Standard ROS 2 tools inspect any `bag/` folder directly:
 
@@ -84,7 +94,7 @@ Standard ROS 2 tools inspect any `bag/` folder directly:
 ros2 bag info .kinex/recordings/rec_00mv475jct0000ur/devices/arm/stream/bag
 ```
 
-Kinex Python includes `rosbag2_py`, so a program can read MCAP bags directly:
+With a ROS provider, Kinex Python includes `rosbag2_py`, so a program can read MCAP bags directly:
 
 ```python
 import rosbag2_py
@@ -104,9 +114,24 @@ while reader.has_next():
 finish({"topics": sorted(types), "joint_states": len(positions), "last": positions[-1:]})
 ```
 
-## Using recordings
+### Videos
 
-- **Diagnosing failures.** Point the agent at past recordings to inspect trajectories, camera views and timing around a missed step.
-- **Training policies.** Synchronized MP4 views, proprioception, commanded targets and outcome labels convert cleanly into episodes for [model devices](/docs/models/#run-a-policy).
+A video holds a camera's frames in arrival order at a nominal frame rate, so read each frame's time from `samples.jsonl`, never from the video's own timeline. Each row of the index names the operation, the frame's `file` and position (`frame`), its world time (`world_ns`), the world's reset `epoch` and the camera's own stamp (`source_ns`):
 
-To export only the chat transcript, use `/export` (see [Work with the agent](/docs/agent/)).
+```python
+import json
+import cv2
+from kinex import args, finish
+
+stream = args()["stream"]          # .kinex/recordings/<id>/devices/wrist_cam/stream
+rows = [json.loads(line) for line in open(f"{stream}/samples.jsonl")]
+frames = [row for row in rows if row["operation"] == "image"]
+video = cv2.VideoCapture(f"{stream}/{frames[0]['file']}")
+times = []
+for row in frames:
+    ok, image = video.read()               # the next frame, in arrival order
+    times.append(row["world_ns"] / 1e9)    # its world time, from the index
+finish({"frames": len(times), "seconds": times[-1] - times[0]})
+```
+
+A frame of another size or encoding starts the operation's next file, such as `image.1.mp4`, with `frame` counting from zero again.

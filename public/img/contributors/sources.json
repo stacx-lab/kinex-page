@@ -6,12 +6,6 @@
     "bytes": 74594
   },
   {
-    "file": "yizhou-zhao.webp",
-    "imageSource": "https://www.med.upenn.edu/long-lab/assets/image-cache/user-content/images/Profile/Yizhou%20Zhao.772bba3d.webp",
-    "profile": "https://www.med.upenn.edu/long-lab/formergroupmembers",
-    "bytes": 10520
-  },
-  {
     "file": "yizhou-zhao.jpg",
     "imageSource": "https://raw.githubusercontent.com/zhyzmath/zhyzmath.github.io/123a84c66993413c758d24be8861466386836869/assets/yizhou-zhao-hd.png",
     "profile": "https://zhyzmath.github.io/",
@@ -52,5 +46,11 @@
     "imageSource": "https://seas.harvard.edu/sites/default/files/styles/headshot_1x/public/images/Directory/LiNa_200x300.jpg?itok=wj18YtoN",
     "profile": "https://seas.harvard.edu/person/na-li",
     "bytes": 39026
+  },
+  {
+    "file": "huijie-tang.jpg",
+    "imageSource": "https://stacx-lab.github.io/physical-rsi/ (inline avatar in the contributor list)",
+    "profile": "https://vincent252.github.io/",
+    "bytes": 3243
   }
 ]

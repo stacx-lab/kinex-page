@@ -1,13 +1,13 @@
 ---
 title: Work with the agent
-description: Choose a model, steer the agent while it works, set how much it asks before acting and manage sessions and context.
+description: Choose a model, set how much the agent asks before acting, and manage sessions, context and exports.
 group: Guides
 order: 10
 label: Work with the agent
-sources: ["README.md", "docs/agent-integration.md", "src/application.ts", "src/auth.ts", "src/arguments.ts", "src/sessions.ts", "src/integration/interaction.ts", "src/integration/extension.ts", "src/integration/compaction.txt", "src/integration/default-extensions.ts"]
+sources: ["README.md", "docs/agent-integration.md", "src/application.ts", "src/auth.ts", "src/arguments.ts", "src/sessions.ts", "src/integration/interaction.ts", "src/integration/extension.ts", "src/integration/compaction.txt"]
 ---
 
-Kinex is built on the [Pi](https://pi.dev) coding agent (v1.6.0), so there is nothing extra to install. Pi provides model connections, the conversation loop, sessions, compaction and the everyday coding tools; Kinex adds devices, graphs, skills, approvals and recording.
+Kinex is built on the [Pi](https://pi.dev) coding agent, so there is nothing extra to install. Pi provides model connections, the conversation loop, sessions, compaction and the everyday coding tools; Kinex adds devices, program execution, skills, approvals and recording.
 
 ## Choosing a model
 
@@ -46,40 +46,27 @@ To use a self-hosted model, add it to `~/.config/kinex/agent/models.json` and se
 
 Credentials live in `~/.local/share/kinex/agent/auth.json`. Keep API keys for hosted [model devices](/docs/models/) in environment variables, never in device profiles.
 
-## Talking to the agent
-
-While the agent is working, you can steer or interrupt it:
-
-| Key | Effect |
-| --- | --- |
-| Type and press Enter | Steer the current turn with new instructions |
-| **Alt+Enter** | Queue a follow-up for when the agent finishes |
-| **Escape** | Interrupt the agent's response (use `/stop` to stop the robot too) |
-| **Ctrl+O** | Expand tool calls to inspect source, output and returned images |
-
-Kinex bundles three Pi extensions: [pi-web-search](https://www.npmjs.com/package/pi-web-search) for web search, [pi-btw](https://www.npmjs.com/package/pi-btw) for side questions without touching devices, and [pi-subagents](https://www.npmjs.com/package/pi-subagents) for background workers in [self-improvement](/docs/self-improvement/) (kept hidden until a run starts, or opened with `KINEX_SUBAGENTS=on`). See [Extend with plugins](/docs/plugins/) to add more.
-
 ## Approval modes
 
-Before the agent reads a device, runs a graph or runs a shell command, Kinex checks whether it needs your approval:
+Before the agent loads a device, runs a program or runs a shell command, Kinex checks whether it needs your approval:
 
 | Mode | The agent's tool calls | The agent's questions to you |
 | --- | --- | --- |
 | `ask` (default) | Follow your [permission rules](/docs/workspace/#permissions), prompting when required | You answer them |
-| `auto` | Ordinary calls allowed; `unattended` asks once | You answer them |
+| `auto` | All allowed | You answer them |
 | `yolo` | All allowed | Answered automatically with "keep going" |
 
-Switch with `/mode` (or `kinex --auto` / `kinex --yolo`). When prompted, you can **allow once**, **allow for the session** or **deny** (which halts the rest of that turn).
+Switch with `/mode` (or `kinex --auto` / `kinex --yolo`); switching clears what you allowed for the session and cancels Kinex tool calls in progress. When prompted, you can **allow once**, **allow for the session** or **deny** (which halts the rest of that turn).
 
-- **Unattended runs.** Background workflows such as [self-improvement](/docs/self-improvement/) ask once for `unattended` permission in both `ask` and `auto` modes, moving an `ask` session to `auto` once approved.
-- **Headless scripts.** Without a terminal, `ask` denies any call that would prompt; configure explicit rules in `kinex.json` or pass `--auto` / `--yolo`.
+- **Rules hold only in `ask`.** `auto` and `yolo` allow every call without reading `kinex.json`, so a `deny` rule there has no effect.
+- **Headless scripts.** Without a terminal, `ask` denies any call that would prompt, and the agent's questions get an automatic reply that no answer is available. Configure explicit rules in `kinex.json` or pass `--auto` / `--yolo`.
 
 ## Sessions
 
 A **session** is one conversation (`~/.local/share/kinex/agent/sessions/`), separate from the `.kinex/` **workspace** that holds your devices, programs, skills and recordings.
 
 ```sh
-kinex --continue              # latest session in this workspace (-c)
+kinex --continue              # latest session in this folder (-c)
 kinex --resume                # pick from a list (-r)
 kinex --session 3f2a          # open by ID prefix
 ```

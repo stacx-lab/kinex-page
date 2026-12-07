@@ -1,0 +1,271 @@
+---
+// Bringing up a real robot, after /docs/real-robots: describe the cell, let the agent build and
+// verify each device, calibrate only what the task needs, then give it the task. Four steps
+// play in turn; the cell drawing changes with a short transcript. The words are illustrative.
+// With reduced motion each step shows its end state.
+const steps = [
+  { n: 1, name: 'Describe', ms: 4600, hint: 'Describe the hardware and the task' },
+  { n: 2, name: 'Onboard', ms: 5200, hint: 'A profile and node per device, checked live' },
+  { n: 3, name: 'Calibrate', ms: 6800, hint: 'Measure only what the task needs' },
+  { n: 4, name: 'Run', ms: 6800, hint: 'Give it the task' },
+];
+---
+<figure class="ob" data-onboarding data-step="2" aria-label="Onboarding a real robot in four steps: describe, onboard, calibrate, run">
+  <div class="ob-top">
+    <ol class="ob-track">
+      {steps.map(step => (
+        <li><button type="button" class="ob-step" data-ob-step={step.n} data-ms={step.ms} title={step.hint} aria-current={step.n === 2 ? 'step' : undefined}>
+          <span class="ob-n">{step.n}</span><span class="ob-name">{step.name}</span><span class="ob-bar"><i></i></span>
+        </button></li>
+      ))}
+    </ol>
+    <button type="button" class="ob-pause" data-ob-pause hidden>Pause</button>
+  </div>
+
+  <div class="ob-body">
+    <div class="ob-cell">
+      <svg viewBox="0 8 300 194" aria-hidden="true">
+        <defs><marker id="ob-t-head" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="t-head" /></marker></defs>
+        <g transform="translate(22 24)"><circle r="9" class="clock p p-world" /><path d="M0 -5V0l4 2.5" class="clock-hand p p-world" /></g>
+        <text x="37" y="28" class="tag">world</text>
+        <path d="M171 38L112 196H236Z" class="sight" />
+        <path d="M284 196V16H182" class="mount p p-cam" />
+        <rect x="160" y="16" width="22" height="16" rx="3" class="shell p p-cam" />
+        <circle cx="171" cy="32" r="4.5" class="lens p p-cam" />
+        <g class="badge" transform="translate(196 30)">
+          <rect x="-1" y="-10" width="30" height="14" rx="7" class="b-warn" /><text x="14" y="0.5" text-anchor="middle" class="b-warn-t">???</text>
+          <circle cx="7" cy="-3" r="7" class="b-ok" /><path d="M3.5 -3l2.5 2.5 4.5 -5" class="b-ok-t" />
+        </g>
+        <path d="M160 26Q44 26 60 166" class="t-arrow" marker-end="url(#ob-t-head)" />
+        <text x="58" y="62" class="t-label">camera→arm</text>
+        <path d="M10 196H290" class="table" />
+        <rect x="185" y="184" width="12" height="12" rx="2" class="cube cube-table" />
+        <rect x="239" y="176" width="12" height="12" rx="2" class="cube cube-bowl" />
+        <path d="M230 184h30l-4 12h-22z" class="bowl" />
+        <rect x="52" y="176" width="36" height="20" rx="4" class="shell p p-arm" />
+        <g transform="translate(70 176)">
+          <g class="j1">
+            <line x1="0" y1="0" x2="0" y2="-80" class="link p p-arm" />
+            <g transform="translate(0 -80)">
+              <g class="j2">
+                <line x1="0" y1="0" x2="90" y2="0" class="link p p-arm" />
+                <circle r="6" class="joint p p-arm" />
+                <g transform="translate(90 0)">
+                  <rect x="0" y="-8" width="12" height="16" rx="3" class="shell p p-grip" />
+                  <rect x="12" y="-6" width="12" height="12" rx="2" class="cube cube-held" />
+                  <g class="board">
+                    <rect x="12" y="-9" width="18" height="18" class="board-bg" />
+                    <path d="M12 -9h6v6h-6zM24 -9h6v6h-6zM18 -3h6v6h-6zM12 3h6v6h-6zM24 3h6v6h-6z" class="board-sq" />
+                  </g>
+                  <g class="fa"><path d="M12 -9h12v3" class="finger p p-grip" /></g>
+                  <g class="fb"><path d="M12 9h12v-3" class="finger p p-grip" /></g>
+                </g>
+              </g>
+            </g>
+            <circle r="7" class="joint p p-arm" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="ob-logs">
+      <div class="log" data-log="1">
+        <p class="ln you" style="--at:.3s"><span class="ps">›</span> /onboarding Set up my arm, gripper and overhead camera to pick objects from the table.</p>
+        <p class="ln" style="--at:1.6s"><b>reads</b> ~/arm-vendor · SDK, URDF</p>
+        <p class="ln" style="--at:2.5s"><b>asks</b> ROS 2 version · joint or pose targets</p>
+      </div>
+      <div class="log" data-log="2">
+        <p class="ln"><span class="tr" style="--at:.9s"><i class="ok">✓</i> world</span> <span class="tr" style="--at:1.7s"><i class="ok">✓</i> arm</span> <span class="tr" style="--at:2.5s"><i class="ok">✓</i> gripper</span></p>
+        <p class="ln" style="--at:3.3s"><i class="ok">✓</i> overhead_camera</p>
+        <p class="ln dim" style="--at:3.6s">profile.yaml + node each, checked live</p>
+        <p class="ln warn" style="--at:4s"><b>???</b> camera→arm</p>
+      </div>
+      <div class="log" data-log="3">
+        <p class="ln you" style="--at:.2s"><span class="ps">›</span> /calibrate camera-to-arm transform for picking</p>
+        <p class="ln" style="--at:1.6s"><b>samples</b> at rest <span class="dots"><i style="--at:2.1s"></i><i style="--at:3.5s"></i><i style="--at:4.9s"></i></span></p>
+        <p class="ln" style="--at:5.9s"><i class="ok">✓</i> solved · saved to profile.yaml</p>
+      </div>
+      <div class="log" data-log="4">
+        <p class="ln you" style="--at:.2s"><span class="ps">›</span> /ping all <span class="ok-t">✓ 4 live</span></p>
+        <p class="ln you" style="--at:1.2s"><span class="ps">›</span> Pick up the cube and put it in the bowl.</p>
+        <p class="ln" style="--at:2s"><b>exec</b> <span class="tr" style="--at:3.3s">✓ grasp</span> <span class="tr" style="--at:5.1s">✓ place</span></p>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-onboarding]').forEach(fig => {
+    const buttons = [...fig.querySelectorAll<HTMLButtonElement>('[data-ob-step]')];
+    const pauseButton = fig.querySelector<HTMLButtonElement>('[data-ob-pause]')!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let step = 0, timer = 0, due = 0, left = 0, paused = false, started = false, visible = false;
+
+    const show = (n: number) => {
+      step = n;
+      fig.dataset.step = '';
+      void fig.offsetWidth; // restart this step's animations even when it is shown again
+      fig.dataset.step = String(n);
+      buttons.forEach(button => { if (Number(button.dataset.obStep) === n) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current'); });
+    };
+    const schedule = (ms: number) => { clearTimeout(timer); left = ms; due = performance.now() + ms; timer = window.setTimeout(next, ms); };
+    const next = () => { show(step % buttons.length + 1); schedule(Number(buttons[step - 1].dataset.ms)); };
+    const running = () => started && !paused && visible && !document.hidden;
+    const sync = () => {
+      const run = running();
+      fig.classList.toggle('is-paused', !run);
+      pauseButton.textContent = paused ? 'Play' : 'Pause';
+      if (run && !timer) { due = performance.now() + left; timer = window.setTimeout(next, left); }
+      if (!run && timer) { clearTimeout(timer); timer = 0; left = Math.max(0, due - performance.now()); }
+    };
+    const go = (n: number) => { show(n); if (!motion.matches) { schedule(Number(buttons[n - 1].dataset.ms)); if (!running()) { clearTimeout(timer); timer = 0; } } };
+
+    buttons.forEach(button => button.addEventListener('click', () => { if (motion.matches) show(Number(button.dataset.obStep)); else { paused = false; started = true; go(Number(button.dataset.obStep)); sync(); } }));
+    if (motion.matches) return;
+    fig.classList.add('is-live');
+    pauseButton.hidden = false;
+    pauseButton.addEventListener('click', () => { paused = !paused; sync(); });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !started) { started = true; go(1); }
+      sync();
+    }, { threshold: .35 }).observe(fig);
+    document.addEventListener('visibilitychange', sync);
+  });
+</script>
+
+<style>
+  /* Grows to fill a taller parent column; the extra height goes to the drawing and transcript. */
+  .ob { --c: var(--devices); flex: 1 1 auto; display: flex; flex-direction: column; margin: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); overflow: hidden; container-type: inline-size; }
+  [hidden] { display: none !important; }
+
+  /* track */
+  .ob-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px 9px; border-bottom: 1px solid var(--rule); background: var(--bg-2); }
+  .ob-track { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .ob-step { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 7px; padding: 2px 2px 0; border: 0; background: none; color: var(--ink-3); font: 600 12.5px var(--font-body); text-align: left; cursor: pointer; }
+  .ob-n { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--rule-2); font: 600 10px var(--font-mono); }
+  .ob-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ob-bar { grid-column: 1 / -1; height: 2px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+  .ob-bar i { display: block; height: 100%; width: 0; background: var(--c); }
+  .ob-step:hover { color: var(--ink-2); }
+  .ob-step[aria-current] { color: var(--ink); }
+  .ob-step[aria-current] .ob-n { border-color: var(--c); background: var(--c); color: var(--panel); }
+  .ob-step[aria-current] .ob-bar i { width: 100%; }
+  .ob-step:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; border-radius: 4px; }
+  .ob-pause { flex: none; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px; background: var(--bg); color: var(--ink-2); font: 11px var(--font-body); cursor: pointer; }
+
+  /* body */
+  .ob-body { flex: 1; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .ob-cell { display: flex; flex-direction: column; justify-content: center; padding: 6px 8px; border-right: 1px solid var(--rule); background: var(--panel); }
+  svg { display: block; width: 100%; height: auto; }
+  .ob-logs { position: relative; align-self: center; padding: 10px 14px; font: 11.5px/1.55 var(--font-mono); letter-spacing: var(--tracking); color: var(--ink-2); }
+  .log { display: none; }
+  [data-step='1'] [data-log='1'], [data-step='2'] [data-log='2'], [data-step='3'] [data-log='3'], [data-step='4'] [data-log='4'] { display: block; }
+  .ln { margin: 0 0 5px; overflow-wrap: anywhere; }
+  .ln b { color: var(--c); font-weight: 600; margin-right: 4px; }
+  .ps { color: var(--accent); user-select: none; }
+  .you { color: var(--ink); }
+  .sh { color: var(--ink-3); }
+  .row span { color: var(--ink-3); }
+  .ok, .ok-t { color: var(--ok); font-style: normal; }
+  .warn { color: var(--warn); }
+  .warn b { color: var(--warn); }
+  .dim { color: var(--ink-3); }
+  .dots { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: 1px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+  /* cell drawing: devices are solid unless a step says otherwise */
+  .p-world { --on: .9s; } .p-arm { --on: 1.7s; } .p-grip { --on: 2.5s; } .p-cam { --on: 3.3s; }
+  .clock, .clock-hand { fill: var(--panel); stroke: var(--ink-3); stroke-width: 1.5; stroke-linecap: round; }
+  .clock-hand { fill: none; }
+  .tag { font: 9px var(--font-mono); fill: var(--ink-3); }
+  .mount { fill: none; stroke: var(--rule-2); stroke-width: 2.5; }
+  .shell { fill: var(--bg-2); stroke: var(--ink-3); stroke-width: 1.5; }
+  .lens { fill: var(--panel); stroke: var(--graph); stroke-width: 1.5; }
+  .p-cam.shell { stroke: var(--graph); }
+  .link { stroke: var(--ink-2); stroke-width: 6; stroke-linecap: round; }
+  .joint { fill: var(--panel); stroke: var(--c); stroke-width: 2; }
+  .finger { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .table { stroke: var(--rule-2); stroke-width: 1.5; stroke-linecap: round; }
+  .cube { fill: color-mix(in srgb, var(--warn) 22%, var(--panel)); stroke: var(--warn); stroke-width: 1.4; }
+  .bowl { fill: var(--panel); stroke: var(--ink-3); stroke-width: 1.4; stroke-linejoin: round; }
+  .sight { fill: var(--graph); opacity: 0; }
+  .board-bg { fill: var(--panel); stroke: var(--ink-2); stroke-width: 1; }
+  .board-sq { fill: var(--ink-2); }
+  .board, .cube-held, .cube-bowl, .badge, .t-arrow, .t-label { opacity: 0; }
+  .b-warn { fill: color-mix(in srgb, var(--warn) 16%, var(--panel)); stroke: var(--warn); }
+  .b-warn-t { font: 700 9px var(--font-mono); fill: var(--warn); }
+  .b-ok { fill: color-mix(in srgb, var(--ok) 16%, var(--panel)); stroke: var(--ok); opacity: 0; }
+  .b-ok-t { fill: none; stroke: var(--ok); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .t-arrow { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 4 4; }
+  .t-head { fill: var(--accent); }
+  .t-label { font: 600 9.5px var(--font-mono); fill: var(--accent-ink); }
+  .j1 { transform: rotate(-8deg); } .j2 { transform: rotate(40deg); }
+
+  /* 1 · describe: nothing is known yet */
+  [data-step='1'] .p { opacity: .35; stroke-dasharray: 3 3; }
+  /* 2 · onboard: the camera's mount is still unmeasured */
+  [data-step='2'] .badge { opacity: 1; }
+  /* 3 · calibrate: holding the board for the camera; the transform is solved */
+  [data-step='3'] .j1 { transform: rotate(-10deg); } [data-step='3'] .j2 { transform: rotate(10deg); }
+  [data-step='3'] .board { opacity: 1; } [data-step='3'] .sight { opacity: .16; }
+  [data-step='3'] .badge, [data-step='3'] .t-arrow, [data-step='3'] .t-label { opacity: 1; }
+  [data-step='3'] .b-warn, [data-step='3'] .b-warn-t { opacity: 0; } [data-step='3'] .b-ok, [data-step='3'] .b-ok-t { opacity: 1; }
+  /* 4 · run: the cube ends in the bowl */
+  [data-step='4'] .cube-table { opacity: 0; } [data-step='4'] .cube-bowl { opacity: 1; }
+
+  /* live playback */
+  .is-live .ln, .is-live .tr, .is-live .dots i { animation: ob-in .35s var(--at) both; }
+  .is-live .ln { animation-name: ob-up; }
+  .is-live .dots i { animation-name: ob-dot; }
+  .is-live [aria-current] .ob-bar i { animation: ob-grow calc(var(--ms) * 1ms) linear both; }
+  .is-live.is-paused *, .is-live.is-paused *::before { animation-play-state: paused !important; }
+  .is-live[data-step='2'] .p { animation: ob-on .45s var(--on) both; }
+  .is-live[data-step='2'] .badge { animation: ob-in .3s 4s both; }
+  .is-live[data-step='3'] .j1 { animation: ob-cal-1 6.5s both; }
+  .is-live[data-step='3'] .j2 { animation: ob-cal-2 6.5s both; }
+  .is-live[data-step='3'] .board { animation: ob-board 6.5s both; }
+  .is-live[data-step='3'] .sight { animation: ob-flash 6.5s both; }
+  .is-live[data-step='3'] .t-arrow { stroke-dashoffset: 0; animation: ob-in .6s 5.3s both; }
+  .is-live[data-step='3'] .t-label { animation: ob-in .4s 5.6s both; }
+  .is-live[data-step='3'] .b-warn, .is-live[data-step='3'] .b-warn-t { animation: ob-out .25s 5.9s both; }
+  .is-live[data-step='3'] .b-ok, .is-live[data-step='3'] .b-ok-t { animation: ob-in .25s 5.9s both; }
+  .is-live[data-step='4'] .j1 { animation: ob-pick-1 6.5s both; }
+  .is-live[data-step='4'] .j2 { animation: ob-pick-2 6.5s both; }
+  .is-live[data-step='4'] .fa { animation: ob-close-a 6.5s both; }
+  .is-live[data-step='4'] .fb { animation: ob-close-b 6.5s both; }
+  .is-live[data-step='4'] .cube-table { animation: ob-out .01s 3.2s both; }
+  .is-live[data-step='4'] .cube-held { animation: ob-held 6.5s both; }
+  .is-live[data-step='4'] .cube-bowl { animation: ob-in .01s 5s both; }
+
+  @keyframes ob-up { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes ob-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ob-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes ob-dot { from { opacity: .2; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes ob-grow { from { width: 0; } to { width: 100%; } }
+  @keyframes ob-on { from { opacity: .35; stroke-dasharray: 3 3; } to { opacity: 1; stroke-dasharray: 3 0; } }
+  /* calibrate: rest → three board poses under the camera (a flash at each) → rest */
+  @keyframes ob-cal-1 { 0%, 12% { transform: rotate(-8deg); } 28%, 37% { transform: rotate(-10deg); } 49%, 58% { transform: rotate(0deg); } 71%, 80% { transform: rotate(0deg); } 95%, 100% { transform: rotate(-8deg); } }
+  @keyframes ob-cal-2 { 0%, 12% { transform: rotate(40deg); } 28%, 37% { transform: rotate(10deg); } 49%, 58% { transform: rotate(-15deg); } 71%, 80% { transform: rotate(25deg); } 95%, 100% { transform: rotate(40deg); } }
+  @keyframes ob-board { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @keyframes ob-flash { 0%, 30% { opacity: .06; } 32% { opacity: .42; } 36%, 52% { opacity: .06; } 54% { opacity: .42; } 58%, 74% { opacity: .06; } 76% { opacity: .42; } 80%, 100% { opacity: .06; } }
+  /* run: rest → pick the cube → lift → place it in the bowl → rest */
+  @keyframes ob-pick-1 { 0%, 31% { transform: rotate(-8deg); } 46%, 51% { transform: rotate(34deg); } 63% { transform: rotate(28deg); } 75%, 79% { transform: rotate(65deg); } 95%, 100% { transform: rotate(-8deg); } }
+  @keyframes ob-pick-2 { 0%, 31% { transform: rotate(40deg); } 46%, 51% { transform: rotate(11deg); } 63% { transform: rotate(-12deg); } 75%, 79% { transform: rotate(-45deg); } 95%, 100% { transform: rotate(40deg); } }
+  @keyframes ob-close-a { 0%, 46% { transform: none; } 50%, 75% { transform: translateY(3px); } 79%, 100% { transform: none; } }
+  @keyframes ob-close-b { 0%, 46% { transform: none; } 50%, 75% { transform: translateY(-3px); } 79%, 100% { transform: none; } }
+  @keyframes ob-held { 0%, 49% { opacity: 0; } 49.5%, 76.5% { opacity: 1; } 77%, 100% { opacity: 0; } }
+
+  @container (max-width: 420px) {
+    .ob-body { grid-template-columns: minmax(0, 1fr); }
+    .ob-cell { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .ob-cell svg { max-width: 360px; margin: 0 auto; }
+    .ob-name { font-size: 11.5px; }
+  }
+  @container (max-width: 440px) {
+    .ob-pause { display: none; }
+    .ob-track { gap: 6px; }
+    .ob-n { display: none; }
+    .ob-step { font-size: 11.5px; }
+  }
+</style>

@@ -55,10 +55,10 @@ Write for a capable colleague who knows robotics and Python but has never seen y
 
 ## Try it and improve it
 
-Edited skills take effect on the agent's next step with no restart. Give a matching task (or name the skill explicitly) and check for the `skill` tool call.
+Edited skills take effect from your next prompt with no restart. Give a matching task (or name the skill explicitly) and check for the `skill` tool call.
 
 - **Draft from a good run.** After a task succeeds interactively, ask: *"write a skill for what we just did"*.
 - **Refine from recordings.** [Record](/docs/recording/) attempts and have the agent diagnose what failed.
-- **Distill automatically.** In simulation, run [`/code-as-skill`](/docs/self-improvement/) across a suite of tasks to evolve `.kinex/skills/` and `.kinex/lib/` together.
+- **Distill automatically.** In simulation, a [`kinex code-as-skill`](/docs/run-self-improvement/) campaign practises a suite of tasks and evolves skills and `.kinex/lib/` code together.
 
-Skills resolve nearest first — `.kinex/skills/`, ancestor `.kinex/skills/`, `~/.config/kinex/skills/`, then [bundled skills](/docs/skills/#bundled-skills) — so a project skill with the same name cleanly overrides a built-in one.
+Skills resolve nearest first — `.kinex/skills/`, ancestor `.kinex/skills/`, `~/.config/kinex/skills/`, then [bundled skills](/docs/architecture/#skill-layer) — so a project skill with the same name cleanly overrides a built-in one.

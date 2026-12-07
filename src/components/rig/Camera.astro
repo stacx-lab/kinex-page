@@ -1,10 +1,10 @@
 ---
 // A camera glyph at (x, y), turned by `angle` degrees, with a faint sight line. `pole`
-// draws a stand down to the ground for a third-person camera.
-interface Props { x: number; y: number; angle?: number; pole?: number; sight?: number }
-const { x, y, angle = 0, pole = 0, sight = 70 } = Astro.props;
+// draws a stand down to the ground for a third-person camera. `id` names it as a device.
+interface Props { x: number; y: number; angle?: number; pole?: number; sight?: number; id?: string }
+const { x, y, angle = 0, pole = 0, sight = 70, id } = Astro.props;
 ---
-<g transform={`translate(${x} ${y})`} class="camera">
+<g transform={`translate(${x} ${y})`} class="camera" data-robot-device={id}>
   {pole > 0 && <line x1="0" y1="7" x2="0" y2={pole} class="pole" />}
   <g transform={`rotate(${angle})`}>
     <line x1="12" y1="0" x2={12 + sight} y2="0" class="sight" />

@@ -1,0 +1,93 @@
+---
+title: Run Code-as-Skill at scale
+description: Run a Code-as-Skill campaign with kinex code-as-skill — practise Kinex-Sim tasks in sandboxes and distill a versioned library of skills and kinex.lib code.
+group: Guides
+order: 60
+label: Run Code-as-Skill
+sources: ["docs/code-as-skill.md", "src/cli.ts", "src/code-as-skill/"]
+---
+
+`kinex code-as-skill` runs [Code-as-Skill](/docs/self-improvement/#code-as-skill): agents practise [Kinex-Sim](/docs/simulators/) tasks, and a distillation agent turns what they learn into a versioned library of skills and `kinex.lib` code that later attempts start from. Code-as-Policy has no command to run it yet.
+
+## Before you start
+
+| You need | Why |
+| --- | --- |
+| Linux with [Kinex-Sim](/docs/simulators/) installed, and GPUs | Every episode is a fresh simulator; trials share the GPUs that `nvidia-smi` lists |
+| [Bubblewrap](https://github.com/containers/bubblewrap), or Docker | Every worker runs in a sandbox; Docker is the fallback |
+| Python 3.10 or later as `python3` | The campaign's driver is a Python program |
+| A workspace folder | The campaign belongs to the nearest folder with a `.kinex`, else the current one |
+
+## 1. Write a campaign
+
+A `campaign.json` names the tasks to practise and the models that do the work. A **worker** is the agent that practises one episode; the **principal** is the distillation agent that reads the finished trials and writes the next version:
+
+```json
+{
+  "tasks": ["robodojo/stack-bowls", "robodojo/stack-blocks"],
+  "worker": { "model": "<provider/model>", "thinking": "high" },
+  "principal": { "model": "<provider/model>", "thinking": "xhigh" },
+  "episodes": { "perTrial": 2, "seeds": [0, 1] },
+  "policy": { "maxEpisodes": 300 }
+}
+```
+
+Only `tasks`, `worker.model` and `principal.model` are required; every other field has a default.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `tasks` | Required | The [Kinex-Sim](/docs/simulators/) tasks to practise, such as `robodojo/stack-bowls`, all on one robot. They open in this order. |
+| `library` | None | A published version to start from, such as another campaign's `libraries/V3`. New versions are numbered on from it. |
+| `worker.model` | Required | The workers' model, as `provider/model`. |
+| `worker.thinking` | None | How much the workers think: `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Unset, the model's own default applies. |
+| `worker.timeoutS` | `3600` | Wall-clock seconds a worker gets for one episode. |
+| `principal.model` | Required | The principal's model, as `provider/model`. |
+| `principal.thinking` | None | How much the principal thinks, with the same levels and default. |
+| `principal.hours` | `2.5` | How long one distillation session may run. |
+| `principal.helpers` | `8` | Subagents the principal may run at once, for example to read trials in parallel. |
+| `principal.notice` | None | A note every distillation session finds in its `NOTICE.md`, such as advice specific to this campaign. |
+| `episodes.perTrial` | `3` | Episodes one trial runs at most. A trial stops at its first success. |
+| `episodes.seeds` | `[0]` | Starting states that episodes take in turn: one list for every task, or a map from each task's name to its own list. |
+| `sim.command` | `kinex-sim` | How Kinex-Sim is run: optional `NAME=value` environment words, then the program. |
+| `sim.launch` | `[]` | Extra `kinex-sim launch` options, one word per entry. |
+| `sim.gpus` | Every GPU | The GPUs the simulators share, by their `nvidia-smi` index. |
+| `sim.rampS` | `45` | Seconds between trial starts, so simulators don't all boot at once. |
+| `capacity` | One per GPU | How many trials run at once. |
+| `policy.maxAttempts` | `1` | Trials each open task gets under one version. |
+| `policy.batches` | All at once | Open tasks a few at a time: `[2, 4]` opens 2 tasks, 4 more once a new version is out, then the rest. |
+| `policy.backtest` | `true` | Count a task as solved only after the [backtest](#2-run-it) passes. With `false`, the first practice success counts. |
+| `policy.maxEpisodes` | None | Budget on episodes. Past it, nothing new starts. |
+| `policy.maxVersions` | None | Budget on published versions. |
+| `policy.deadline` | None | A date and time with its time zone, such as `2026-12-08T09:00:00+08:00`. Past it, nothing new starts. |
+| `policy.cycleS` | `30` | Seconds between the driver's checks on the campaign. |
+
+A task may also be an object that runs one Kinex-Sim task under a name of its own, for example to give two copies of a task separate starting states. See [docs/code-as-skill.md](https://github.com/stacx-lab/kinex/blob/main/docs/code-as-skill.md#tasks).
+
+## 2. Run it
+
+```bash
+kinex code-as-skill run campaign.json    # run until the campaign ends
+kinex code-as-skill status               # tasks solved, episodes, cost and versions
+kinex code-as-skill stop                 # stop the driver; --jobs stops its trials too
+```
+
+The command's process drives the campaign, with no model in it. Trials and distillation sessions are separate processes: they keep running if the driver stops, and running `run` again picks them back up. Run it again with an edited `campaign.json`, or a raised budget, to continue the campaign.
+
+What happens during a campaign:
+
+1. **Practice.** Each open task gets a trial: up to `episodes.perTrial` episodes until the first success. Every episode is a fresh stepped Kinex-Sim launch in a fresh workspace with the newest library installed, worked by a headless Kinex session in a sandbox. The simulator and its judge run outside the sandbox, so a worker can neither stop its simulator nor change its verdict.
+2. **Distill.** When every open task has reported under the newest version, a distillation agent reads every scored trial and writes the next library. It is published as `V1`, `V2`, … only if it passes the gate, `kinex code-as-skill check`, which checks the library without running it.
+3. **Backtest.** A task solved in practice is tried once more with the next version's shared library alone, from a starting state no trial has used. Only a pass counts as solved; a failure reopens the task.
+
+The campaign ends when every task is solved, a budget or the deadline is reached, or nothing more can start.
+
+## 3. Install a version
+
+```bash
+kinex code-as-skill install V3                                # skills/ and lib/ into .kinex/
+kinex code-as-skill install V3 --task robodojo/stack-bowls    # plus that task's own part
+```
+
+A version is a `skills/` folder, starting with a `playbook` skill, and a `lib/` of Python modules. Installing copies them into the workspace's `.kinex/`, where the agent uses them like [skills you wrote](/docs/writing-skills/) and [library functions you saved](/docs/programs/#the-function-library). A campaign doesn't evaluate its versions: install one into a fresh workspace and evaluate it there. Because simulated and physical workspaces [line up](/docs/real-sim-alignment/), a library distilled in simulation transfers better to a calibrated robot.
+
+Everything a campaign writes is under `.kinex/code-as-skill/`: its `campaign.json`, `driver.log`, the published `libraries/V<n>/`, and every trial and distillation session.

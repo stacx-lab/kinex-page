@@ -1,23 +1,65 @@
 ---
-title: Save programs and reusable tools
-description: Save standalone task programs, build reusable async tools in kinex.lib, call a subagent mid-program and inspect control flow.
+title: Save programs and library functions
+description: Save standalone task programs, add reusable functions to kinex.lib, call a subagent mid-program and read a program as a flow chart.
 group: Guides
 order: 40
-label: Save programs & tools
+label: Save programs
 sources: ["docs/tools-and-skills.md", "docs/commands.md", "packages/core/README.md", "packages/core/src/commands.ts", "packages/core/src/tool/lib.txt", "packages/core/assets/python/kinex/lib/__init__.py"]
 ---
 
-Most [graphs](/docs/graph/) are written for one moment and thrown away. Code worth keeping has two homes in the workspace:
+Most programs the agent runs with [`exec`](/docs/architecture/#execution-layer) are written for one moment and thrown away. Code worth keeping has two homes in the workspace:
 
 ```text
 .kinex/
 ├── programs/        # standalone task programs, run by path
-└── lib/             # reusable tool library modules that programs import
+└── lib/             # library modules of reusable functions that programs import
 ```
 
-A **task program** is a complete entry point; a **tool** in `kinex.lib` is a reusable building block inside one.
+<div class="code-pair">
+<div>
+<p class="pair-head"><b>Task program</b><code>.kinex/programs/pick.py</code></p>
 
-## Save a program and run it again
+```python
+"""Pick up the object at a pose."""
+import asyncio
+from kinex import args, finish, lib, pose
+
+async def main():
+    at = pose(args()["at"])
+    await lib.tabletop.reach(at)
+    held = await lib.tabletop.grasp(0.02)
+    finish({"held": held})
+
+asyncio.run(main())
+```
+
+<p class="pair-note"><b>A whole task.</b> It reads <code>args()</code>, ends with <code>finish()</code> and runs on its own with <code>/exec</code>.</p>
+</div>
+<div>
+<p class="pair-head"><b>Library function</b><code>.kinex/lib/tabletop.py</code></p>
+
+```python
+"""Tabletop manipulation for this cell."""
+from kinex import device, lib, world
+
+async def grasp(
+    position: float, settle_s: float = 0.5
+) -> bool:
+    """Command the grip to position, wait
+    settle_s and say whether it holds."""
+    gripper = device("gripper")
+    await gripper.topic("target").publish(
+        {"data": position})
+    await world.wait(settle_s)
+    grasped = gripper.topic("grasped")
+    return (await grasped.next()).data
+```
+
+<p class="pair-note"><b>A building block.</b> Programs call it as <code>lib.tabletop.grasp</code>; its signature and docstring are its contract.</p>
+</div>
+</div>
+
+## Task programs
 
 Ask the agent to keep a routine that worked:
 
@@ -54,22 +96,24 @@ It writes the script to `.kinex/programs/`, reading inputs with `args()`. Anyone
 
 ### Add your own functions
 
-A library module is a plain Python file under `.kinex/lib/` with a module docstring and typed functions. Functions that touch devices or time are `async` and import `device` and `world` directly:
+A library module is a plain Python file under `.kinex/lib/` with a module docstring and typed functions. Functions that touch devices or time are `async` and import `device` and `world` directly, as `reach` does next to `grasp` above:
 
 ```python
 # .kinex/lib/tabletop.py
-"""Tabletop manipulation for this cell. Poses are in arm/base."""
-from kinex import device, world
+"""Tabletop manipulation for this cell."""
+from kinex import device, lib, world
 
-async def grasp(position: float, settle_s: float = 0.5) -> bool:
-    """Command the grip joint to position, wait settle_s and say whether it holds something."""
-    gripper = device("gripper")
-    await gripper.topic("target").publish({"data": position})
-    await world.wait(settle_s)
-    return (await gripper.topic("grasped").next()).data
+async def reach(at, move_s: float = 2.0) -> None:
+    """Move the tool to the pose at, in arm:base, and wait until the move ends."""
+    arm, model = device("arm"), lib.kinematics.joint_model("arm")
+    state = await arm.topic("joint_state").next()
+    goal = model.ik(at, state.position)
+    await arm.topic("joint_target").publish({"joint_names": model.names, "points": [
+        {"positions": goal, "time_from_start": move_s}]})
+    await world.wait(move_s)
 ```
 
-A program calls `await lib.tabletop.grasp(0.02)`. Nothing needs registering: the signature and docstring are the contract, picked up on the next run.
+A program calls `await lib.tabletop.reach(at)`. Nothing needs registering: the signature and docstring are the contract, picked up on the next run.
 
 ### Browse it
 
@@ -103,7 +147,7 @@ async def upright(camera: str = "camera_wrist") -> bool:
 
 - **Isolated call.** The subagent sees only the instruction and `show`, with no tools and no memory of other calls. State the exact output format and validate the reply before acting.
 - **Call at rest.** The program awaits the reply while a real robot or realtime simulator keeps running, so query when actuators are stationary.
-- **Model selection.** Calls use the session's model with thinking off unless overridden with `model="provider/model"` or `thinking=...`. Available in standalone Kinex.
+- **Model selection.** Calls use the session's model with thinking off. Choose another for every call with [`/subagent`](/docs/slash-commands/#agent-and-sessions), or for one call with `model="provider/model"` and `thinking=...`. Available in standalone Kinex.
 
 ## Read a program as a flow chart
 

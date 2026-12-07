@@ -1,28 +1,36 @@
 ---
-// A two-link arm that reaches, grips and returns, in a loop. The shoulder sits at (x, y);
-// `mirror` flips it to reach the other way. `hand` ends in four curling fingers instead of
-// a parallel gripper. Timing is SMIL, so the figure animates with no script.
-interface Props { x: number; y: number; mirror?: boolean; delay?: number; scale?: number; hand?: boolean; cam?: boolean; dur?: number }
-const { x, y, mirror = false, delay = 0, scale = 1, hand = false, cam = true, dur = 5 } = Astro.props;
-const begin = `${delay}s`;
-const spline = '.4 0 .2 1; 0 0 1 1; .4 0 .2 1';
+// A two-link arm that reaches, grips and returns, once per `dur` seconds. The shoulder sits
+// at (x, y); `mirror` flips it to reach the other way. `hand` ends in four curling fingers
+// instead of a parallel gripper. It reaches over `reach`, closes as the reach ends and
+// returns over `ret` (seconds into the cycle). Timing is SMIL, so it animates with no script.
+// `id`, `tool` and a string `cam` name the arm, its gripper or hand, and its wrist camera as
+// devices (data-robot-device), so a device list can highlight each one.
+import { there, easeThere, type Span } from '../../data/rig-timelines';
+interface Props { x: number; y: number; mirror?: boolean; scale?: number; hand?: boolean; cam?: boolean | string; dur?: number; reach?: Span; ret?: Span; id?: string; tool?: string }
+const { x, y, mirror = false, scale = 1, hand = false, cam = true, dur = 5, reach = [0.05, 2], ret = [3.25, 4.95], id, tool } = Astro.props;
+const camId = typeof cam === 'string' ? cam : undefined;
+const cycle = { dur: `${dur}s`, repeatCount: 'indefinite' };
+const swing = { ...cycle, keyTimes: there(dur, reach, ret), calcMode: 'spline', keySplines: easeThere };
+// Close over the last 0.1 s of the reach and 0.3 s after; open as the return begins.
+const grip = { ...cycle, keyTimes: there(dur, [reach[1] - 0.1, reach[1] + 0.3], [ret[0], ret[0] + 0.5]) };
 ---
-<g class="arm" transform={`translate(${x} ${y}) scale(${mirror ? -scale : scale} ${scale})`}>
+<g class="arm" data-robot-device={id} transform={`translate(${x} ${y}) scale(${mirror ? -scale : scale} ${scale})`}>
   <g>
-    <animateTransform attributeName="transform" type="rotate" values="-12;32;32;-12" keyTimes="0;.4;.65;1" calcMode="spline" keySplines={spline} dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+    <animateTransform attributeName="transform" type="rotate" values="-12;-12;32;32;-12;-12" {...swing} />
     <line x1="0" y1="0" x2="0" y2="-90" class="link" />
     <g transform="translate(0 -90)">
-      <animateTransform attributeName="transform" type="rotate" values="25;-48;-48;25" keyTimes="0;.4;.65;1" calcMode="spline" keySplines={spline} dur={`${dur}s`} begin={begin} repeatCount="indefinite" additive="sum" />
+      <animateTransform attributeName="transform" type="rotate" values="25;25;-48;-48;25;25" {...swing} additive="sum" />
       <line x1="0" y1="0" x2="78" y2="0" class="link" />
       <circle cx="0" cy="0" r="6" class="joint" />
       <g transform="translate(78 0)">
-        {cam && <rect x="-14" y="-15" width="14" height="9" rx="2" class="cam" />}
+        {cam && <rect x="-14" y="-15" width="14" height="9" rx="2" class="cam" data-robot-device={camId} />}
+        <g data-robot-device={tool}>
         {hand ? (
           <>
             <rect x="0" y="-10" width="16" height="20" rx="4" class="body" />
             {[-6, -2, 2, 6].map((fy, i) => (
               <g transform={`translate(16 ${fy})`}>
-                <animateTransform attributeName="transform" type="rotate" values="0;0;-65;-65;0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={`${delay + i * 0.05}s`} repeatCount="indefinite" additive="sum" />
+                <animateTransform attributeName="transform" type="rotate" values="0;0;-65;-65;0;0" {...grip} begin={`${i * 0.05}s`} additive="sum" />
                 <path d="M0 0h10l6 2" class="finger" />
               </g>
             ))}
@@ -31,15 +39,16 @@ const spline = '.4 0 .2 1; 0 0 1 1; .4 0 .2 1';
           <>
             <rect x="0" y="-9" width="14" height="18" rx="3" class="body" />
             <g>
-              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 5;0 5;0 0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 5;0 5;0 0;0 0" {...grip} />
               <path d="M14 -8h12v6" class="finger" />
             </g>
             <g>
-              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -5;0 -5;0 0" keyTimes="0;.38;.48;.7;1" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -5;0 -5;0 0;0 0" {...grip} />
               <path d="M14 8h12v-6" class="finger" />
             </g>
           </>
         )}
+        </g>
       </g>
     </g>
     <circle cx="0" cy="0" r="7" class="joint" />

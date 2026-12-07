@@ -1,33 +1,74 @@
 ---
+// A one-line shell command with a copy button: the prompt in its own cell, the command, and the
+// button behind a divider, inside a hairline that runs from the brand violet to the graph blue.
 interface Props { cmd: string }
 const { cmd } = Astro.props;
 ---
 <div class="cmd" data-copy={cmd}>
-  <span class="ps">$</span><code>{cmd}</code>
-  <button type="button" class="cp" aria-label="copy command">Copy</button>
+  <span class="ps" aria-hidden="true">$</span>
+  <code>{cmd}</code>
+  <button type="button" class="cp" aria-label="Copy the command">
+    <svg class="i-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.8" /><path d="M10.75 5.25V3.8a1.55 1.55 0 0 0-1.55-1.55H3.8A1.55 1.55 0 0 0 2.25 3.8v5.4c0 .86.69 1.55 1.55 1.55h1.45" /></svg>
+    <svg class="i-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" /></svg>
+    <span class="cp-t">Copy</span>
+  </button>
 </div>
 <script>
   document.querySelectorAll<HTMLElement>('.cmd[data-copy]').forEach((el) => {
     const btn = el.querySelector('button')!;
+    const label = btn.querySelector('.cp-t')!;
+    let timer = 0;
     btn.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(el.dataset.copy!); btn.textContent = 'Copied'; }
-      catch { btn.textContent = 'Select ↑'; }
-      setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      try {
+        await navigator.clipboard.writeText(el.dataset.copy!);
+        label.textContent = 'Copied';
+        el.classList.add('is-copied');
+      } catch {
+        label.textContent = 'Select ←';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { label.textContent = 'Copy'; el.classList.remove('is-copied'); }, 1600);
     });
   });
 </script>
 <style>
   .cmd {
-    font-family: var(--font-mono); letter-spacing: var(--tracking);
-    display: flex; align-items: center; gap: 10px; max-width: 100%;
-    padding: 8px 8px 8px 14px; border: 1px solid var(--rule-2); border-radius: var(--radius);
-    background: var(--panel); font-size: 12.5px;
+    --cmd-r: 10px;
+    display: flex; align-items: stretch; max-width: 100%; min-height: 40px;
+    font-family: var(--font-mono); font-size: 12.5px; letter-spacing: var(--tracking);
+    border: 1px solid transparent; border-radius: var(--cmd-r);
+    background:
+      linear-gradient(var(--panel), var(--panel)) padding-box,
+      linear-gradient(110deg,
+        color-mix(in srgb, var(--accent) 75%, var(--rule-2)),
+        var(--rule-2) 34%, var(--rule-2) 66%,
+        color-mix(in srgb, var(--graph) 65%, var(--rule-2))) border-box;
+    box-shadow: 0 1px 2px rgb(23 23 28 / 0.05), 0 16px 34px -22px color-mix(in srgb, var(--accent) 70%, transparent);
   }
-  .ps { color: var(--accent); user-select: none; }
-  code { overflow-x: auto; white-space: nowrap; flex: 1; scrollbar-width: none; }
+  .ps {
+    flex: none; display: grid; place-items: center;
+    width: 2.6em; margin-right: 0.15em;
+    font-weight: 700; color: var(--accent); user-select: none;
+  }
+  code {
+    flex: 1; min-width: 0; display: flex; align-items: center;
+    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    color: var(--ink);
+  }
+  code::-webkit-scrollbar { display: none; }
   .cp {
-    font: inherit; font-size: 11px; padding: 4px 8px; cursor: pointer; flex-shrink: 0;
-    color: var(--ink-2); background: var(--bg-2); border: 1px solid var(--rule); border-radius: 3px;
+    flex: none; display: flex; align-items: center; gap: 0.45em;
+    margin-left: 0.8em; padding: 0 1.05em 0 0.95em;
+    font: 500 0.9em/1 var(--font-mono); letter-spacing: 0;
+    color: var(--ink-2); background: transparent; cursor: pointer;
+    border: 0; border-left: 1px solid var(--rule);
+    border-radius: 0 calc(var(--cmd-r) - 1px) calc(var(--cmd-r) - 1px) 0;
+    transition: color 0.15s, background 0.15s;
   }
-  .cp:hover { color: var(--ink); border-color: var(--rule-2); }
+  .cp:hover { color: var(--accent-ink); background: var(--accent-bg); }
+  .cp svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .i-ok { display: none; }
+  .is-copied .cp { color: var(--ok); }
+  .is-copied .i-copy { display: none; }
+  .is-copied .i-ok { display: block; stroke-width: 1.8; }
 </style>

@@ -7,15 +7,15 @@ label: Overview
 sources: ["README.md", "install.sh", "docs/architecture.md", "docs/overview.md", "package.json"]
 ---
 
-Kinex is an open-source robotics harness for coding agents. Describe a task in plain language: the agent inspects what the robot offers, writes and runs a Python program to perceive and move, checks sensor feedback and decides what to do next.
+**Kinex is an open-source robotics harness for coding agents.** Describe a task in plain language: the agent inspects what the robot offers, writes and runs a Python program to perceive and move, checks sensor feedback and decides what to do next.
 
-The same interface runs on physical hardware and in simulation, standalone or inside Pi, Claude Code and Codex.
+**The same interface drives any robot and any hardware, physical or simulated.** Run Kinex standalone or inside [Pi, Claude Code and Codex](/docs/plugins/#using-kinex-from-other-harnesses).
 
 | Layer | What it gives the agent | Examples |
 | --- | --- | --- |
-| [Devices](/docs/devices/) | Typed ROS 2 topics, services and actions for hardware, simulators and models | `arm`, `gripper`, `camera_wrist`, `sam3`, `world` |
-| [Graph](/docs/graph/) | Python programs written and run to perceive, compute and control | `exec`, `device()`, `world`, `kinex.lib`, saved programs |
-| [Skills](/docs/skills/) | Written procedures loaded on demand or distilled from experience | `setup-device`, `calibrate-camera-extrinsics`, `/code-as-skill` |
+| [Device layer](/docs/architecture/#device-layer) | Typed ROS 2 interfaces to hardware, simulators and neural models, each described by a profile | `arm`, `gripper`, `camera_wrist`, `sam3`, `world` |
+| [Execution layer](/docs/architecture/#execution-layer) | Async Python programs, run with `exec`, that compose device operations to perceive and control | `exec`, `device()`, `world`, `kinex.lib`, saved programs |
+| [Skill layer](/docs/architecture/#skill-layer) | Markdown procedures the agent loads on demand, written by hand or distilled from experience | `setup-device`, `calibrate-camera-extrinsics`, a distilled `playbook` |
 
 ## Install
 
@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/stacx-lab/kinex/main/install.sh | b
 | --- | --- |
 | Linux x86-64 or macOS | Kinex itself. ROS 2 robot workspaces run on Linux x86-64. |
 | Node.js ≥ 22.19 | Running Kinex (the installer offers to install one if missing). |
-| [Pixi](https://pixi.sh) | [Kinex Python](/docs/workspace/#kinex-python), the workspace's isolated ROS 2 environment (Jazzy by default or Humble). No system ROS install is needed. |
+| [Pixi](https://pixi.sh), or [uv](https://docs.astral.sh/uv/) without ROS | [Kinex Python](/docs/workspace/#kinex-python), the workspace's isolated Python environment (ROS 2 Jazzy by default, Humble, or plain Python with `uv`). No system ROS install is needed. |
 
 ## Start a session
 
@@ -41,8 +41,8 @@ Connect a model provider with `/login`, select a model with `/model`, then choos
 <nav class="doc-paths" aria-label="Choose your getting started guide">
   <a class="doc-path" href="/docs/simulators/">
     <span class="doc-path-copy">
-      <strong>Try it in simulation</strong>
-      <span>Launch one of 892 tasks across eight simulators with kinex-sim and let the agent solve it.</span>
+      <strong>Try Kinex in simulation</strong>
+      <span>Launch one of 892 tasks across eight simulators with Kinex-Sim and let the agent solve it.</span>
     </span>
     <span class="doc-path-arrow" aria-hidden="true">→</span>
     <span class="doc-path-destination">Simulators</span>
@@ -69,26 +69,12 @@ Connect a model provider with `/login`, select a model with `/model`, then choos
 
 | I want to… | Read |
 | --- | --- |
-| Understand the design | [Architecture](/docs/architecture/), then [Devices](/docs/devices/), [Graph](/docs/graph/) and [Skills](/docs/skills/) |
+| Understand the design | [Architecture](/docs/architecture/), [Real-sim alignment](/docs/real-sim-alignment/) and [Self-improvement](/docs/self-improvement/) |
 | Choose a model, set approvals, manage sessions | [Work with the agent](/docs/agent/) |
 | Bring up new hardware and calibrate it | [Onboard & calibrate](/docs/onboarding/) |
 | Serve perception, VLA or world-action models as devices | [Integrate neural models](/docs/models/) |
-| Save a task program and build reusable tools | [Save programs & tools](/docs/programs/) |
+| Save a task program and build library functions | [Save programs](/docs/programs/) |
 | Teach the agent my lab's way of doing a task | [Write custom skills](/docs/writing-skills/) |
-| Distill task programs, tools and skills in simulation | [Run self-improvement](/docs/self-improvement/) |
+| Distill task programs, tools and skills in simulation | [Run Code-as-Skill](/docs/run-self-improvement/) |
 | Record what the robot saw and did | [Record data](/docs/recording/) |
 | Look something up | [Kinex CLI](/docs/cli/), [Kinex slash commands](/docs/slash-commands/), [Kinex-Sim CLI](/docs/kinex-sim/), [Python API](/docs/python-api/), [profiles & ROS interfaces](/docs/profiles/), [workspace & settings](/docs/workspace/) and [troubleshooting](/docs/troubleshooting/) |
-
-## About this version
-
-These pages describe **Kinex 1.1.4**, which bundles the Pi coding agent 1.6.0 and tracks source commit [`7c83af5`](https://github.com/stacx-lab/kinex/tree/7c83af52e0dd884c65df803f663d9263ddbb3d35) (2026-11-25).
-
-### New in 1.1.4
-
-- **Device handles and unified world time.** Programs address endpoints directly with `device(name)` (`.topic()`, `.service()`, `.action()`, `.profile` and `.describe()`) and pace execution through `world` (`now()`, `wait()` and `rate()`).
-- **Self-improvement.** [`/code-as-policy` and `/code-as-skill`](/docs/self-improvement/) run parallel sandboxed waves in simulation to synthesize task programs or distill versioned skills and `kinex.lib` functions.
-- **Programs, subagents and flow charts.** Reusable async code lives in `kinex.lib`, saved programs run without a model via `/exec`, `subagent()` handles mid-program visual judgments and `/visualize` renders control flow as HTML.
-- **Video and MCAP recording.** [`/record`](/docs/recording/) writes fragmented H.264 `.mp4` streams for RGB cameras alongside Zstd-compressed MCAP `rosbag2` archives at per-operation rates.
-- **Eight-benchmark `kinex-sim` and stateful calibration.** [`kinex-sim`](/docs/kinex-sim/) runs 892 tasks across eight simulators (14 robot embodiments, 8–58 DoF) as native ROS 2 graphs, and `kinex.lib.calibration` logs verified solver receipts under `.kinex/calib/`.
-
-Documentation for Kinex 1.0 remains archived at [v1.0.0 docs](/docs/v1.0/). Kinex is licensed under the [Apache License 2.0](https://github.com/stacx-lab/kinex/blob/main/LICENSE), with bundled component licenses listed in [third-party notices](https://github.com/stacx-lab/kinex/blob/main/THIRD_PARTY_NOTICES.txt).

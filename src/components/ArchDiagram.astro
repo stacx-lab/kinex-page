@@ -20,7 +20,7 @@ const layers: LayerSpec[] = [
     name: 'Skills',
     what: 'Procedures, calibration and distilled know-how',
     chips: ['setup-device', 'calibrate-*', 'learned'],
-    href: '/docs/skills/',
+    href: '/docs/architecture/#skill-layer',
     example: {
       file: '.kinex/skills/hang-mug/SKILL.md',
       tag: 'procedure',
@@ -38,10 +38,10 @@ const layers: LayerSpec[] = [
   },
   {
     id: 'graph',
-    name: 'Graph',
+    name: 'Execution',
     what: 'Python the agent submits to perceive and control',
     chips: ['exec', 'device · world', 'kinex.lib'],
-    href: '/docs/graph/',
+    href: '/docs/architecture/#execution-layer',
     example: {
       file: 'exec · reach_and_verify.py',
       tag: 'closed-loop',
@@ -61,7 +61,7 @@ const layers: LayerSpec[] = [
     name: 'Devices',
     what: 'Typed ROS 2 interfaces, profiles and nodes',
     chips: ['arm', 'camera', 'sam3', 'world'],
-    href: '/docs/devices/',
+    href: '/docs/architecture/#device-layer',
     example: {
       file: '.kinex/devices/arm/profile.yaml',
       tag: 'ROS 2',
@@ -81,7 +81,7 @@ const layers: LayerSpec[] = [
 const environments = [
   { name: 'Hardware', desc: 'Arms, grippers, bases, cameras and sensors', chips: ['URDF', 'ros2_control'] },
   { name: 'Simulators', desc: 'Kinex-Sim worlds on the exact same contract', chips: ['MuJoCo', 'world clock'] },
-  { name: 'Neural models', desc: 'Vision, VLA and WAM models served as devices', chips: ['SAM3', 'FastWAM'] },
+  { name: 'Neural models', desc: 'Vision, VLA and WAM models served as devices', chips: ['SAM3', 'π0.5'] },
 ];
 
 const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
@@ -117,7 +117,7 @@ const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
         <p class="card-desc">Plans in closed loop from live observations and tool results.</p>
         <ul class="agent-steps">
           <li><span class="dot"></span>Reads profiles &amp; skills</li>
-          <li><span class="dot"></span>Submits control graphs</li>
+          <li><span class="dot"></span>Runs control programs</li>
           <li><span class="dot"></span>Inspects JSON &amp; images</li>
         </ul>
       </div>
@@ -235,6 +235,24 @@ const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
         </svg>
       </div>
 
+      <!-- Phones: vertical flows between the stacked columns -->
+      <div class="v-flow vf-agent" aria-hidden="true">
+        <svg viewBox="0 0 360 56" class="v-svg">
+          <text x="138" y="32" text-anchor="end" class="fl">load · exec · call</text>
+          <path d="M150 3V51.5" class="f" />
+          <path d="M210 53V4.5" class="f ret" />
+          <text x="222" y="32" class="fl ret-t">results</text>
+        </svg>
+      </div>
+      <div class="v-flow vf-env" aria-hidden="true">
+        <svg viewBox="0 0 360 56" class="v-svg">
+          <text x="138" y="32" text-anchor="end" class="fl">commands</text>
+          <path d="M150 3V51.5" class="f" />
+          <path d="M210 53V4.5" class="f ret" />
+          <text x="222" y="32" class="fl ret-t">feedback</text>
+        </svg>
+      </div>
+
       <!-- Column 3: Environments -->
       <div class="col-head head-env">
         <span class="col-lbl">Environments</span>
@@ -273,7 +291,8 @@ const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
   :global(:root[data-theme='dark']) .figure {
     background-image: radial-gradient(circle, rgb(233 231 225 / 0.08) 1.1px, transparent 1.1px);
   }
-  @media (max-width: 960px) {
+  /* Below the board's full width (940px plus gutters), the figure scrolls sideways; under 860px it stacks. */
+  @media (max-width: 1080px) {
     .figure { overflow-x: auto; scrollbar-width: thin; padding: 16px; }
   }
   .diagram-only { margin: 0 0 1.4em; }
@@ -558,9 +577,53 @@ const hosts = ['Kinex', 'Pi', 'Claude Code', 'Codex'];
   .pop-link { flex-shrink: 0; font: 600 11px/1 var(--font-mono); color: #c8c3ff; text-decoration: none; white-space: nowrap; }
   .pop-link:hover { text-decoration: underline; color: #fff; }
 
-  @media (max-width: 960px) { .layer-pop, .ex-pill { display: none; } }
+  @media (max-width: 1080px) { .layer-pop, .ex-pill { display: none; } }
   .hint { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
-  @media (max-width: 960px) { .hint { display: block; } }
+  @media (max-width: 1080px) { .hint { display: block; } }
+  .diagram-only .hint { display: none; }
+
+  /* ── Phones: the three columns stack, joined by vertical flows ── */
+  .v-flow { display: none; }
+  .v-svg { display: block; width: 100%; height: 56px; overflow: visible; }
+  @media (max-width: 860px) {
+    .figure, .diagram-only .figure { overflow: visible; padding: 12px; }
+    .board, .diagram-only .board {
+      zoom: 1;
+      min-width: 0;
+      max-width: 600px;
+      margin-inline: auto;
+      grid-template-columns: 12px minmax(0, 1fr) 12px;
+      grid-template-rows:
+        10px auto auto 10px auto 12px
+        58px
+        10px auto auto 10px auto 46px auto 12px
+        58px
+        10px auto auto 10px auto 10px auto 12px;
+    }
+    .lane-cell, .lane-bus, .hint { display: none; }
+    .col-bg { grid-column: 1 / -1; }
+    .bg-agent { grid-row: 1 / 7; }
+    .bg-kinex { grid-row: 8 / 16; }
+    .bg-env { grid-row: 17 / 25; }
+    .col-head, .agent-main, .agent-hosts, .layer-wrap, .mid-flow, .env-card { grid-column: 2; }
+    .col-head { padding-top: 2px; }
+    .head-agent { grid-row: 2; }
+    .agent-main { grid-row: 3; }
+    .agent-hosts { grid-row: 5; gap: 8px; }
+    .vf-agent { display: block; grid-column: 1 / -1; grid-row: 7; }
+    .head-kinex { grid-row: 9; }
+    .row-0 { grid-row: 10; }
+    .row-1 { grid-row: 12; }
+    .mid-flow { grid-row: 13; }
+    .row-2 { grid-row: 14; }
+    .vf-env { display: block; grid-column: 1 / -1; grid-row: 16; }
+    .head-env { grid-row: 18; }
+    .env-row-0 { grid-row: 19; }
+    .env-row-1 { grid-row: 21; }
+    .env-row-2 { grid-row: 23; }
+    .layer-card, .env-card { gap: 10px; }
+    .layer-body { gap: 6px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .f.ret { animation: none; }
     .layer-card, .layer-pop, .doc-ico { transition: none; }

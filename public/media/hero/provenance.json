@@ -1,0 +1,345 @@
+{
+  "schema": "kinex/hero-wall/1",
+  "notes": [
+    "Camera and session frames shown on the homepage hero wall, 400x300 WebP (quality 62), cropped to 4:3.",
+    "Sources: public/media (demo frames, gallery videos), public/video (calibration), gallery/.masters, and the Kinex report figures."
+  ],
+  "frames": [
+    {
+      "asset": "abc-top-1.webp",
+      "source": "public/media/demo/session-001_123770de10e8c0d4.png",
+      "bytes": 3838,
+      "sha256": "8aeb382b99bec4d2c5e3c9f554b53b24061ef6fe23565d719b45cb93a131a49c"
+    },
+    {
+      "asset": "abc-top-2.webp",
+      "source": "public/media/demo/session-012_5c5bccf432830287.png",
+      "bytes": 3420,
+      "sha256": "226ae03174fac31a6d9d16a03e752b83c205dbd5ac9dd49f3f16fe3ed4f36752"
+    },
+    {
+      "asset": "abc-top-3.webp",
+      "source": "public/media/demo/session-016_8745ae4f0e24305d.png",
+      "bytes": 3580,
+      "sha256": "fe45d07ad10c70b8fc56da546ebf67532cc1d7fa25f09843635c1fd8530a1146"
+    },
+    {
+      "asset": "abc-top-4.webp",
+      "source": "public/media/demo/session-003_c1e0864a6d142372.png",
+      "bytes": 3718,
+      "sha256": "2c1933c43c8b0d120aca31edfc26332e84fd2884fd0c8b1c961db8cdba186a6f"
+    },
+    {
+      "asset": "abc-right-1.webp",
+      "source": "public/media/demo/session-004_b2a9d5e5140eabe9.png",
+      "bytes": 2628,
+      "sha256": "d49a5c37b141bae05323f8917e7b37dcaa0a4ad84d2200b88c15d22a0bfe6309"
+    },
+    {
+      "asset": "abc-left-1.webp",
+      "source": "public/media/demo/session-011_bc5d553219135b05.png",
+      "bytes": 4258,
+      "sha256": "44074322b45b83d81e5e9afac65742a41c0bcee213313ba5af3ff5f33cfc2417"
+    },
+    {
+      "asset": "abc-left-2.webp",
+      "source": "public/media/demo/session-015_ad6150d8c8e61f86.png",
+      "bytes": 4290,
+      "sha256": "ffd2e1cd4cc2bc5c4184ab2579ad2c1b198a4962d8aa2b8623301478c701686a"
+    },
+    {
+      "asset": "abc-calib-1.webp",
+      "source": "public/video/calib-dual-arm.mp4@5s",
+      "bytes": 7074,
+      "sha256": "0f7e14a4a823bca22c6f44f8e5185f90801eba3e7b50a02cbbbb882259f4c168"
+    },
+    {
+      "asset": "abc-calib-2.webp",
+      "source": "public/video/calib-wrist-cameras.mp4@3s",
+      "bytes": 6722,
+      "sha256": "b38146fd0e5573918a5a287f60320ce9167a8915a168f7c9e5a4e4037b8f9979"
+    },
+    {
+      "asset": "abc-calib-3.webp",
+      "source": "public/video/calib-overhead-camera.mp4@8s",
+      "bytes": 7146,
+      "sha256": "a2a4801b5e4728f8b975b5f2f330a765d8a5ff96021ec8cff9592a2f989e9fd0"
+    },
+    {
+      "asset": "dojo-xylo-1.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/075.jpg",
+      "bytes": 7516,
+      "sha256": "de6f07af9789a65d483d6ca108953fec863761126950769757df305aa1ba9eb4"
+    },
+    {
+      "asset": "dojo-xylo-2.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/085.jpg",
+      "bytes": 7614,
+      "sha256": "4a0b259350030cdd8b0c0dbb63ef2294081b6b097525e73ce3d4d753e6c7fca1"
+    },
+    {
+      "asset": "dojo-xylo-3.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/096.jpg",
+      "bytes": 7622,
+      "sha256": "6861da2d4ebabfbbb1ef24728508c6f9f0662a9875f65f4e44da0688d9686417"
+    },
+    {
+      "asset": "dojo-xylo-4.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/107.jpg",
+      "bytes": 7580,
+      "sha256": "79e231c0f380a6604a9146e9c40ef84d6b65ffdbabcf9c5dc7d098d8c031cdfc"
+    },
+    {
+      "asset": "dojo-xylo-5.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/116.jpg",
+      "bytes": 7796,
+      "sha256": "736e8a46043dc41116fd87b9dfd48993097ce014e70e12681e18d35c4891b4c3"
+    },
+    {
+      "asset": "dojo-bottle-1.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/402-head.jpg",
+      "bytes": 7704,
+      "sha256": "f094c7c3dc23f33dcb72375383a491a3d7a86183b410912a908d6d685de7edd5"
+    },
+    {
+      "asset": "dojo-bottle-2.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/415-head.jpg",
+      "bytes": 7696,
+      "sha256": "72bfae819d90050436d61417986770b9506fb150e309468b780abcba392864b1"
+    },
+    {
+      "asset": "dojo-bottle-3.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/428-head.jpg",
+      "bytes": 7482,
+      "sha256": "29d9269fee26b8e7cea5d39d0fb4c91ec542ffb9516080073939ab5eee8356c6"
+    },
+    {
+      "asset": "dojo-bottle-4.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/441-head.jpg",
+      "bytes": 6874,
+      "sha256": "363106ef2a8c88764fde2d3b846b4dbecd5743272f563bb3c0ad0cbeb5a68bfb"
+    },
+    {
+      "asset": "dojo-nuts-1.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/650-head.jpg",
+      "bytes": 7802,
+      "sha256": "f0fe9d69c76fb5570c81fbb1074c2c6014c743fb1aa61d945ffaa215aa9d8d2b"
+    },
+    {
+      "asset": "dojo-nuts-2.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/663-head.jpg",
+      "bytes": 7768,
+      "sha256": "ea0c9ba3d3a226f767f76e14159b9b1ec44bb8313482689b28d185deb1f88d41"
+    },
+    {
+      "asset": "dojo-nuts-3.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/676-head.jpg",
+      "bytes": 7610,
+      "sha256": "e35a619753b32f619b72c7473e1f5653831756f67fe874a50c204e59112e3189"
+    },
+    {
+      "asset": "dojo-nuts-wrist-1.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/650-right_wrist.jpg",
+      "bytes": 5782,
+      "sha256": "000ed647b92f8817beedaf845fa3e394f2bf41c5d2f98bab39d44888c52b0fac"
+    },
+    {
+      "asset": "dojo-nuts-wrist-2.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/663-right_wrist.jpg",
+      "bytes": 5762,
+      "sha256": "f3c5fc329d2efdef7f9436844d577d49d38db0b7d8ff7e5ae9801b2b9561436c"
+    },
+    {
+      "asset": "dojo-nuts-wrist-3.webp",
+      "source": "paper_gemini-4-neon/figures/robodojo-decisions/676-right_wrist.jpg",
+      "bytes": 4988,
+      "sha256": "fb09f866112621aff29d5a3332675191b6e6133a92ed60ebdc8f24ec6af75495"
+    },
+    {
+      "asset": "dojo-coin-1.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/coin-held.png",
+      "bytes": 5536,
+      "sha256": "f12808461d06da32d5540364efdb4f22a6e7ecfccc5a4a992ef659044cc02d20"
+    },
+    {
+      "asset": "dojo-coin-2.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/coin-flat.png",
+      "bytes": 3754,
+      "sha256": "02aaccdf38b2e93c5509c97cd649c39c5a4b0df0021f6071618a69484d51c03a"
+    },
+    {
+      "asset": "casa-microwave-1.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/microwave-open.png",
+      "bytes": 4666,
+      "sha256": "c1e3fed7c87d964e91068299593db2cb4c7dc9d28477f2c3dab65032d2d2694c"
+    },
+    {
+      "asset": "casa-microwave-2.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/microwave-blocked.png",
+      "bytes": 5074,
+      "sha256": "82828c42b1734ec1308902426057360faa8ebd7f7e3bfe8a5e7398fc62e385fb"
+    },
+    {
+      "asset": "casa-bowl-1.webp",
+      "source": "paper_gemini-4-neon/figures/agent-strategies/bowl-lift.png",
+      "bytes": 8630,
+      "sha256": "287b5269e2c824152b9a91a4b8f190c8705b160836a597ab76a6ab2dc77e496d"
+    },
+    {
+      "asset": "casa-bowl-2.webp",
+      "source": "paper_gemini-4-neon/figures/agent-strategies/bowl-carry.png",
+      "bytes": 8082,
+      "sha256": "46634e70528277f14a5a2a19afb057fb2b192b7157f067321e6c5cbc10ba015e"
+    },
+    {
+      "asset": "casa-basket-1.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/bread-in-basket.png",
+      "bytes": 13344,
+      "sha256": "f4d1e29988e866ac653eceba21d0a1e3f2da3b86849ad616a19a9d8279b845ea"
+    },
+    {
+      "asset": "casa-basket-2.webp",
+      "source": "paper_gemini-4-neon/figures/timeout-cases/basket-on-floor.png",
+      "bytes": 3776,
+      "sha256": "05e662d5b38e328200b0b4cff04d13d4adc633f1a75fb1380bb11733b009e32f"
+    },
+    {
+      "asset": "abb-1.webp",
+      "source": "gallery/.masters/abb-sorting.mp4@12s",
+      "bytes": 4604,
+      "sha256": "0255fac4596a06af370b40e10183870fe1edad46a3ba3e3e61f5d2a7e33744c3"
+    },
+    {
+      "asset": "abb-2.webp",
+      "source": "gallery/.masters/abb-sorting.mp4@40s",
+      "bytes": 4636,
+      "sha256": "e3ce9986f5eaac9c9c480abcc8f8a7cee725ab06e7cc0bbceda3aca2f0513593"
+    },
+    {
+      "asset": "abb-3.webp",
+      "source": "gallery/.masters/abb-sorting.mp4@75s",
+      "bytes": 4538,
+      "sha256": "12c359878d2b9ab3213f15555fe514095e510aa0ea19b88487595ed16d5605bd"
+    },
+    {
+      "asset": "yam-cube-1.webp",
+      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@20s",
+      "bytes": 11366,
+      "sha256": "04d386d7a7b6efc0342f7901b1c21924783e2869f56c2755091d0ca749cd6c1c"
+    },
+    {
+      "asset": "yam-cube-2.webp",
+      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@35s",
+      "bytes": 13690,
+      "sha256": "6626d8e5b5d96436b2346f892ce762eceb2b91667e07a78b46c47c847c46199a"
+    },
+    {
+      "asset": "yam-cube-3.webp",
+      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@50s",
+      "bytes": 12750,
+      "sha256": "103f2932897936a048261752da5d5a70604ce628faa4195f15fff67f0994d285"
+    },
+    {
+      "asset": "yam-cup-1.webp",
+      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@12s",
+      "bytes": 11840,
+      "sha256": "3b3b7fe03dc1de4f857bc7ed5b4a9b157db7c660a0ea46457beba510b8050c0f"
+    },
+    {
+      "asset": "yam-cup-2.webp",
+      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@42s",
+      "bytes": 13072,
+      "sha256": "34a1588643f89c0205f24faa5955a7e64066060f5c76c8b8c3a53cb2e8f5b46b"
+    },
+    {
+      "asset": "yam-cup-3.webp",
+      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@57s",
+      "bytes": 13894,
+      "sha256": "98e89e4027a960d55c72959e32cc7b577386ef30f7791735c71538df7eb6f313"
+    },
+    {
+      "asset": "yam-bowls-1.webp",
+      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel0",
+      "bytes": 8000,
+      "sha256": "6142d93cd032cbd0380a0084444c3524de5ef872948de7baef15b55e71eddf14"
+    },
+    {
+      "asset": "yam-bowls-2.webp",
+      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel1",
+      "bytes": 8080,
+      "sha256": "3ec7e2cc296dce4ac9790f03fc12d25482f775cede32e643c3bfb3d62f0e40e1"
+    },
+    {
+      "asset": "yam-bowls-3.webp",
+      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel2",
+      "bytes": 8088,
+      "sha256": "3718c736c6d3e35ede842b03012ee460e370543aff136122682d56a7fd8ffaab"
+    },
+    {
+      "asset": "xarm-1.webp",
+      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@4s",
+      "bytes": 12384,
+      "sha256": "aaab48eadde71bcbb876d2207dbb30c392a15fb2bebe90c07600bf0ad825fea4"
+    },
+    {
+      "asset": "xarm-2.webp",
+      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@22s",
+      "bytes": 12490,
+      "sha256": "fd1127e95415468bdb5c327cac48b300e621c84173539999da1249bfa3eb8b28"
+    },
+    {
+      "asset": "xarm-3.webp",
+      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@42s",
+      "bytes": 11668,
+      "sha256": "e18076889c6c12b7bb0f994af03bbb66fd4422425132df64f9f144ca76293319"
+    },
+    {
+      "asset": "teleavatar-1.webp",
+      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@5s",
+      "bytes": 13020,
+      "sha256": "d5a960d7aeeaf323a547453414abb43c149d18c6427a17f5e371a9d3469362df"
+    },
+    {
+      "asset": "teleavatar-2.webp",
+      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@25s",
+      "bytes": 12094,
+      "sha256": "19c7f408b23039696cd91d0316ad285bc23c917273b1b7004501ed5556855dfc"
+    },
+    {
+      "asset": "teleavatar-arm-1.webp",
+      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@35s",
+      "bytes": 12378,
+      "sha256": "39bf7e808e6b6b3324c3aceac3764aa0866627783f87356315abd1f5df56a14a"
+    },
+    {
+      "asset": "teleavatar-arm-2.webp",
+      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@55s",
+      "bytes": 12370,
+      "sha256": "09d23b8aabd388630442228916bb07a3a5b04efc41774465d073567d495f256b"
+    },
+    {
+      "asset": "go2-1.webp",
+      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@4s",
+      "bytes": 8860,
+      "sha256": "541c1d60460d9af8faa40e7c1f2aa0f13276463e5dcbcc6334dd98ee724c1d51"
+    },
+    {
+      "asset": "go2-2.webp",
+      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@14s",
+      "bytes": 10318,
+      "sha256": "ecea3f820988896a1227bdfb1d7dfe3909d0342536f8fbede772ccb7e37585f7"
+    },
+    {
+      "asset": "go2-3.webp",
+      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@52s",
+      "bytes": 10122,
+      "sha256": "a8db98a5356195e851943c434d1567ae3752c321e5fecfc9c2b17844781d8320"
+    },
+    {
+      "asset": "go2-4.webp",
+      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@80s",
+      "bytes": 10826,
+      "sha256": "0d18b28483298ea1fc142442cb2f9d454b6df2476b6d6c02fe246c90e92794e2"
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+---
+// One self-improvement paradigm as an illustrated round, left to right: practice agents attempt
+// scenes in sandboxes, a distillation agent writes the next version, the version is tested, and the
+// passing version is deployed. A failed test loops back into practice. Drawn in the style of the
+// Architecture page's episode: a table line, cubes, trays and a gripper.
+interface Props { kind: 'policy' | 'skill' }
+const { kind } = Astro.props;
+const policy = kind === 'policy';
+const id = `sif-${kind}`;
+const V = policy ? 'P' : 'L';
+const ver = (s: string) => `<tspan class="v">${V}</tspan><tspan class="sub" dy="3">${s}</tspan>`;
+
+// ── drawing pieces, in a 76×56 scene whose table runs along y = 50 ──
+const cube = (x: number, b: number) =>
+  `<path d="M${x - 6} ${b - 12}H${x + 6}V${b}H${x - 6}Z" class="c-face"/>` +
+  `<path d="M${x - 6} ${b - 12}L${x - 3} ${b - 15}H${x + 9}L${x + 6} ${b - 12}Z" class="c-top"/>` +
+  `<path d="M${x + 6} ${b - 12}L${x + 9} ${b - 15}V${b - 3}L${x + 6} ${b}Z" class="c-dark"/>`;
+const cyl = (x: number, b: number) =>
+  `<path d="M${x - 6} ${b - 14}V${b}H${x + 6}V${b - 14}" class="c-face"/><ellipse cx="${x}" cy="${b - 14}" rx="6" ry="2.2" class="c-top"/>`;
+const tray = (x: number, w: number, b: number) => `<path d="M${x} ${b - 9}L${x + 3} ${b}H${x + w - 3}L${x + w} ${b - 9}Z" class="tray"/>`;
+const bowl = (x: number, b: number, w = 12) =>
+  `<path d="M${x - w} ${b - 9}H${x + w}C${x + w - 1} ${b - 3} ${x + w / 2} ${b} ${x} ${b}C${x - w / 2} ${b} ${x - w + 1} ${b - 3} ${x - w} ${b - 9}Z" class="bowl"/>`;
+const fruit = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="5.5" class="fruit"/><path d="M${x} ${y - 5.5}l1.5 -3" class="stem"/>`;
+// A gripper whose fingers end at b, half-opening g (2 closed on nothing, 7.5 on a cube, 10 open).
+const grip = (x: number, b: number, g: number, top = 0) =>
+  `<path d="M${x} ${top}V${b - 14}" class="rod"/><rect x="${x - g - 2.5}" y="${b - 14}" width="${2 * g + 5}" height="4" rx="1" class="palm"/>` +
+  `<rect x="${x - g - 1.5}" y="${b - 10}" width="3" height="10" rx="1" class="finger"/><rect x="${x + g - 1.5}" y="${b - 10}" width="3" height="10" rx="1" class="finger"/>`;
+const hook = (x: number, b: number) => `<path d="M${x} ${b}V${b - 40}H${x + 18}V${b - 35}" class="stand"/>`;
+const mugHung = (x: number, b: number) =>
+  `<rect x="${x + 21}" y="${b - 33}" width="12" height="14" rx="1.5" class="c-face"/><path d="M${x + 22} ${b - 30}C${x + 15} ${b - 39} ${x + 13} ${b - 28} ${x + 21} ${b - 24}" class="handle"/>`;
+const mugDown = (x: number, b: number) =>
+  `<rect x="${x - 6}" y="${b - 14}" width="12" height="14" rx="1.5" class="c-face"/><path d="M${x - 6} ${b - 11}C${x - 11} ${b - 11} ${x - 11} ${b - 4} ${x - 6} ${b - 4}" class="handle"/>`;
+const scene = (x: number, y: number, s: number, body: string, dim = false) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><rect width="76" height="56" rx="5" class="scene"/><path d="M4 50H72" class="table"/>${body}${dim ? '<rect width="76" height="56" rx="5" class="dim"/>' : ''}</g>`;
+const badge = (x: number, y: number, ok: boolean) => ok
+  ? `<g class="badge ok"><circle cx="${x}" cy="${y}" r="7"/><path d="M${x - 3.2} ${y + 0.2}L${x - 1} ${y + 2.4}L${x + 3.4} ${y - 2.4}"/></g>`
+  : `<g class="badge no"><circle cx="${x}" cy="${y}" r="7"/><path d="M${x - 2.6} ${y - 2.6}L${x + 2.6} ${y + 2.6}M${x + 2.6} ${y - 2.6}L${x - 2.6} ${y + 2.6}"/></g>`;
+const agent = (x: number, y: number, cls = '') =>
+  `<rect x="${x}" y="${y}" width="28" height="18" rx="4" class="agent ${cls}"/><text x="${x + 6}" y="${y + 12.5}" class="agent-t ${cls}">&gt;_</text>`;
+const page = (x: number, y: number, w: number, h: number) =>
+  `<path d="M${x} ${y}H${x + w - 10}L${x + w} ${y + 10}V${y + h}H${x}Z" class="page"/><path d="M${x + w - 10} ${y}V${y + 10}H${x + w}" class="page-fold"/>`;
+const chip = (x: number, y: number, w: number, text: string, cls = '') =>
+  `<rect x="${x}" y="${y}" width="${w}" height="16" rx="4" class="chip ${cls}"/><text x="${x + w / 2}" y="${y + 11.5}" text-anchor="middle" class="code ${cls}">${text}</text>`;
+// A two-link arm on the table at (bx, b) whose wrist is at (wx, wy), with a gripper below it.
+const arm = (bx: number, b: number, ex: number, ey: number, wx: number, wy: number) =>
+  `<path d="M${bx - 11} ${b}L${bx - 7} ${b - 9}H${bx + 7}L${bx + 11} ${b}Z" class="base"/>` +
+  `<path d="M${bx} ${b - 10}L${ex} ${ey}L${wx} ${wy}" class="link"/><path d="M${bx} ${b - 10}L${ex} ${ey}L${wx} ${wy}" class="link-in"/>` +
+  `<circle cx="${bx}" cy="${b - 10}" r="4" class="joint"/><circle cx="${ex}" cy="${ey}" r="4" class="joint"/><circle cx="${wx}" cy="${wy}" r="3.5" class="joint"/>`;
+
+const cards = policy
+  ? [
+      { name: 'Shifted layout', verdict: 'placed', ok: true, body: tray(6, 32, 50) + cube(22, 48) + grip(22, 30, 10) },
+      { name: 'New shape', verdict: 'placed', ok: true, body: tray(38, 32, 50) + cyl(54, 48) + grip(54, 28, 10) },
+      { name: 'Dim lighting', verdict: 'missed grasp', ok: false, body: tray(40, 32, 50) + cube(20, 50) + grip(20, 33, 2), dim: true },
+    ]
+  : [
+      { name: 'Stack blocks', verdict: 'pass', ok: true, body: cube(36, 50) + cube(36, 38) + grip(36, 21, 10) },
+      { name: 'Nest bowls', verdict: 'fail', ok: false, body: bowl(22, 50) + bowl(54, 50) + grip(54, 33, 2) },
+      { name: 'Hang a mug', verdict: 'pass', ok: true, body: hook(16, 50) + mugHung(16, 50) + grip(58, 26, 10) },
+    ];
+const CX = [22, 118, 214];
+
+let body = '';
+// ── 1 · practice ──
+body += `<rect x="12" y="52" width="300" height="210" rx="10" class="panel"/>`;
+cards.forEach((c, i) => {
+  const x = CX[i];
+  body += `<rect x="${x}" y="64" width="88" height="146" rx="7" class="sandbox"/>`;
+  body += agent(x + 8, 72) + `<text x="${x + 42}" y="85" class="mono">agent ${i + 1}</text>`;
+  body += scene(x + 6, 98, 1, c.body, c.dim) + badge(x + 80, 100, c.ok);
+  body += `<text x="${x + 44}" y="174" text-anchor="middle" class="name">${c.name}</text>`;
+  body += `<text x="${x + 44}" y="191" text-anchor="middle" class="mono ${c.ok ? 'ok-t' : 'no-t'}">${c.verdict}</text>`;
+});
+body += `<text x="162" y="238" text-anchor="middle" class="mono">sandboxed, judged by the simulator</text>`;
+body += `<path d="M312 157H327" class="flow" marker-end="url(#${id}-head)"/>`;
+
+// ── 2 · distill ──
+body += `<rect x="330" y="52" width="160" height="210" rx="10" class="panel"/>`;
+body += agent(396, 64) + `<text x="410" y="98" text-anchor="middle" class="mono">distillation agent</text>`;
+body += `<path d="M410 102V114" class="flow" marker-end="url(#${id}-head)"/>`;
+if (policy) {
+  body += page(342, 117, 136, 110) + `<text x="350" y="132" class="mono">place.py</text>`;
+  body += `<rect x="343" y="156" width="134" height="34" class="hl"/>`;
+  body += `<text x="350" y="151" class="code">grasp(obj)</text>`;
+  body += `<text x="350" y="169" class="code add">+ if not holding():</text>`;
+  body += `<text x="350" y="186" class="code add">+ &#160;&#160;regrasp(obj)</text>`;
+  body += `<text x="350" y="206" class="code">place(tray)</text>`;
+} else {
+  body += `<rect x="342" y="117" width="136" height="64" rx="6" class="page"/><text x="350" y="132" class="mono">lib/ tools</text>`;
+  body += chip(350, 139, 56, 'grasp()') + chip(412, 139, 56, 'stack()') + chip(350, 159, 70, '+ hang()', 'add');
+  body += `<rect x="342" y="187" width="136" height="40" rx="6" class="page"/>`;
+  body += `<path d="M350 194H360L364 198V212H350Z" class="doc"/>`;
+  body += `<text x="370" y="203" class="mono">playbook/SKILL.md</text><text x="370" y="219" class="code add">+ hook the handle</text>`;
+}
+body += `<text x="410" y="250" text-anchor="middle" class="ver">${ver('k+1')}</text>`;
+body += `<path d="M490 157H505" class="flow" marker-end="url(#${id}-head)"/>`;
+
+// ── 3 · test or backtest ──
+body += `<rect x="508" y="52" width="140" height="210" rx="10" class="panel"/>`;
+if (policy) {
+  const fresh = [
+    tray(42, 30, 50) + cube(57, 48) + grip(57, 30, 10),
+    tray(4, 30, 50) + cube(19, 48) + grip(19, 28, 10),
+    tray(42, 30, 50) + cyl(57, 48) + grip(57, 30, 10),
+    tray(40, 32, 50) + cube(56, 48) + grip(56, 30, 10),
+  ];
+  fresh.forEach((b, i) => {
+    const x = 516 + (i % 2) * 64, y = 66 + Math.floor(i / 2) * 50;
+    body += scene(x, y, 0.72, b, i === 3) + badge(x + 52, y + 2, true);
+  });
+  body += `<text x="578" y="180" text-anchor="middle" class="mono ok-t">4 of 4 placed</text>`;
+  body += `<text x="578" y="196" text-anchor="middle" class="mono">dim light now passes</text>`;
+} else {
+  body += scene(516, 66, 0.72, cube(36, 50) + cube(36, 38) + grip(36, 21, 10)) + badge(568, 68, true);
+  body += scene(580, 66, 0.72, hook(16, 50) + mugDown(52, 50) + grip(52, 33, 2)) + badge(632, 68, false);
+  body += `<text x="546" y="124" text-anchor="middle" class="name sm">Stack blocks</text><text x="608" y="124" text-anchor="middle" class="name sm">Hang a mug</text>`;
+  body += `<text x="546" y="140" text-anchor="middle" class="mono ok-t">retire</text><text x="608" y="140" text-anchor="middle" class="mono no-t">reopen</text>`;
+  body += `<text x="578" y="180" text-anchor="middle" class="mono">solved in practice,</text><text x="578" y="195" text-anchor="middle" class="mono">retried with ${ver('k+1')}</text>`;
+}
+body += `<path d="M648 157H667" class="flow pass" marker-end="url(#${id}-pass)"/><text x="658" y="149" text-anchor="middle" class="mono ok-t pass-t">pass</text>`;
+
+// ── a failed test goes back into practice ──
+body += `<path d="M578 262V290H162V266" class="loop" marker-end="url(#${id}-loop)"/>`;
+body += `<text x="370" y="306" text-anchor="middle" class="loop-t">${policy ? 'fails: practise again' : 'reopened: practise again'} with ${ver('k+1')}</text>`;
+
+// ── 4 · deploy ──
+body += `<rect x="670" y="52" width="158" height="210" rx="10" class="panel deploy"/>`;
+body += `<path d="M678 226H820" class="table"/>`;
+if (policy) {
+  body += page(682, 64, 24, 30) + `<path d="M687 78H699M687 84H701M687 90H696" class="page-ln"/>`;
+  body += `<text x="714" y="77" class="code strong">place.py</text><text x="714" y="91" class="mono">runs alone</text>`;
+  body += agent(790, 68, 'off') + `<path d="M786 92L822 64" class="slash"/>`;
+  body += tray(754, 40, 226) + arm(698, 226, 712, 160, 774, 144);
+  body += grip(774, 200, 7.5, 144) + cube(774, 200);
+  body += `<text x="749" y="250" text-anchor="middle" class="em">No agent in the loop</text>`;
+} else {
+  body += agent(682, 66, 'on') + `<text x="716" y="79" class="name">coding agent</text>`;
+  body += chip(682, 94, 56, 'grasp()') + chip(744, 94, 52, 'hang()');
+  body += bowl(774, 226, 17) + arm(698, 226, 712, 160, 774, 146);
+  body += grip(774, 196, 7.5, 146) + fruit(774, 190);
+  body += `<path d="M710 113V144" class="flow" marker-end="url(#${id}-head)"/><text x="716" y="133" class="mono">calls</text>`;
+  body += `<path d="M816 204V59H696V63" class="flow obs" marker-end="url(#${id}-pass)"/><text x="810" y="133" text-anchor="end" class="mono ok-t">observes</text>`;
+  body += `<text x="749" y="250" text-anchor="middle" class="em">A coding agent is still needed</text>`;
+}
+
+const titles = policy
+  ? [['1', 'Practice', 'one task, varied scenes, from ' + ver('k')], ['2', 'Distill', 'fix what failed'], ['3', 'Test', 'fresh scenes'], ['4', 'Deploy', 'the task program']]
+  : [['1', 'Practice', 'many tasks, one robot, from ' + ver('k')], ['2', 'Distill', 'tools and skills'], ['3', 'Backtest', 'from a fresh start'], ['4', 'Deploy', 'on new tasks']];
+const TX = [12, 330, 508, 670];
+titles.forEach(([n, t, s], i) => {
+  body += `<text x="${TX[i]}" y="22" class="t-title"><tspan class="t-num">${n}</tspan> ${t}</text><text x="${TX[i]}" y="40" class="t-sub">${s}</text>`;
+});
+
+const label = policy
+  ? 'Code-as-Policy: agents practise one task across varied scenes, a distillation agent fixes the program, the program is tested on fresh scenes, and the passing program runs the task with no agent in the loop.'
+  : 'Code-as-Skill: agents practise many tasks with the current library, a distillation agent writes the next library of tools and skills, solved tasks are backtested, and at deployment a coding agent uses the library on new tasks.';
+---
+<figure class="sx" aria-label={label}>
+  <div class="sx-scroll" tabindex="0">
+    <svg viewBox="0 0 840 316" role="img" aria-label={label}>
+      <defs>
+        <marker id={`${id}-head`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M1 1L9 5L1 9Z" class="head" /></marker>
+        <marker id={`${id}-pass`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M1 1L9 5L1 9Z" class="head-ok" /></marker>
+        <marker id={`${id}-loop`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M1 1L9 5L1 9Z" class="head-loop" /></marker>
+      </defs>
+      <g set:html={body} />
+    </svg>
+  </div>
+</figure>
+
+<style is:global>
+  .sx { margin: 1em 0 1.4em; }
+  .sx-scroll { overflow-x: auto; scrollbar-width: thin; border-radius: var(--radius); }
+  .sx-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sx svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .sx text { font-family: var(--font-body); fill: var(--ink); }
+  .sx .t-title { font-family: var(--font-head); font-size: 15px; font-weight: 600; }
+  .sx .t-num { font-family: var(--font-mono); font-size: 12px; fill: var(--accent-ink); }
+  .sx .t-sub { font-size: 12px; fill: var(--ink-3); }
+  .sx .mono { font-family: var(--font-mono); font-size: 10px; fill: var(--ink-3); }
+  .sx .name { font-size: 11.5px; font-weight: 700; }
+  .sx .name.sm { font-size: 10px; }
+  .sx .ok-t { fill: var(--ok); }
+  .sx .no-t { fill: var(--danger); }
+  .sx .pass-t { font-size: 9px; }
+  .sx .em { font-size: 11.5px; font-weight: 700; fill: var(--accent-ink); }
+  .sx .v { font-family: var(--font-head); font-style: italic; font-size: 13px; fill: var(--accent-ink); }
+  .sx .sub { font-family: var(--font-head); font-style: italic; font-size: 9px; fill: var(--accent-ink); }
+  .sx .ver .v { font-size: 17px; }
+  .sx .ver .sub { font-size: 11px; }
+
+  .sx .panel { fill: color-mix(in srgb, var(--ink) 2.5%, var(--panel)); stroke: var(--rule); }
+  .sx .panel.deploy { fill: color-mix(in srgb, var(--accent) 6%, var(--panel)); stroke: color-mix(in srgb, var(--accent) 40%, var(--rule)); stroke-width: 1.3; }
+  .sx .sandbox { fill: var(--panel); stroke: color-mix(in srgb, var(--accent) 45%, var(--rule)); stroke-dasharray: 4 3; }
+  .sx .scene { fill: var(--bg); stroke: var(--rule-2); }
+  .sx .table { fill: none; stroke: color-mix(in srgb, var(--ink) 50%, transparent); stroke-width: 1.2; }
+  .sx .dim { fill: #04060b; opacity: 0.45; }
+
+  .sx .c-face { fill: color-mix(in srgb, var(--accent) 32%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 0.9; stroke-linejoin: round; }
+  .sx .c-top { fill: color-mix(in srgb, var(--accent) 18%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 0.9; stroke-linejoin: round; }
+  .sx .c-dark { fill: color-mix(in srgb, var(--accent) 85%, var(--ink)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 0.9; stroke-linejoin: round; }
+  .sx .tray { fill: color-mix(in srgb, var(--warn) 22%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .sx .bowl { fill: color-mix(in srgb, var(--env) 30%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1; }
+  .sx .fruit { fill: color-mix(in srgb, var(--danger) 55%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 0.9; }
+  .sx .stem, .sx .handle { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1.2; stroke-linecap: round; }
+  .sx .stand { fill: none; stroke: color-mix(in srgb, var(--ink) 60%, transparent); stroke-width: 1.6; stroke-linejoin: round; }
+  .sx .rod { stroke: color-mix(in srgb, var(--ink) 60%, transparent); stroke-width: 2; }
+  .sx .palm, .sx .finger { fill: color-mix(in srgb, var(--ink) 8%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 0.9; }
+  .sx .base { fill: color-mix(in srgb, var(--ink) 12%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 75%, transparent); stroke-width: 1; }
+  .sx .link { fill: none; stroke: color-mix(in srgb, var(--ink) 75%, transparent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .sx .link-in { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, var(--panel)); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sx .joint { fill: var(--panel); stroke: color-mix(in srgb, var(--ink) 75%, transparent); stroke-width: 1.2; }
+
+  .sx .badge circle { stroke: var(--panel); stroke-width: 1.5; }
+  .sx .badge.ok circle { fill: var(--ok); }
+  .sx .badge.no circle { fill: var(--danger); }
+  .sx .badge path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .sx .agent { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: var(--accent); stroke-width: 1.2; }
+  .sx .agent-t { font-family: var(--font-mono); font-size: 10px; font-weight: 600; fill: var(--accent-ink); }
+  .sx .agent.on { fill: color-mix(in srgb, var(--accent) 26%, var(--panel)); stroke-width: 1.6; }
+  .sx .agent.off { fill: var(--panel); stroke: var(--ink-3); stroke-dasharray: 3 2; }
+  .sx .agent-t.off { fill: var(--ink-3); }
+  .sx .slash { stroke: var(--danger); stroke-width: 2; stroke-linecap: round; }
+
+  .sx .page { fill: var(--panel); stroke: var(--rule-2); stroke-linejoin: round; }
+  .sx .page-fold { fill: none; stroke: var(--rule-2); }
+  .sx .page-ln { stroke: var(--ink-3); stroke-width: 1.4; stroke-linecap: round; }
+  .sx .doc { fill: color-mix(in srgb, var(--graph) 12%, var(--panel)); stroke: var(--graph); stroke-linejoin: round; }
+  .sx .code { font-family: var(--font-mono); font-size: 10px; fill: var(--ink-2); }
+  .sx .code.strong { font-size: 11px; font-weight: 700; fill: var(--ink); }
+  .sx .code.add { fill: var(--ok); }
+  .sx .hl { fill: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .sx .chip { fill: var(--panel); stroke: var(--rule-2); }
+  .sx .chip.add { stroke: var(--ok); stroke-dasharray: 3 2; fill: color-mix(in srgb, var(--ok) 8%, var(--panel)); }
+
+  .sx .flow { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+  .sx .flow.pass, .sx .flow.obs { stroke: var(--ok); }
+  .sx .flow.obs { stroke-dasharray: 4 3; }
+  .sx .head { fill: var(--ink-3); }
+  .sx .head-ok { fill: var(--ok); }
+  .sx .loop { fill: none; stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .sx .head-loop { fill: var(--danger); }
+  .sx .loop-t { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); }
+  .sx .loop-t .v, .sx .loop-t .sub { fill: var(--danger); }
+</style>

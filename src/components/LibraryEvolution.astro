@@ -1,0 +1,210 @@
+---
+// Code-as-Skill on RoboCasa as three trends over library versions L0–L10: success rate, library size
+// and agent turns per episode, each on a version axis spaced by version number, as in the report.
+// Hovering a version in any chart reads it out in all three.
+import { versions, evolutionSetup } from '../data/robocasa-evolution';
+
+const last = versions.length - 1;
+const first = versions[0], final = versions[last];
+const x = (v: number) => (100 * v) / final.v;
+const name = (v: number) => `L${v}`;
+const fmt = (n: number) => n.toLocaleString('en-US');
+const sr = (i: number) => (100 * versions[i].passed) / versions[i].episodes;
+const lines = (i: number) => versions[i].toolLines + versions[i].skillLines;
+// Hover columns: each version owns the span halfway to the next one on either side.
+const cols = versions.map((v, i) => {
+  const lo = i === 0 ? -6 : (x(versions[i - 1].v) + x(v.v)) / 2;
+  const hi = i === last ? 106 : (x(v.v) + x(versions[i + 1].v)) / 2;
+  return { left: lo, width: hi - lo };
+});
+const libMax = 2500, turnsMax = 80;
+const path = (ys: number[], max: number) => ys.map((y, i) => `${x(versions[i].v).toFixed(2)},${(100 - (100 * y) / max).toFixed(2)}`).join(' ');
+const turnsCut = Math.round(100 * (1 - final.turns / first.turns));
+const read = versions.map((v, i) => ({
+  name: name(v.v),
+  sr: `${Math.round(sr(i))}%`,
+  lib: i === 0 ? 'empty' : `${fmt(lines(i))} lines`,
+  turns: `${v.turns.toFixed(1)} turns`,
+}));
+
+const charts = [
+  {
+    key: 'sr', label: 'Success rate', from: `${Math.round(sr(0))}%`, to: `${Math.round(sr(last))}%`,
+    note: 'Doubles, with most of the gain in the first three rounds.',
+    ticks: [0, 50, 100].map((t) => ({ y: t, label: `${t}%` })),
+    line: path(versions.map((_, i) => sr(i)), 100), points: versions.map((_, i) => sr(i)),
+  },
+  {
+    key: 'lib', label: 'Library size, lines', from: '0', to: fmt(lines(last)),
+    note: 'Grows fast, then levels off while later rounds make it more reliable.',
+    ticks: [[0, '0'], [1000, '1k'], [2000, '2k']].map(([t, label]) => ({ y: (100 * Number(t)) / libMax, label: String(label) })),
+  },
+  {
+    key: 'turns', label: 'Agent turns per episode', from: String(Math.round(first.turns)), to: String(Math.round(final.turns)),
+    note: `About ${turnsCut}% fewer, as each call does more of the work.`,
+    ticks: [0, 40, 80].map((t) => ({ y: (100 * t) / turnsMax, label: String(t) })),
+    line: path(versions.map((v) => v.turns), turnsMax), points: versions.map((v) => (100 * v.turns) / turnsMax),
+  },
+];
+---
+<div class="evo" data-evo-root data-read={JSON.stringify(read)}>
+  <div class="trends">
+    {charts.map((c) => (
+      <figure class="trend" data-trend={c.key}>
+        <figcaption>
+          <span class="t-k">{c.label}</span>
+          <strong class="t-big">{c.from}<span class="arrow" aria-hidden="true">→</span>{c.to}</strong>
+          <span class="t-note">{c.note}</span>
+          {c.key === 'lib' && <span class="keys"><span class="key tools">Python tools</span><span class="key skills">Markdown skills</span></span>}
+        </figcaption>
+        <div class="t-area" aria-hidden="true">
+          {c.ticks.map((t) => <span class="gy" style={`bottom:${t.y}%`}><span>{t.label}</span></span>)}
+          {c.line && <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={c.line} vector-effect="non-scaling-stroke" /></svg>}
+          {c.points && versions.map((v, i) => (
+            <span class:list={['pt', { end: i === 0 || i === last }]} data-i={i} style={`left:${x(v.v)}%;bottom:${c.points[i]}%;--d:${i}`}></span>
+          ))}
+          {c.key === 'lib' && versions.map((v, i) => (
+            <span class="bar" data-i={i} style={`left:${x(v.v)}%;--d:${i}`}>
+              <span class="skills" style={`height:${(100 * v.skillLines) / libMax}%`}></span>
+              <span class="tools" style={`height:${(100 * v.toolLines) / libMax}%`}></span>
+            </span>
+          ))}
+          <span class="guide"></span>
+          <span class="tip"></span>
+          {cols.map((col, i) => <span class="col" data-col={i} style={`left:${col.left}%;width:${col.width}%`}></span>)}
+        </div>
+        <div class="t-x" aria-hidden="true">{versions.map((v) => <span style={`left:${x(v.v)}%`}>{name(v.v)}</span>)}</div>
+      </figure>
+    ))}
+  </div>
+
+  <details class="evo-table">
+    <summary>Show the numbers</summary>
+    <div class="evo-scroll">
+      <table>
+        <thead><tr><th scope="col">Library</th><th scope="col" class="n">Success</th><th scope="col" class="n">Tool lines</th><th scope="col" class="n">Skill lines</th><th scope="col" class="n">Turns</th><th scope="col" class="n">Library calls</th><th scope="col" class="n">Cost / episode</th></tr></thead>
+        <tbody>
+          {versions.map((v) => (
+            <tr><th scope="row">{name(v.v)}</th><td class="n">{v.passed}/{v.episodes}</td><td class="n">{fmt(v.toolLines)}</td><td class="n">{fmt(v.skillLines)}</td><td class="n">{v.turns.toFixed(1)}</td><td class="n">{v.libraryCalls.toFixed(1)}</td><td class="n">${v.cost.toFixed(2)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>Each library was evolved over {evolutionSetup.waves} waves with {evolutionSetup.evolvedWith} on RoboCasa's pretrain split, then frozen and loaded into a fresh {evolutionSetup.evaluatedWith} agent at extra-high effort on the 50 target tasks, two unseen seeds each. Turns and library calls are means over all episodes, failed ones included.</p>
+  </details>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-evo-root]').forEach((root) => {
+    const read: Record<string, string>[] = JSON.parse(root.dataset.read ?? '[]');
+    // Each chart draws in once, when it first comes into view (stacked on phones, side by side otherwise).
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-live');
+        io.unobserve(e.target);
+      }), { threshold: 0.5 });
+      root.querySelectorAll<HTMLElement>('[data-trend]').forEach((t) => { t.classList.add('will-draw'); io.observe(t); });
+    }
+    // Linked hover: a version picked in one chart is read out in all three.
+    const trends = [...root.querySelectorAll<HTMLElement>('[data-trend]')];
+    const pick = (i: number | null) => {
+      root.classList.toggle('has-pick', i !== null);
+      root.querySelectorAll<HTMLElement>('[data-i]').forEach((m) => m.classList.toggle('is-pick', Number(m.dataset.i) === i));
+      if (i === null) return;
+      trends.forEach((t) => {
+        const col = t.querySelector<HTMLElement>(`[data-col="${i}"]`);
+        const at = t.querySelector<HTMLElement>(`.t-x span:nth-child(${i + 1})`)?.style.left ?? '0%';
+        const guide = t.querySelector<HTMLElement>('.guide'), tip = t.querySelector<HTMLElement>('.tip');
+        if (!col || !guide || !tip) return;
+        guide.style.left = at;
+        tip.style.left = at;
+        tip.textContent = `${read[i].name} · ${read[i][t.dataset.trend ?? 'sr']}`;
+        tip.classList.toggle('flip', parseFloat(at) > 60);
+      });
+    };
+    root.querySelectorAll<HTMLElement>('[data-col]').forEach((col) => col.addEventListener('pointerenter', () => pick(Number(col.dataset.col))));
+    root.querySelector('.trends')?.addEventListener('pointerleave', () => pick(null));
+  });
+</script>
+
+<style>
+  .evo {
+    --tools: #6159d6; --skills: #f47230;
+    border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); overflow: hidden;
+  }
+  :global(:root[data-theme='dark']) .evo { --tools: #9887ef; --skills: #e76624; }
+
+  /* ── three trends ── */
+  .trends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trend { margin: 0; padding: 24px 28px 14px; min-width: 0; display: flex; flex-direction: column; }
+  .trend + .trend { border-left: 1px solid var(--rule); }
+  figcaption { display: grid; gap: 4px; margin-bottom: 36px; }
+  .t-k { margin: 0; font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .t-big { font: 600 34px/1.1 var(--font-head); letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .arrow { margin: 0 .22em; font-weight: 400; color: var(--ink-3); }
+  .t-note { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+  .keys { display: flex; gap: 12px; margin-top: 2px; }
+  .key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+  .key::before { content: ''; width: 9px; height: 9px; border-radius: 2px; }
+  .key.tools::before { background: var(--tools); }
+  .key.skills::before { background: var(--skills); }
+
+  .t-area { position: relative; height: 150px; margin: auto 10px 0 30px; }
+  .t-x { position: relative; height: 24px; margin: 0 10px 0 30px; }
+  .t-x span { position: absolute; top: 8px; transform: translateX(-50%); font: 10.5px var(--font-mono); color: var(--ink-3); }
+  .gy { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent); }
+  .gy > span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font: 10px var(--font-mono); color: var(--ink-3); }
+  .t-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  polyline { fill: none; stroke: var(--tools); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .pt { position: absolute; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--tools); box-shadow: 0 0 0 2px var(--panel); transition: transform .15s; }
+  .pt.end { width: 10px; height: 10px; margin: 0 0 -5px -5px; }
+  .bar { position: absolute; bottom: 0; width: 16px; height: 100%; margin-left: -8px; display: flex; flex-direction: column; justify-content: flex-end; transform-origin: bottom; transition: opacity .15s; }
+  .bar > span { display: block; width: 100%; }
+  .bar .skills { position: relative; z-index: 1; background: var(--skills); border-radius: 3px 3px 0 0; box-shadow: 0 2px 0 var(--panel); }
+  .bar .tools { background: var(--tools); }
+
+  /* Hover: one column per version, a guide line and a value tip, linked across the three charts. */
+  .col { position: absolute; top: -12px; bottom: -24px; z-index: 2; }
+  .guide { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 1px dashed var(--ink-3); opacity: 0; pointer-events: none; }
+  .tip {
+    position: absolute; top: -10px; z-index: 3; transform: translate(8px, -100%); padding: 3px 8px; border-radius: 6px;
+    background: var(--ink); color: var(--panel); font: 600 11.5px var(--font-mono); white-space: nowrap; opacity: 0; pointer-events: none;
+  }
+  .tip.flip { transform: translate(calc(-100% - 8px), -100%); }
+  .has-pick .guide, .has-pick .tip { opacity: 1; }
+  .has-pick .bar:not(.is-pick) { opacity: .35; }
+  .pt.is-pick { transform: scale(1.5); }
+
+  /* Draw-in, once: lines wipe left to right, points and bars follow in version order. */
+  .will-draw:not(.is-live) .t-area svg { clip-path: inset(0 100% 0 0); }
+  .will-draw:not(.is-live) :is(.pt, .bar) { opacity: 0; }
+  .is-live .t-area svg { animation: evo-wipe 1.3s cubic-bezier(.4,.1,.2,1) both; }
+  .is-live .pt { animation: evo-fade .3s ease-out both; animation-delay: calc(var(--d) * 150ms + 100ms); }
+  .is-live .bar { animation: evo-rise .55s cubic-bezier(.3,.7,.3,1) both; animation-delay: calc(var(--d) * 120ms); }
+  @keyframes evo-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes evo-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes evo-rise { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+
+  /* ── numbers ── */
+  .evo-table { border-top: 1px solid var(--rule); }
+  .evo-table summary { padding: 12px 28px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+  .evo-table summary:hover { color: var(--accent-ink); }
+  .evo-scroll { overflow-x: auto; padding: 0 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  thead th { font: 500 10.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  tbody th { font-weight: 600; }
+  td { color: var(--ink-2); }
+  .n { text-align: right; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .evo-table p { margin: 0; padding: 12px 28px 16px; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
+
+  @media (max-width: 900px) {
+    .trends { grid-template-columns: minmax(0, 1fr); }
+    .trend + .trend { border-left: 0; border-top: 1px solid var(--rule); }
+  }
+  @media (max-width: 640px) {
+    .trend { padding-inline: 16px; }
+    .evo-table summary, .evo-scroll, .evo-table p { padding-inline: 16px; }
+  }
+</style>

@@ -6,13 +6,14 @@ import Wordmark from './Wordmark.astro';
 <header class="topbar">
   <nav class="wrap bar" aria-label="main">
     <a class="brand" href={url('/')} aria-label="Kinex home">
-      <Wordmark size={20} /><span class="ver">v{site.version}</span>
+      <Wordmark size={20} />
     </a>
     <div class="links">
-      <a class="link" href={url('/docs/')}>Docs</a>
-      <a class="link opt" href={url('/docs/simulators/')}>Simulators</a>
+      <a class="link" href={url('/docs/')}>Documentation</a>
       <a class="link opt" href={url('/#gallery')}>Gallery</a>
+      <a class="link opt" href={site.benchmark} rel="noopener">Benchmark</a>
       <a class="link github" href={site.repo} rel="noopener">GitHub</a>
+      <a class="link opt" href={site.report || undefined} aria-disabled={site.report ? undefined : 'true'} rel="noopener">Report</a>
     </div>
     <div class="tools">
       <button class="search-trigger" type="button" data-search-open aria-label="search">
@@ -46,7 +47,6 @@ import Wordmark from './Wordmark.astro';
   /* On the homepage the bar lines up with the hero's text and robot (measures set in index.astro). */
   :global(body.home) .bar { max-width: var(--home-bar-w, var(--wrap)); padding-inline: var(--gutter-wide); }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  .ver { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--ink-3); border: 1px solid var(--rule); padding: 0 5px; border-radius: 3px; }
   .links { display: flex; gap: 22px; font-size: 14.5px; }
   .link { color: var(--ink-2); }
   .link:hover { color: var(--ink); }
@@ -65,10 +65,11 @@ import Wordmark from './Wordmark.astro';
   :global(:root[data-theme='dark']) .sun, :global(:root[data-theme='light']) .moon { display: none; }
   @media (max-width: 640px) {
     .bar { gap: 14px; }
-    .ver, .q { display: none; }
+    .q { display: none; }
     .links { gap: 12px; }
     .search-trigger { gap: 0; padding: 0 6px; }
   }
-  @media (max-width: 760px) { .opt { display: none; } }
+  .link[aria-disabled] { cursor: default; }
+  @media (max-width: 900px) { .opt { display: none; } }
   @media (max-width: 380px) { .github { display: none; } }
 </style>

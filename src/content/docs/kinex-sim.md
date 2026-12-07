@@ -1,13 +1,13 @@
 ---
 title: Kinex-Sim CLI reference
-description: Every kinex-sim command, launch option and benchmark configuration across all eight supported simulators.
+description: Every Kinex-Sim command, launch option and benchmark configuration across all eight supported simulators.
 group: Reference
 order: 30
 label: Kinex-Sim CLI
 sources: ["kinex-sim: src/kinex_sim/cli/main.py", "kinex-sim: docs/README.md", "kinex-sim: simulators/*/simulator.toml"]
 ---
 
-[kinex-sim](https://github.com/stacx-lab/kinex-sim) exposes eight public robotics benchmarks — 14 robot embodiments (8–58 DoF) and 892 base tasks — as managed ROS 2 graphs with isolated RoboStack/Pixi environments, native device endpoints and a unified `world` clock. For the step-by-step setup walkthrough, see [Run in simulation](/docs/simulators/).
+[Kinex-Sim](https://github.com/stacx-lab/kinex-sim) exposes eight public robotics benchmarks — 14 robot rigs (9 distinct robots, 8–58 DoF) and 892 base tasks — as managed ROS 2 graphs with isolated RoboStack/Pixi environments, native device endpoints and a unified `world` clock. For the step-by-step setup walkthrough, see [Try Kinex in simulation](/docs/simulators/).
 
 ## Commands
 
@@ -15,18 +15,18 @@ sources: ["kinex-sim: src/kinex_sim/cli/main.py", "kinex-sim: docs/README.md", "
 | --- | --- |
 | `kinex-sim prepare <sim> [--task <task>]` | Clone pinned upstream sources, download assets, build the ROS 2 overlay and verify readiness |
 | `kinex-sim doctor <sim> [--task <task>]` | Check simulator readiness without installing packages or downloading assets |
-| `kinex-sim tasks list [--simulator <sim>] [--robot <id>]` | List task IDs (plus robot rigs and `max_steps` budgets with `--json`) |
+| `kinex-sim tasks list` | List task IDs, filtered with `--simulator <sim>` or `--robot <id>` (plus robot rigs and `max_steps` budgets with `--json`) |
 | `kinex-sim robots list` | List cataloged robot rigs across all simulators |
-| `kinex-sim setup <sim/task> [--directory <dir>] [--domain-id <n>] [--seed <n>] [--config <name>]` | Export a ready-to-load `.kinex/` workspace matching a task, seed and configuration |
+| `kinex-sim setup <sim/task> [options]` | Export a ready-to-load `.kinex/` workspace into `--directory <dir>` (default: here), matching the run's `--domain-id`, `--seed` and `--config`. It refuses a directory that already holds a workspace. |
 | `kinex-sim launch <sim[/task]> [options]` | Start one episode's ROS 2 graph on a leased or explicit domain |
-| `kinex-sim demo <sim[/task]> [options]` | Launch an episode and run the simulator's built-in smoke controller |
+| `kinex-sim demo <sim[/task]> [options]` | Launch an episode, stepped by default, and run the simulator's built-in smoke controller |
 | `kinex-sim describe --domain-id <n>` | Print the live run's task instruction, seed and episode metadata on domain `<n>` |
-| `kinex-sim status [run]` | Show run state, domain ID, episode termination reason and recording metadata |
-| `kinex-sim judge [run]` | Query the benchmark's native task evaluator without exposing reward topics to the agent |
+| `kinex-sim status [run]` | Show run state, domain ID, live world time and recording metadata |
+| `kinex-sim judge [run]` | Report the benchmark's own verdict (success, reward, reason, steps) once the episode has ended or the run stopped, `pending` before that. Reward never reaches the agent. |
 | `kinex-sim exec <run> -- <command...>` | Run a command inside the run's isolated environment, ROS overlay and `ROS_DOMAIN_ID` |
 | `kinex-sim stop [run]` | Stop the simulator graph, drain spectator recorders and release the domain lease |
 
-All management commands accept `--project <path>` to target a specific `kinex-sim` checkout and `--json` for machine-readable output. When only one local run is active, `status`, `judge` and `stop` may omit `[run]`.
+Every command accepts `--project <path>` to target a specific Kinex-Sim checkout, and all but `exec` accept `--json` for machine-readable output. When only one local run is active, `status`, `judge` and `stop` may omit `[run]`.
 
 ## Launch options
 
@@ -34,26 +34,26 @@ All management commands accept `--project <path>` to target a specific `kinex-si
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `--execution-mode realtime\|stepped` | Pace physics with wall time or advance strictly on `world/wait` calls | `realtime` |
-| `--domain-id <n>` | Explicit `ROS_DOMAIN_ID` (pass the same ID to `kinex-sim setup`) | leased automatically |
+| `--execution-mode realtime\|stepped` | Pace physics with wall time or advance strictly on `world/wait` calls | `realtime` (`demo`: `stepped`) |
+| `--domain-id <n>` | Explicit `ROS_DOMAIN_ID`, 0–101. `setup` defaults to 0 while `launch` leases a free one from 1–99, so pass the same ID to both. | leased automatically |
 | `--seed <n>` | Episode scene and object placement seed | simulator default |
 | `--config <name>` | Alternative device configuration declared by the simulator | standard devices |
 | `--split pretrain\|target\|all` | Scene split for simulators that declare splits (`robocasa`) | all scenes |
 | `--layout-id <1-60>`, `--style-id <1-60>` | Explicit kitchen layout or style override (`robocasa`) | chosen by `--seed` |
-| `--early-stop` | End the episode immediately when the native evaluator reports task success or failure | run until step limit |
-| `--detach` | Return once the `world` node, clock and recorder hold initial frames | stay in foreground |
-| `--timeout <seconds>` | Maximum wall time allowed for simulator startup (use `1800` on first Isaac Sim shader build) | `900` |
+| `--early-stop` | End the episode immediately when the native evaluator reports task success or failure | run until the step limit in stepped mode, or until stopped |
+| `--detach` | `launch` only: return once the `world` node, clock and recorder hold initial frames | stay in foreground |
+| `--timeout <seconds>` | Maximum wall time allowed for simulator startup. Allow `1800` for RoboDojo's first launch while shaders compile, and for every BEHAVIOR or HandsOn launch. | `900` |
 
 Each `launch` runs a single episode with no reset service; stop the run and launch a new one to start another episode.
 
 ### Spectator recording
 
-Spectator streams render on separate off-screen targets so they never alter observation camera resolutions, and stepped recordings pause physics until frames are acknowledged so zero frames drop.
+Spectator streams render on separate off-screen targets so they never alter observation camera resolutions, and stepped recordings pause physics until frames are acknowledged so zero frames drop. Every `--record-*` option needs `--record`.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--record <dir>` | Enable spectator recording into a new or empty directory | off |
-| `--record-type mp4\|bag\|both` | Write H.264 `.mp4` per view, Zstd MCAP `rosbag2` or both | `mp4` |
+| `--record-type mp4\|bag\|both` | Write H.264 `.mp4` per view, an MCAP `rosbag2` or both | `mp4` |
 | `--record-rate <Hz>` | Spectator frames per simulated second (`≤ 50`) | `10` |
 | `--record-size <WxH>` | Spectator frame resolution (`16x16` to `3840x2160`) | `960x720` |
 | `--record-views <name,...>` | Comma-separated subset of spectator views to render and record | all simulator views |
@@ -61,24 +61,48 @@ Spectator streams render on separate off-screen targets so they never alter obse
 
 ## Simulators
 
-Pass the same `--config` flag to both `kinex-sim setup` and `kinex-sim launch` so exported `.kinex/devices/` profiles match the live endpoints.
+| Simulator | Engine | Robot rig | Tasks |
+| --- | --- | --- | --- |
+| `abc` | MuJoCo | Dual YAM arms + grippers | 33 |
+| `libero` | MuJoCo / robosuite | Franka Panda + gripper | 130 |
+| `robotwin` | SAPIEN | Dual ALOHA AgileX arms + grippers | 50 |
+| `robodojo` | Isaac Sim 5.1 | Dual ARX X5 arms + grippers | 42 (+12 random) |
+| `robocasa` | MuJoCo / robosuite | PandaOmron mobile manipulator (`base`, `torso`, `arm`, `gripper`) | 365 |
+| `behavior` | Isaac Sim 5.1 / OmniGibson | Galaxea R1Pro mobile bimanual | 100 |
+| `handson` | Isaac Sim 5.1 / Isaac Lab | Dual ROKAE AR5 arms + 20-DoF Wuji hands | 66 |
+| `bidex` | MuJoCo | Dual Franka FR3v2 or Astribot S1 + Sharpa hands | 106 (×2 ID/OOD) |
 
-| Simulator | Engine | Robot rig | Tasks | Default control & sensing | `--config` & scene flags |
-| --- | --- | --- | --- | --- | --- |
-| `abc` | MuJoCo | Dual YAM arms + grippers | 33 | Joint trajectories, `0..1` grip, 3× RGB-D | — |
-| `libero` | MuJoCo / robosuite | Franka Panda + gripper | 130 | Joint trajectories, finger metres, 2× RGB | `--config osc`: `OSC_POSE` flange `pose_target` |
-| `robotwin` | SAPIEN | Dual ALOHA AgileX arms + grippers | 50 | Joint trajectories, `0..1` grip, 3× RGB-D | — |
-| `robodojo` | Isaac Sim 5.1 | Dual ARX X5 arms + grippers | 42 (+12 random) | cuRobo `move` / `grasp` / `release` actions, 3× RGB + `.kinex/lib/perception.py` | `--config depth`: 3× RGB-D; `--config basic`: topic joint & grip targets |
-| `robocasa` | MuJoCo / robosuite | PandaOmron (`base`, `torso`, `arm`, `gripper`) | 365 | `OSC_POSE` `arm/pose_target`, body `Twist`, 3× RGB | `--config basic`: `arm/joint_target` + 3× RGB-D; `--split`, `--layout-id`, `--style-id` |
-| `behavior` | Isaac Sim 5.1 / OmniGibson | Galaxea R1Pro mobile bimanual | 100 | `Twist` base, joint trajectories, `-1..1` grip, 3× RGB-D | — |
-| `handson` | Isaac Sim 5.1 / Isaac Lab | Dual ROKAE AR5 arms + 20-DoF Wuji hands | 66 | Arm `pose_target`, hand `joint_target`, 3× RGB (lensed `head_camera` `project` / `unproject`) | Pass matching `--seed` to `setup` |
-| `bidex` | MuJoCo | Dual Franka FR3v2 or Astribot S1 + Sharpa hands | 106 (×2 ID/OOD) | Arm & hand `joint_target`, 3× RGB-D (per-seed mounts on OOD) | Pass matching `--seed` to `setup` on OOD tasks |
+### Device configurations
+
+Each simulator starts with its default devices; `--config <name>` swaps in another way of commanding or sensing them. Pass the same `--config` to `kinex-sim setup` and `kinex-sim launch` so the exported `.kinex/devices/` profiles match the live endpoints.
+
+| Simulator | `--config` | Control | Sensing and shipped library |
+| --- | --- | --- | --- |
+| `abc` | default | Joint trajectories, `0..1` grip | 3× RGB-D |
+| `libero` | default | Joint trajectories, gripper fingers in metres | 2× RGB |
+| | `osc` | Flange `pose_target`, run by robosuite's `OSC_POSE` controller | 2× RGB |
+| `robotwin` | default | Joint trajectories, `0..1` grip | 3× RGB-D |
+| `robodojo` | default | Arm `move` (cuRobo IK, no path planning around objects), gripper `grasp` and `release` actions | 3× RGB, `kinex.lib.perception` |
+| | `basic` | Joint and grip targets on topics | 3× RGB |
+| | `depth` | As `basic` | 3× RGB-D |
+| | `hexashell` | HexaShell's goals: arm `move`, home and planning, gripper `grasp` and `release` | 3× RGB, `kinex.lib.arms` and `kinex.lib.perception` |
+| | `v10` | As `basic` | 3× RGB, a 16-module tool library and 7 skills |
+| `robocasa` | default | Arm `move`, gripper `grasp` and `release` actions, torso `joint_target`, base `Twist` | 3× RGB-D, `kinex.lib.perception` |
+| | `basic` | Arm and torso joint targets, grip targets, base `Twist` | 3× RGB-D |
+| | `hexashell` | HexaShell's goals for the arm, gripper, base and torso | 3× RGB-D, `kinex.lib.kitchen` and `kinex.lib.perception` |
+| | `v10` | As `basic` | 3× RGB-D, `kinex.lib.kitchen` and 7 skills |
+| `behavior` | default | Base `Twist`, joint trajectories, `-1..1` grip | 3× RGB-D |
+| `handson` | default | Arm `pose_target`, hand `joint_target` | 3× RGB; the lensed `head_camera` serves `project` and `unproject` |
+| `bidex` | default | Arm and hand `joint_target` | 3× RGB-D |
+
+RoboCasa also takes the scene flags `--split`, `--layout-id` and `--style-id` (see [Launch options](#launch-options)). HandsOn tasks and BiDex's OOD tasks place their cameras per seed, so pass the same `--seed` to `setup` and `launch`.
 
 ## Environment variables
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `KINEX_SIM_PROJECT` | Default `kinex-sim` checkout path when `--project` is omitted | current checkout |
+| `KINEX_SIM_PROJECT` | Default Kinex-Sim checkout path when `--project` is omitted | current checkout |
 | `KINEX_SIM_ASSET_ROOT` | Shared directory for downloaded benchmark assets | `.runtime/assets` |
 | `KINEX_SIM_ASSET_SEED` | Pre-extracted `<dir>/<simulator>/...` depot to adopt offline without downloading | unset |
-| `HF_TOKEN` | Hugging Face access token for gated benchmark datasets | unset |
+| `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE` | Set to `YES` to accept the BEHAVIOR dataset license, which `prepare behavior` requires | unset |
+| `CUDA_VISIBLE_DEVICES` | GPU the Isaac Sim simulators run on (the first one listed) | GPU 0 |

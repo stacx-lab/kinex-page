@@ -1,0 +1,157 @@
+---
+// Theme-aware redraw of the Kinex technical report's device decomposition figure: a bimanual mobile
+// manipulator and a quadruped manipulator, each part labelled with its device name and type.
+type Label = { name: string; type: string; x: number; y: number; side: 'l' | 'r'; lead: string };
+const bimanual: Label[] = [
+  { name: 'head_camera', type: 'rgbd', x: 100, y: 48, side: 'l', lead: 'M106 52H182' },
+  { name: 'right_arm', type: 'joint', x: 100, y: 112, side: 'l', lead: 'M106 116H126L140 132' },
+  { name: 'right_camera', type: 'rgbd', x: 100, y: 182, side: 'l', lead: 'M106 186H110L120 212' },
+  { name: 'right_gripper', type: 'gripper', x: 100, y: 246, side: 'l', lead: 'M106 250H127' },
+  { name: 'base', type: 'locomotion', x: 100, y: 312, side: 'l', lead: 'M106 316H153' },
+  { name: 'left_arm', type: 'joint', x: 320, y: 112, side: 'r', lead: 'M314 116H294L280 132' },
+  { name: 'left_camera', type: 'rgbd', x: 320, y: 182, side: 'r', lead: 'M314 186H310L300 212' },
+  { name: 'left_gripper', type: 'gripper', x: 320, y: 246, side: 'r', lead: 'M314 250H293' },
+  { name: 'torso', type: 'joint', x: 320, y: 312, side: 'r', lead: 'M314 316H272L228 254' },
+];
+const quadruped: Label[] = [
+  { name: 'arm', type: 'joint', x: 78, y: 106, side: 'l', lead: 'M84 110H195' },
+  { name: 'body_imu', type: 'imu', x: 78, y: 164, side: 'l', lead: 'M84 168H128L146 179' },
+  { name: 'base', type: 'locomotion', x: 78, y: 226, side: 'l', lead: 'M84 230H95' },
+  { name: 'wrist_camera', type: 'rgb', x: 330, y: 54, side: 'r', lead: 'M324 58H290L272 64' },
+  { name: 'gripper', type: 'gripper', x: 330, y: 106, side: 'r', lead: 'M324 110H295' },
+  { name: 'front_camera', type: 'rgbd', x: 330, y: 192, side: 'r', lead: 'M324 196H318' },
+];
+// An arm link drawn as an outlined bar between joints.
+const link = (d: string) => [d, d];
+const robots = [
+  { title: 'Bimanual mobile manipulator', count: `${bimanual.length} devices`, labels: bimanual, kind: 'bimanual' },
+  { title: 'Quadruped manipulator', count: `${quadruped.length} devices`, labels: quadruped, kind: 'quadruped' },
+];
+---
+<figure class="dd" role="group" aria-label="Two robots split into devices">
+  <div class="dd-grid">
+    {robots.map((r) => (
+      <section class="panel">
+        <p class="panel-head"><b>{r.title}</b> <span>{r.count}</span></p>
+        <svg viewBox="0 0 416 352" role="img" aria-label={`${r.title}: ${r.labels.map((l) => `${l.name} (${l.type})`).join(', ')}`}>
+          {r.kind === 'bimanual' ? (
+            <g>
+              {/* head and neck */}
+              <path d="M210 70V92" class="spine" />
+              <rect x="182" y="34" width="56" height="36" rx="8" class="shell" />
+              <rect x="188" y="42" width="44" height="20" rx="5" class="dark" />
+              <circle cx="200" cy="52" r="4" class="lens" /><circle cx="220" cy="52" r="4" class="lens" />
+              {/* torso */}
+              <path d="M189 144H231L225 268Q210 278 195 268Z" class="body" />
+              <rect x="205" y="156" width="8" height="94" rx="2" class="slot" />
+              <path d="M217 178H223M217 202H223M217 226H223" class="tick" />
+              <path d="M170 92H250L238 140H182Z" class="body" />
+              {/* arms: shoulder, elbow, wrist */}
+              {[[158, 128, 140, 116], [262, 292, 280, 290]].map(([s, e, w, cam]) => (
+                <g>
+                  {link(`M${s} 104L${e} 166L${w} 226`).map((d, k) => <path d={d} class={k ? 'link-in' : 'link'} />)}
+                  <circle cx={s} cy="104" r="10" class="joint" /><circle cx={s} cy="104" r="4" class="pin" />
+                  <circle cx={e} cy="166" r="8" class="joint" /><circle cx={e} cy="166" r="3.2" class="pin" />
+                  <circle cx={w} cy="226" r="6" class="joint" />
+                  <rect x={cam} y="213" width="14" height="10" rx="2" class="dark" />
+                  <rect x={w - 12} y="236" width="24" height="8" rx="2" class="body" />
+                  <path d={`M${w - 9} 244V256L${w - 5} 262M${w + 9} 244V256L${w + 5} 262`} class="finger" />
+                </g>
+              ))}
+              {/* base */}
+              <path d="M210 278V292" class="spine" />
+              <path d="M154 308H266V330H154Z" class="body" />
+              <path d="M154 308L172 292H248L266 308Z" class="body top" />
+              <path d="M186 320H234" class="slit" />
+              <rect x="158" y="330" width="22" height="14" rx="4" class="dark" />
+              <rect x="240" y="330" width="22" height="14" rx="4" class="dark" />
+            </g>
+          ) : (
+            <g>
+              {/* far legs, behind the body */}
+              {[[138, 158, 148], [300, 320, 310]].map(([h, k, f]) => (
+                <g class="far">
+                  {link(`M${h} 228L${k} 282L${f} 330`).map((d, i) => <path d={d} class={i ? 'link-in' : 'link'} />)}
+                  <circle cx={k} cy="282" r="6" class="joint" />
+                  <ellipse cx={f} cy="332" rx="9" ry="4" class="dark" />
+                </g>
+              ))}
+              {/* body */}
+              <path d="M96 188H304V230Q304 238 296 238H104Q96 238 96 230Z" class="body" />
+              <path d="M96 188L116 172H284L304 188Z" class="body top" />
+              <path d="M304 188L318 178V222L304 238Z" class="body side" />
+              <rect x="306" y="194" width="10" height="16" rx="2" class="dark" />
+              <circle cx="311" cy="199" r="1.8" class="lens" /><circle cx="311" cy="205" r="1.8" class="lens" />
+              <rect x="160" y="200" width="80" height="14" rx="3" class="vent" />
+              <path d="M180 210L184 204M192 210L196 204M204 210L208 204M216 210L220 204" class="tick" />
+              <path d="M142 182L152 175H172L162 182Z" class="dark" />
+              {/* near legs */}
+              {[[116, 96, 110], [280, 260, 274]].map(([h, k, f]) => (
+                <g>
+                  {link(`M${h} 226L${k} 282L${f} 330`).map((d, i) => <path d={d} class={i ? 'link-in' : 'link'} />)}
+                  <circle cx={h} cy="226" r="9" class="joint" /><circle cx={h} cy="226" r="3.6" class="pin" />
+                  <circle cx={k} cy="282" r="6" class="joint" />
+                  <ellipse cx={f} cy="334" rx="9" ry="4" class="dark" />
+                </g>
+              ))}
+              {/* arm on its mount */}
+              <path d="M214 184H254V191H214Z" class="slot" />
+              <path d="M214 184L222 176H262L254 184Z" class="slot" />
+              {link('M238 178L204 112L254 76L284 84').map((d, i) => <path d={d} class={i ? 'link-in' : 'link'} />)}
+              <circle cx="238" cy="178" r="8" class="joint" /><circle cx="238" cy="178" r="3.2" class="pin" />
+              <circle cx="204" cy="112" r="8" class="joint" /><circle cx="204" cy="112" r="3.2" class="pin" />
+              <circle cx="254" cy="76" r="7" class="joint" />
+              <circle cx="284" cy="84" r="5" class="joint" />
+              <rect x="257" y="61" width="14" height="9" rx="2" class="dark" />
+              <rect x="274" y="90" width="20" height="6" rx="2" class="body" />
+              <path d="M277 96V106L280 111M291 96V106L288 111" class="finger" />
+            </g>
+          )}
+          {r.labels.map((l) => (
+            <g>
+              <path d={l.lead} class="lead" />
+              <text x={l.x} y={l.y} text-anchor={l.side === 'l' ? 'end' : 'start'} class="dn">{l.name}</text>
+              <text x={l.x} y={l.y + 15} text-anchor={l.side === 'l' ? 'end' : 'start'} class="dt">{l.type}</text>
+            </g>
+          ))}
+        </svg>
+      </section>
+    ))}
+  </div>
+  <figcaption>Each labelled part is its own device, named on top and typed below.</figcaption>
+</figure>
+
+<style>
+  .dd { margin: 0.9em 0 1.3em; container-type: inline-size; }
+  .dd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @container (max-width: 620px) { .dd-grid { grid-template-columns: minmax(0, 1fr); } }
+  .panel { padding: 12px 14px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); min-width: 0; }
+  .panel-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); line-height: 1.25; }
+  .panel-head b { font: 700 17px/1.1 var(--font-head); color: var(--ink); }
+  .panel-head span { margin-left: auto; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+  svg { display: block; width: 100%; height: auto; }
+
+  .body { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 1.6; stroke-linejoin: round; }
+  .body.top { fill: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+  .body.side { fill: color-mix(in srgb, var(--accent) 34%, var(--panel)); }
+  .shell { fill: var(--panel); stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 1.8; }
+  .dark { fill: color-mix(in srgb, var(--ink) 85%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 1; }
+  .lens { fill: var(--panel); }
+  .slot { fill: var(--accent); stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 1.2; stroke-linejoin: round; }
+  .vent { fill: color-mix(in srgb, var(--accent) 24%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 60%, transparent); stroke-width: 1; }
+  .tick, .slit { fill: none; stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1.6; stroke-linecap: round; }
+  .slit { stroke-width: 3; }
+  .spine { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .link { fill: none; stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+  .link-in { fill: none; stroke: color-mix(in srgb, var(--accent) 18%, var(--panel)); stroke-width: 11.5; stroke-linecap: round; stroke-linejoin: round; }
+  .far .link { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
+  .far .link-in { stroke: color-mix(in srgb, var(--ink) 22%, var(--panel)); }
+  .joint { fill: var(--panel); stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 1.6; }
+  .pin { fill: var(--accent); }
+  .finger { fill: none; stroke: color-mix(in srgb, var(--ink) 85%, transparent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .lead { fill: none; stroke: color-mix(in srgb, var(--accent) 70%, transparent); stroke-width: 1.3; }
+  .dn { font-family: var(--font-mono); font-size: 12px; font-weight: 600; fill: var(--ink); }
+  .dt { font-family: var(--font-mono); font-size: 11.5px; fill: var(--accent-ink); }
+  figcaption { font-size: 13.5px; color: var(--ink-3); margin: 8px auto 0; text-align: center; }
+</style>

@@ -1,0 +1,446 @@
+---
+// One interactive episode, after the report's figure: the agent puts a cube in a tray over two exec
+// calls. A timeline arrow grows left to right through six stages (Exec, Read, Think, Write, Exec,
+// Read); each appears with a picture of what happens and the program or data that carries it.
+// Without JavaScript, or with reduced motion, the finished figure shows as is.
+type Kind = 'exec' | 'read' | 'think' | 'write';
+const stages: { kind: Kind; verb: string; ms: number; caption: string }[] = [
+  { kind: 'exec', verb: 'Exec', ms: 1700, caption: 'exec runs a few lines of inline Python: read the head camera and check the scene.' },
+  { kind: 'read', verb: 'Read', ms: 1300, caption: 'The call returns a JSON summary and the camera frame: the cube is not in the tray yet.' },
+  { kind: 'think', verb: 'Think', ms: 1500, caption: 'The agent reads both and decides the next move.' },
+  { kind: 'write', verb: 'Write', ms: 1700, caption: 'It writes the move as a script, pick.py, in the workspace.' },
+  { kind: 'exec', verb: 'Exec', ms: 2600, caption: 'exec runs pick.py: grasp the cube, place it in the tray, take a fresh frame.' },
+  { kind: 'read', verb: 'Read', ms: 1450, caption: 'The new summary and frame confirm it: the cube is in the tray.' },
+];
+const done = 'Two exec calls, each ending where the agent chose to look: the agent sets the boundaries, not a fixed menu of actions.';
+const thought = 'Pick up the cube and set it in the tray.'.split(' ');
+// An isometric cube, centred on 0,0 (the report's drawing): the whole, its dark face, its edges.
+const CUBE = 'M-4.6 -1.6L0 -4.3L4.6 -1.6V3L0 5.7L-4.6 3Z';
+const CUBE_FACE = 'M0 1.1L4.6 -1.6V3L0 5.7Z';
+const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
+---
+<figure class="ep" data-episode aria-labelledby="ep-name">
+  <div class="ep-top">
+    <span class="ep-name" id="ep-name"><b>episode</b> put the cube in the tray · two exec calls</span>
+    <div class="ep-controls" data-ep-controls hidden>
+      <button type="button" data-ep-pause>Pause</button>
+      <button type="button" data-ep-replay aria-label="Replay the episode">↻ Replay</button>
+    </div>
+  </div>
+
+  <ol class="ep-track">
+    <!-- 1 · Exec: inline Python reads the camera. -->
+    <li class="st k-exec" data-ms={stages[0].ms} data-caption={stages[0].caption}>
+      <span class="st-verb">{stages[0].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">Inline Python</span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <path d="M30 22L58 84H154L46 22Z" class="cone" />
+        <path d="M30 22L58 84M46 22L154 84" class="cone-edge" />
+        <path d="M8 84H156" class="table" />
+        <path d="M108 73V84H150V73" class="tray-side" />
+        <g class="side-cube" transform="translate(64 0)"><path d="M-7 70H7V84H-7Z" class="cube-face" /><path d="M-7 70L-3 66H11L7 70Z" class="cube-top" /><path d="M7 70L11 66V80L7 84Z" class="cube-dark" /></g>
+        <path d="M24 0V10" class="mount" />
+        <rect x="14" y="10" width="26" height="15" rx="3" class="cam" />
+        <circle cx="34" cy="17.5" r="4" class="lens" />
+        <circle cx="34" cy="17.5" r="4" class="flash" />
+        <text x="44" y="12" class="tag">head_cam</text>
+      </svg>
+      <div class="st-prog">
+        <span class="st-tool">exec · inline</span>
+        <code><span class="ln" style="--k:0">rgb = <span class="kw">await</span> cam.next()</span><span class="ln" style="--k:1">state = check(rgb)</span><span class="ln" style="--k:2"><span class="fn">finish</span>(state,</span><span class="ln" style="--k:3">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;file=rgb)</span></code>
+      </div>
+    </li>
+
+    <!-- 2 · Read: the frame and the summary, before motion. -->
+    <li class="st k-read" data-ms={stages[1].ms} data-caption={stages[1].caption}>
+      <span class="st-verb">{stages[1].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">Before motion</span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <g class="frame-in">
+          <rect x="16" y="8" width="128" height="80" rx="6" class="frame" />
+          <path d="M26 22V15H33M134 74V81H127" class="corners" />
+          <rect x="85" y="27" width="42" height="38" rx="4" class="tray-shadow" />
+          <rect x="82" y="24" width="42" height="38" rx="4" class="tray" />
+          <rect x="87" y="29" width="32" height="28" rx="2" class="tray-in" />
+          <g transform="translate(50 48) scale(2.3)" class="iso"><path d={CUBE} class="cube-face" /><path d={CUBE_FACE} class="cube-dark" /><path d={CUBE_EDGES} class="cube-edge" /></g>
+        </g>
+      </svg>
+      <div class="st-prog">
+        <span class="st-tool">returns</span>
+        <code><span class="ln" style="--k:0">{'{'}<span class="str">"in_tray"</span>: <span class="no">false</span>{'}'}</span><span class="ln" style="--k:1"><span class="dim">file=</span>rgb.png</span></code>
+      </div>
+    </li>
+
+    <!-- 3 · Think: the agent decides the next move. -->
+    <li class="st k-think" data-ms={stages[2].ms} data-caption={stages[2].caption}>
+      <span class="st-verb">{stages[2].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">Next move</span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <rect x="16" y="8" width="128" height="80" rx="6" class="frame frame-dim" />
+        <rect x="82" y="24" width="42" height="38" rx="4" class="tray" />
+        <rect x="87" y="29" width="32" height="28" rx="2" class="tray-in" />
+        <g transform="translate(50 48) scale(2.3)" class="iso"><path d={CUBE} class="cube-face" /><path d={CUBE_FACE} class="cube-dark" /><path d={CUBE_EDGES} class="cube-edge" /></g>
+        <g class="plan">
+          <path d="M52 32C58 10 94 8 101 34" class="plan-arc" />
+          <path d="M96.5 29.5L101.5 35.5L104 27.8" class="plan-head" />
+        </g>
+      </svg>
+      <div class="st-prog st-note">
+        <span class="st-tool">agent</span>
+        <p>{thought.map((word, k) => <span class="w" style={`--k:${k}`}>{word} </span>)}</p>
+      </div>
+    </li>
+
+    <!-- 4 · Write: the move, saved as a script. -->
+    <li class="st k-write" data-ms={stages[3].ms} data-caption={stages[3].caption}>
+      <span class="st-verb">{stages[3].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">Save script</span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <g class="page-in">
+          <path d="M62 8H88L99 19V80H62Z" class="page" />
+          <path d="M88 8V19H99Z" class="page-fold" />
+          <path d="M68 32H80" class="page-ln" style="--k:0" />
+          <path d="M71 42H92" class="page-ln" style="--k:1" />
+          <path d="M71 52H86" class="page-ln" style="--k:2" />
+          <path d="M68 62H90" class="page-ln" style="--k:3" />
+          <text x="80.5" y="93" class="tag tag-write" text-anchor="middle">pick.py</text>
+        </g>
+      </svg>
+      <div class="st-prog">
+        <span class="st-tool">write · pick.py</span>
+        <code><span class="ln" style="--k:0"><span class="kw">await</span> grasp_at(cube)</span><span class="ln" style="--k:1"><span class="kw">await</span> place(tray)</span><span class="ln" style="--k:2">rgb = <span class="kw">await</span> cam.next()</span><span class="ln" style="--k:3"><span class="fn">finish</span>(check(rgb),</span><span class="ln" style="--k:4">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;file=rgb)</span></code>
+      </div>
+    </li>
+
+    <!-- 5 · Exec: pick.py runs; the arm carries the cube. -->
+    <li class="st k-exec" data-ms={stages[4].ms} data-caption={stages[4].caption}>
+      <span class="st-verb">{stages[4].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">Run <code>pick.py</code></span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <path d="M8 84H156" class="table" />
+        <path d="M110 73V84H152V73" class="tray-side" />
+        <g class="carry"><g class="side-cube" transform="translate(58 0)"><path d="M-7 70H7V84H-7Z" class="cube-face" /><path d="M-7 70L-3 66H11L7 70Z" class="cube-top" /><path d="M7 70L11 66V80L7 84Z" class="cube-dark" /></g></g>
+        <g class="grip">
+          <path d="M0 -96V-6" class="rod" />
+          <rect x="-15" y="-7" width="30" height="7" rx="2" class="palm" />
+          <rect x="-15" y="0" width="4" height="13" rx="1.2" class="finger fl" />
+          <rect x="11" y="0" width="4" height="13" rx="1.2" class="finger fr" />
+        </g>
+      </svg>
+      <div class="st-prog">
+        <span class="st-tool">exec · pick.py</span>
+        <code><span class="ln" style="--at:1040ms"><span class="ok">✓</span> grasp_at(cube)</span><span class="ln" style="--at:1950ms"><span class="ok">✓</span> place(tray)</span><span class="ln" style="--at:2110ms"><span class="ok">✓</span> cam.next()</span><span class="ln" style="--at:2240ms"><span class="dim">↩</span> <span class="fn">finish</span>(check(rgb))</span></code>
+      </div>
+    </li>
+
+    <!-- 6 · Read: the frame and the summary, after motion. -->
+    <li class="st k-read" data-ms={stages[5].ms} data-caption={stages[5].caption}>
+      <span class="st-verb">{stages[5].verb}</span>
+      <span class="st-bar" aria-hidden="true"><i></i></span>
+      <span class="st-title">After motion</span>
+      <svg class="st-art" viewBox="0 0 160 96" aria-hidden="true">
+        <g class="frame-in">
+          <rect x="16" y="8" width="128" height="80" rx="6" class="frame" />
+          <path d="M26 22V15H33M134 74V81H127" class="corners" />
+          <rect x="85" y="27" width="42" height="38" rx="4" class="tray-shadow" />
+          <rect x="82" y="24" width="42" height="38" rx="4" class="tray" />
+          <rect x="87" y="29" width="32" height="28" rx="2" class="tray-in" />
+          <g transform="translate(103 44) scale(2.3)" class="iso"><path d={CUBE} class="cube-face" /><path d={CUBE_FACE} class="cube-dark" /><path d={CUBE_EDGES} class="cube-edge" /></g>
+        </g>
+        <g class="check"><circle cx="134" cy="16" r="9" class="check-bg" /><path d="M129.6 16.2L132.8 19.4L138.6 13" class="check-tick" /></g>
+      </svg>
+      <div class="st-prog">
+        <span class="st-tool">returns</span>
+        <code><span class="ln" style="--k:0">{'{'}<span class="str">"in_tray"</span>: <span class="yes">true</span>{'}'}</span><span class="ln" style="--k:1"><span class="dim">file=</span>rgb.png</span></code>
+      </div>
+    </li>
+  </ol>
+
+  <p class="ep-caption" data-ep-caption data-done={done} aria-live="polite">{done}</p>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-episode]').forEach((ep) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stages = [...ep.querySelectorAll<HTMLElement>('.st')];
+    const caption = ep.querySelector<HTMLElement>('[data-ep-caption]')!;
+    const controls = ep.querySelector<HTMLElement>('[data-ep-controls]')!;
+    const pauseButton = ep.querySelector<HTMLButtonElement>('[data-ep-pause]')!;
+    const replayButton = ep.querySelector<HTMLButtonElement>('[data-ep-replay]')!;
+    ep.classList.add('is-live');
+    controls.hidden = false;
+
+    // One pending step at a time, with the time it has left, so the episode can pause anywhere.
+    let timer = 0, due = 0, left = 0;
+    let next: (() => void) | null = null;
+    let started = false, onScreen = false, held = false;
+    const wait = (ms: number, step: () => void) => {
+      next = step; left = ms; due = performance.now() + ms;
+      timer = window.setTimeout(() => { next = null; step(); }, ms);
+    };
+    const say = (text: string, kind = '') => { caption.textContent = text; caption.dataset.kind = kind; };
+    const show = (n: number) => {
+      stages.forEach((stage, k) => { stage.classList.toggle('is-on', k <= n); stage.classList.toggle('is-now', k === n); });
+      say(stages[n].dataset.caption!, [...stages[n].classList].find((c) => c.startsWith('k-'))?.slice(2));
+      wait(Number(stages[n].dataset.ms), n + 1 < stages.length ? () => show(n + 1) : finish);
+    };
+    const finish = () => {
+      stages.forEach((stage) => stage.classList.remove('is-now'));
+      say(caption.dataset.done!);
+      wait(3600, () => { ep.classList.add('is-reset'); wait(500, restart); });
+    };
+    const restart = () => {
+      clearTimeout(timer); next = null;
+      ep.classList.remove('is-reset');
+      stages.forEach((stage) => stage.classList.remove('is-on', 'is-now'));
+      void ep.offsetWidth; // restart every stage's animations
+      show(0);
+    };
+    const pause = () => {
+      if (ep.classList.contains('is-paused')) return;
+      ep.classList.add('is-paused');
+      if (next) { clearTimeout(timer); left = Math.max(0, due - performance.now()); }
+    };
+    const resume = () => {
+      if (!ep.classList.contains('is-paused')) return;
+      ep.classList.remove('is-paused');
+      if (next) wait(left, next);
+    };
+    pauseButton.addEventListener('click', () => {
+      held = !held;
+      pauseButton.textContent = held ? 'Play' : 'Pause';
+      if (held) pause(); else resume();
+    });
+    replayButton.addEventListener('click', () => {
+      held = false; pauseButton.textContent = 'Pause';
+      ep.classList.remove('is-paused');
+      restart();
+    });
+    // Start when the figure comes into view; hold while it is away.
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen && !started) { started = true; show(0); }
+      else if (onScreen && !held) resume();
+      else if (!onScreen && started) pause();
+    }, { threshold: 0.35 }).observe(ep);
+    document.addEventListener('visibilitychange', () => {
+      if (!started) return;
+      if (document.hidden) pause(); else if (onScreen && !held) resume();
+    });
+  });
+</script>
+
+<style>
+  .ep {
+    --gap: clamp(12px, 1.4vw, 20px);
+    container-type: inline-size;
+    margin: 0;
+    border: 1px solid var(--rule); border-radius: 14px;
+    background: var(--panel); box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .k-exec { --c: var(--devices); }
+  .k-read { --c: var(--env); }
+  .k-think { --c: var(--accent); }
+  .k-write { --c: var(--graph); }
+
+  .ep-top {
+    display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px 6px 16px;
+    border-bottom: 1px solid var(--rule); background: var(--bg-2);
+    font: 11.5px/1.3 var(--font-mono); letter-spacing: var(--tracking); color: var(--ink-2);
+  }
+  .ep-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ep-name b { margin-right: 6px; color: var(--devices); }
+  .ep-controls { display: flex; gap: 6px; margin-left: auto; flex: none; }
+  .ep-controls button {
+    height: 28px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: 6px;
+    background: var(--panel); color: var(--ink-2); font: 500 12px/1 var(--font-body); cursor: pointer;
+  }
+  .ep-controls button:hover { color: var(--ink); border-color: var(--ink-3); }
+
+  /* ── the track: six stages on one arrow, rows shared across stages ── */
+  .ep-track {
+    list-style: none; margin: 0; padding: 26px clamp(18px, 2.4vw, 32px) 8px;
+    display: grid; grid-template-columns: 1.15fr 1fr 0.95fr 1.2fr 1.2fr 1fr; grid-template-rows: repeat(5, auto);
+    column-gap: var(--gap);
+  }
+  .st {
+    grid-row: span 5; display: grid; grid-template-rows: subgrid; justify-items: center; align-content: start;
+    min-width: 0; text-align: center;
+    transition: opacity 0.6s ease;
+  }
+  .st-verb { font: 700 clamp(17px, 1.7cqi, 22px)/1.1 var(--font-head); letter-spacing: -0.01em; color: var(--c); }
+  /* Each stage's piece of the arrow runs on through the gap to the next. */
+  .st-bar {
+    position: relative; justify-self: stretch; height: 5px; margin: 9px calc(-1 * var(--gap)) 14px 0;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .st:last-child .st-bar { margin-right: 10px; }
+  .st:last-child .st-bar::after {
+    content: ''; position: absolute; top: 50%; right: -11px; translate: 0 -50%;
+    border-left: 12px solid var(--c); border-block: 7.5px solid transparent;
+  }
+  .st-bar i { position: absolute; inset: 0; background: var(--c); transform-origin: left center; }
+  .st-title { margin-bottom: 10px; font: 700 14px/1.25 var(--font-body); color: var(--ink); white-space: nowrap; }
+  .st-title code { font-size: 0.92em; font-weight: 500; }
+  .st-art { width: 100%; max-width: 176px; height: auto; margin-bottom: 12px; overflow: hidden; }
+  .st-prog {
+    align-self: stretch; justify-self: stretch;
+    display: flex; flex-direction: column; gap: 6px;
+    min-width: 0; padding: 9px 10px 11px; margin-bottom: 18px;
+    border: 1px solid color-mix(in srgb, var(--c) 20%, var(--rule)); border-radius: 9px;
+    background: color-mix(in srgb, var(--c) 5%, var(--panel));
+    text-align: left;
+    transition: border-color 0.35s, box-shadow 0.35s;
+  }
+  .st.is-now .st-prog {
+    border-color: color-mix(in srgb, var(--c) 52%, var(--rule));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 11%, transparent);
+  }
+  .st-tool { font: 600 10px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); }
+  .st-prog code {
+    display: flex; flex-direction: column; overflow: hidden;
+    font-size: clamp(10.5px, 0.98cqi, 12.5px); line-height: 1.6; letter-spacing: -0.01em; color: var(--ink);
+    white-space: pre;
+  }
+  .ln { display: block; }
+  .kw { color: var(--accent-ink); }
+  .fn { color: var(--devices); }
+  .str { color: var(--env); }
+  .no { color: var(--env); font-weight: 600; }
+  .yes { color: var(--ok); font-weight: 600; }
+  .ok { color: var(--ok); }
+  .dim { color: var(--ink-3); }
+  .st-note p { margin: 0; font: 14px/1.45 var(--font-body); color: var(--ink); text-wrap: pretty; }
+
+  /* ── drawings ── */
+  .st-art * { vector-effect: non-scaling-stroke; }
+  .table { stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 1.4; fill: none; }
+  .tray-side { fill: color-mix(in srgb, var(--ink) 5%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 75%, transparent); stroke-width: 1.4; stroke-linejoin: round; }
+  .cube-face { fill: color-mix(in srgb, var(--accent) 32%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .cube-top { fill: color-mix(in srgb, var(--accent) 18%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .cube-dark { fill: color-mix(in srgb, var(--accent) 85%, var(--ink)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .cube-edge { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 0.9; stroke-linejoin: round; }
+  .cone { fill: color-mix(in srgb, var(--c) 9%, transparent); }
+  .cone-edge { fill: none; stroke: color-mix(in srgb, var(--c) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
+  .mount { stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 2; }
+  .cam { fill: var(--panel); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1.3; }
+  .lens { fill: color-mix(in srgb, var(--ink) 75%, var(--panel)); }
+  .flash { fill: none; stroke: var(--c); stroke-width: 1.6; opacity: 0; transform-origin: 34px 17.5px; }
+  .tag { font: 500 8px/1 var(--font-mono); fill: var(--ink-3); }
+  .tag-write { font-size: 9px; fill: var(--c); }
+  .frame { fill: color-mix(in srgb, var(--c) 5%, var(--panel)); stroke: color-mix(in srgb, var(--c) 62%, transparent); stroke-width: 1.3; }
+  .k-think .frame { fill: color-mix(in srgb, var(--env) 4%, var(--panel)); stroke: color-mix(in srgb, var(--env) 40%, transparent); }
+  .corners { fill: none; stroke: color-mix(in srgb, var(--c) 65%, transparent); stroke-width: 1.2; }
+  .tray-shadow { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .tray { fill: var(--panel); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1.4; }
+  .tray-in { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; }
+  .plan-arc { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-dasharray: 4 3.5; stroke-linecap: round; }
+  .plan-head { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .page { fill: color-mix(in srgb, var(--c) 8%, var(--panel)); stroke: var(--c); stroke-width: 1.4; stroke-linejoin: round; }
+  .page-fold { fill: color-mix(in srgb, var(--c) 24%, var(--panel)); stroke: var(--c); stroke-width: 1.1; stroke-linejoin: round; }
+  .page-ln { stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; }
+  .rod { stroke: color-mix(in srgb, var(--ink) 60%, transparent); stroke-width: 2.4; }
+  .palm, .finger { fill: color-mix(in srgb, var(--ink) 8%, var(--panel)); stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 1.2; }
+  .check-bg { fill: var(--ok); }
+  .check-tick { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* The finished figure: the arm back up over the tray, the cube in it. */
+  .grip { transform: translate(131px, 28px); }
+  .carry { transform: translate(73px, -2px); }
+
+  .ep-caption {
+    display: flex; align-items: center; gap: 10px; min-height: 46px; margin: 0; padding: 10px 18px;
+    border-top: 1px solid var(--rule); background: var(--bg-2);
+    font-size: 14px; line-height: 1.45; color: var(--ink-2);
+  }
+  .ep-caption::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ink-3)); transition: background 0.3s; }
+  .ep-caption[data-kind='exec'] { --c: var(--devices); }
+  .ep-caption[data-kind='read'] { --c: var(--env); }
+  .ep-caption[data-kind='think'] { --c: var(--accent); }
+  .ep-caption[data-kind='write'] { --c: var(--graph); }
+
+  /* ── the episode, played: stages arrive one by one as the arrow reaches them ── */
+  .ep.is-live .st:not(.is-on) > :not(.st-bar) { opacity: 0; }
+  .ep.is-live .st:not(.is-on) .st-bar i { transform: scaleX(0); }
+  .ep.is-live .st:not(.is-on) .st-bar::after { opacity: 0; }
+  .ep.is-live .st.is-on .st-bar i { animation: ep-grow 0.455s cubic-bezier(.3, .6, .3, 1) both; }
+  .ep.is-live .st.is-on .st-bar::after { animation: ep-fade 0.163s 0.403s both; }
+  .ep.is-live .st.is-on .st-verb { animation: ep-rise 0.293s 0.0325s both; }
+  .ep.is-live .st.is-on .st-title { animation: ep-rise 0.293s 0.0975s both; }
+  .ep.is-live .st.is-on .st-art { animation: ep-rise 0.325s 0.163s both; }
+  .ep.is-live .st.is-on .st-prog { animation: ep-rise 0.325s 0.227s both; }
+  .ep.is-live .st.is-on .ln { animation: ep-type 0.26s calc(0.358s + var(--k, 0) * 0.176s) both; }
+  .ep.is-live .st.is-on .ln[style*='--at'] { animation-delay: var(--at); }
+  .ep.is-live .st.is-on .w { animation: ep-fade 0.195s calc(0.39s + var(--k) * 0.0715s) both; }
+  .ep.is-live .k-exec.is-on .cone, .ep.is-live .k-exec.is-on .cone-edge { animation: ep-fade 0.325s 0.325s both; }
+  .ep.is-live .k-exec.is-on .flash { animation: ep-flash 0.455s 0.552s both; }
+  .ep.is-live .k-read.is-on .iso { animation: ep-fade 0.227s 0.325s both; }
+  .ep.is-live .st.is-on .plan { animation: ep-wipe 0.52s 0.358s cubic-bezier(.4, 0, .2, 1) both; }
+  .ep.is-live .st.is-on .page-ln { transform-box: fill-box; transform-origin: left center; animation: ep-grow 0.227s calc(0.358s + var(--k) * 0.176s) both; }
+  .ep.is-live .st.is-on .grip { animation: ep-grip 1.95s 0.26s ease-in-out both; }
+  .ep.is-live .st.is-on .carry { animation: ep-carry 1.95s 0.26s ease-in-out both; }
+  .ep.is-live .st.is-on .fl { animation: ep-close-l 1.95s 0.26s ease-in-out both; }
+  .ep.is-live .st.is-on .fr { animation: ep-close-r 1.95s 0.26s ease-in-out both; }
+  .ep.is-live .st.is-on .check { transform-box: fill-box; transform-origin: center; animation: ep-pop 0.26s 0.488s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .ep.is-reset .st { opacity: 0; }
+  .ep.is-paused, .ep.is-paused * { animation-play-state: paused !important; }
+
+  @keyframes ep-grow { from { transform: scaleX(0); } }
+  @keyframes ep-fade { from { opacity: 0; } }
+  @keyframes ep-rise { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes ep-type { from { opacity: 0.3; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  @keyframes ep-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes ep-flash { 0% { opacity: 0; transform: scale(1); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }
+  @keyframes ep-pop { from { opacity: 0; transform: scale(0.4); } }
+  /* Over the cube, down, close, up, across, down into the tray, open, back up. */
+  @keyframes ep-grip {
+    0% { transform: translate(92px, 18px); }
+    18% { transform: translate(58px, 42px); }
+    30%, 38% { transform: translate(58px, 68px); }
+    52% { transform: translate(58px, 44px); }
+    70% { transform: translate(131px, 44px); }
+    80%, 86% { transform: translate(131px, 66px); }
+    100% { transform: translate(131px, 28px); }
+  }
+  @keyframes ep-carry {
+    0%, 38% { transform: translate(0, 0); }
+    52% { transform: translate(0, -24px); }
+    70% { transform: translate(73px, -24px); }
+    80%, 100% { transform: translate(73px, -2px); }
+  }
+  @keyframes ep-close-l { 0%, 30% { transform: translateX(0); } 36%, 82% { transform: translateX(4px); } 88%, 100% { transform: translateX(0); } }
+  @keyframes ep-close-r { 0%, 30% { transform: translateX(0); } 36%, 82% { transform: translateX(-4px); } 88%, 100% { transform: translateX(0); } }
+
+  /* ── narrow: the arrow runs down the left, each stage beside it ── */
+  @container (max-width: 1060px) {
+    .ep-track { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 22px 18px 4px; }
+    .st {
+      grid-row: auto; grid-template-rows: auto auto 1fr; grid-template-columns: 5px minmax(0, 0.8fr) minmax(0, 1.2fr);
+      column-gap: 18px; justify-items: start; text-align: left;
+    }
+    .st-bar { grid-row: 1 / -1; grid-column: 1; width: 5px; height: auto; margin: 4px 0 0; }
+    .st:last-child .st-bar { margin: 4px 0 14px; }
+    .st:last-child .st-bar::after { top: auto; bottom: -12px; right: 50%; translate: 50% 0; border-left: 7.5px solid transparent; border-right: 7.5px solid transparent; border-top: 12px solid var(--c); border-bottom: 0; }
+    .st-bar i { transform-origin: center top; }
+    .ep.is-live .st:not(.is-on) .st-bar i { transform: scaleY(0); }
+    .ep.is-live .st.is-on .st-bar i { animation-name: ep-grow-y; }
+    .st-verb { grid-column: 2; grid-row: 1; }
+    .st-title { grid-column: 3; grid-row: 1; align-self: center; margin: 0; }
+    .st-art { grid-column: 2; grid-row: 2 / 4; max-width: 190px; margin: 8px 0 20px; }
+    .st-prog { grid-column: 3; grid-row: 2 / 4; margin: 8px 0 20px; }
+    .st-prog code { font-size: 12px; }
+  }
+  @container (max-width: 520px) {
+    .st { grid-template-columns: 5px minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: 16px; }
+    .st-verb { grid-column: 2; grid-row: 1; }
+    .st-title { grid-column: 2; grid-row: 2; margin-top: 2px; }
+    .st-art { grid-column: 2; grid-row: 3; max-width: 170px; margin: 10px 0 8px; }
+    .st-prog { grid-column: 2; grid-row: 4; margin: 0 0 22px; }
+  }
+  @keyframes ep-grow-y { from { transform: scaleY(0); } }
+</style>

@@ -1,0 +1,156 @@
+---
+// How a skill reaches the agent: every skill's name and one-line description sit in context; a task
+// that matches one makes the agent load the full SKILL.md with the skill tool. The first three are
+// Kinex's bundled setup skills; the last is an example a workspace might hold.
+// Without JavaScript, or with reduced motion, the finished figure shows as is.
+const skills = [
+  { name: 'setup-device', text: 'Add a device or repair its ROS nodes — choose an instance or type guide, provision its runtime, fill a profile and verify the interface.' },
+  { name: 'calibrate-camera-extrinsics', text: 'Measure a camera mount from robot poses and board observations when a task needs camera-to-robot coordinates.' },
+  { name: 'calibrate-gripper-grip', text: 'Establish a gripper’s grip joint and its open and closed positions when a task needs grip commands.' },
+  { name: 'tabletop-pick-place', text: 'Pick an object off the table and place it in a container with the arm and gripper.', match: true },
+];
+const match = skills.find((s) => s.match)!;
+// The full guide, line by line: [kind, text].
+const doc: [string, string][] = [
+  ['fm', '---'],
+  ['fm', `name: ${match.name}`],
+  ['fm', `description: ${match.text}`],
+  ['fm', '---'],
+  ['h', '# Tabletop pick and place'],
+  ['li', '1. Locate the object and the container with `lib.tabletop.locate` on `head_cam`.'],
+  ['li', '2. Grasp with `lib.tabletop.grasp_at`. If the grip is empty, look again and retry once.'],
+  ['li', '3. Place with `lib.tabletop.place`, then confirm with a fresh frame.'],
+  ['li', '4. If the object is out of view or out of reach, stop and ask.'],
+];
+const inline = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+// When each part appears, in seconds from the start of a cycle.
+const T = { task: 0, scan: 0.7, step: 0.4, pick: 2.4, call: 2.8, doc: 3.3, line: 0.22 };
+---
+<figure class="sk" data-skills role="group" aria-label="A skill loaded on demand">
+  <p class="task" data-t={T.task}><span class="tag">task</span> put the cube in the tray</p>
+  <div class="row">
+    <div class="ctx">
+      <p class="head">Always in context <span>name and description of every skill</span></p>
+      <ul>
+        {skills.map((s, i) => (
+          <li class:list={['skill', { match: s.match }]} data-t={(T.scan + i * T.step).toFixed(2)}>
+            <code>{s.name}</code>
+            <span>{s.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="link" data-t={T.call}>
+      <code class="call">skill("{match.name}")</code>
+      <svg viewBox="0 0 60 12" aria-hidden="true" class="arrow"><path d="M0 6H52" /><path d="M48 1.5L56 6L48 10.5Z" class="head-tip" /></svg>
+    </div>
+
+    <div class="doc" data-t={T.doc}>
+      <p class="path">.kinex/skills/{match.name}/SKILL.md</p>
+      <div class="lines">
+        {doc.map(([kind, text], i) => (
+          <p class:list={['ln', kind]} data-t={(T.doc + 0.2 + i * T.line).toFixed(2)} set:html={inline(text)} />
+        ))}
+      </div>
+    </div>
+  </div>
+  <figcaption>The agent always sees the short list. When a description matches the task, it loads that one guide in full and follows it through programs.</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-skills]').forEach((fig) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const events = [...fig.querySelectorAll<HTMLElement>('[data-t]')].map((el) => ({ el, t: Number(el.dataset.t), on: false }));
+    const cycle = 9.5;
+    let start = 0, held = 0, raf = 0;
+    const reset = () => {
+      fig.classList.add('is-reset');
+      fig.classList.remove('is-out');
+      events.forEach((e) => { e.on = false; e.el.classList.remove('on'); });
+      void fig.getBoundingClientRect();
+      fig.classList.remove('is-reset');
+    };
+    fig.classList.add('is-reset', 'is-live');
+    reset();
+    const frame = (ms: number) => {
+      let t = (ms - start) / 1000;
+      if (t >= cycle) { start = ms; t = 0; reset(); }
+      held = t;
+      fig.classList.toggle('is-out', t > cycle - 0.5);
+      for (const e of events) if (!e.on && t >= e.t) { e.on = true; e.el.classList.add('on'); }
+      raf = requestAnimationFrame(frame);
+    };
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !raf) {
+        raf = requestAnimationFrame((ms) => { start = ms - held * 1000; frame(ms); });
+      } else if (!entry.isIntersecting && raf) {
+        cancelAnimationFrame(raf); raf = 0;
+      }
+    }, { threshold: 0.3 }).observe(fig);
+  });
+</script>
+
+<style>
+  .sk {
+    margin: 0.9em 0 1.3em; padding: 14px; container-type: inline-size;
+    border: 1px solid var(--rule); border-radius: 14px; background: var(--panel);
+  }
+  .task {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 5px 12px;
+    border-radius: 8px; background: color-mix(in srgb, var(--ink) 90%, var(--bg));
+    font: 12.5px/1.3 var(--font-mono); color: var(--bg);
+  }
+  .tag { color: color-mix(in srgb, var(--bg) 60%, transparent); }
+
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1.2fr); align-items: center; gap: 8px; }
+  .head { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+  .head span { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); }
+
+  .ctx ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .skill {
+    display: grid; gap: 1px; margin: 0; padding: 6px 9px; min-width: 0;
+    border: 1px solid var(--rule); border-radius: 8px; background: var(--bg);
+  }
+  .skill::before { content: none; }
+  .skill code { padding: 0; border: 0; background: none; font: 600 12px/1.4 var(--font-mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skill span { font-size: 12px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skill.match { border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); background: var(--accent-bg); }
+  .skill.match code { color: var(--accent-ink); }
+
+  .link { display: grid; justify-items: center; gap: 6px; }
+  .call { padding: 0; border: 0; background: none; font: 11px/1.3 var(--font-mono); color: var(--accent-ink); text-align: center; overflow-wrap: anywhere; white-space: normal; }
+  .arrow { width: 60px; height: 12px; }
+  .arrow path { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .arrow .head-tip { fill: var(--accent); stroke: none; }
+
+  .doc { border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--rule)); border-radius: 10px; background: var(--bg); overflow: hidden; }
+  .path { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--rule); background: var(--bg-2); font: 11.5px/1.3 var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+  .lines { padding: 9px 12px 11px; font: 12px/1.55 var(--font-mono); color: var(--ink); }
+  .ln { margin: 0; }
+  .ln.fm { color: var(--ink-3); }
+  .ln.h { margin-top: 6px; font-weight: 700; color: var(--accent-ink); }
+  .ln.li { padding-left: 2ch; text-indent: -2ch; }
+  .ln :global(code) { padding: 0; border: 0; background: none; font: inherit; color: var(--graph); white-space: normal; }
+
+  figcaption { margin-top: 12px; }
+
+  @container (max-width: 640px) {
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .link { grid-auto-flow: column; justify-content: start; align-items: center; padding-left: 12px; }
+    .arrow { width: 12px; height: 34px; transform: rotate(90deg); margin: -10px 14px; }
+  }
+
+  /* Playing: the task arrives, the list is scanned, one skill matches and its guide opens line by line. */
+  .is-live .task:not(.on), .is-live .link:not(.on), .is-live .doc:not(.on), .is-live .ln:not(.on) { opacity: 0; }
+  .is-live .task, .is-live .link, .is-live .doc, .is-live .ln { transition: opacity 0.3s, transform 0.3s; }
+  .is-live .doc:not(.on) { transform: translateX(-8px); }
+  .is-live .skill.match:not(.on) { border-color: var(--rule); background: var(--bg); }
+  .is-live .skill.match:not(.on) code { color: var(--ink); }
+  .is-live .skill { transition: border-color 0.25s, background 0.25s; }
+  .is-live .skill.on:not(.match) { animation: sk-scan 0.45s ease-out; }
+  .layer, .row, .task { transition: opacity 0.4s; }
+  .is-out .row, .is-out .task { opacity: 0; }
+  .is-reset, .is-reset * { transition: none !important; animation: none !important; }
+  @keyframes sk-scan { 30% { background: color-mix(in srgb, var(--accent) 7%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 30%, var(--rule)); } }
+</style>

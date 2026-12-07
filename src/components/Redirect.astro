@@ -1,5 +1,5 @@
 ---
-// A moved page: forwards to its new location, keeping the query and anchor.
+// A moved page: forwards to its new location, keeping the query, and the anchor unless the target names a section.
 interface Props { to: string }
 const { to } = Astro.props;
 const canonical = new URL(to, Astro.site).href;
@@ -11,7 +11,7 @@ const canonical = new URL(to, Astro.site).href;
     <title>Moved · Kinex</title>
     <meta name="robots" content="noindex" />
     <link rel="canonical" href={canonical} />
-    <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+    <script is:inline define:vars={{ to }}>const [path, section] = to.split('#'); location.replace(path + location.search + (section ? '#' + section : location.hash));</script>
     <noscript><meta http-equiv="refresh" content={`0; url=${to}`} /></noscript>
   </head>
   <body>

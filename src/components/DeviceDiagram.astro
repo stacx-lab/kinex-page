@@ -1,14 +1,93 @@
 ---
+// The robot setups Kinex has run, one tab each. The first tab is the full control loop on a
+// wheeled dual-arm mobile manipulator; the others draw a setup (rig/Scene) with the same
+// agent beside it. Device ids match the data-robot-device parts in each drawing.
+import Scene from './rig/Scene.astro';
+import { rigTimelines, type Span } from '../data/rig-timelines';
+type DeviceType = 'joint' | 'gripper' | 'rgb' | 'rgbd' | 'locomotion';
+interface Device { id: string; name: string; type: DeviceType; detail?: string }
+const typeDetail: Record<DeviceType, string> = {
+  joint: 'Takes joint or end-effector targets as actions and publishes joint state.',
+  gripper: 'Opens and closes on command and reports how far it closed.',
+  rgb: 'Publishes color frames a program can read, save, or pass to perception.',
+  rgbd: 'Publishes aligned color and depth, enough to place a target in 3D.',
+  locomotion: 'Takes velocity or goal commands and reports odometry.',
+};
+const rigs: { id: 'single' | 'dual' | 'hands' | 'mobile-arm' | 'legged'; tab: string; label: string; activity: string; about: string; devices: Device[] }[] = [
+  { id: 'single', tab: 'Single arm', label: 'Tabletop pick', activity: 'Runs a pick program',
+    about: 'Extra cameras add vantage points with no program changes.',
+    devices: [
+      { id: 'arm', name: 'Arm', type: 'joint' },
+      { id: 'gripper', name: 'Gripper', type: 'gripper' },
+      { id: 'wrist-camera', name: 'Wrist camera', type: 'rgb' },
+      { id: 'top-camera', name: 'Overhead camera', type: 'rgbd' },
+      { id: 'left-camera', name: 'Left camera', type: 'rgb' },
+      { id: 'right-camera', name: 'Right camera', type: 'rgb' },
+    ] },
+  { id: 'dual', tab: 'Dual arm', label: 'Two arms in one program', activity: 'Moves both arms at once',
+    about: 'Commands both arms; the unoccluded wrist camera inspects.',
+    devices: [
+      { id: 'left-arm', name: 'Left arm', type: 'joint' },
+      { id: 'left-gripper', name: 'Left gripper', type: 'gripper' },
+      { id: 'left-wrist', name: 'Left wrist camera', type: 'rgb' },
+      { id: 'right-arm', name: 'Right arm', type: 'joint' },
+      { id: 'right-gripper', name: 'Right gripper', type: 'gripper' },
+      { id: 'right-wrist', name: 'Right wrist camera', type: 'rgb' },
+      { id: 'head-camera', name: 'Head camera', type: 'rgbd' },
+      { id: 'side-camera', name: 'Side camera', type: 'rgb' },
+    ] },
+  { id: 'hands', tab: 'Dexterous hands', label: 'Multi-finger grasp', activity: 'Commands finger joints',
+    about: 'Fingers are URDF joints — the same program commands the grasp.',
+    devices: [
+      { id: 'left-arm', name: 'Left arm', type: 'joint' },
+      { id: 'left-hand', name: 'Left hand', type: 'joint', detail: 'Every finger is a URDF joint, so a grasp is one more joint target.' },
+      { id: 'right-arm', name: 'Right arm', type: 'joint' },
+      { id: 'right-hand', name: 'Right hand', type: 'joint', detail: 'Every finger is a URDF joint, so a grasp is one more joint target.' },
+      { id: 'head-camera', name: 'Head camera', type: 'rgbd' },
+      { id: 'side-camera', name: 'Side camera', type: 'rgb' },
+    ] },
+  { id: 'mobile-arm', tab: 'Mobile base + arm', label: 'Drive into reach, then pick', activity: 'Drives, then picks',
+    about: 'Drives into workspace reach before planning arm motion.',
+    devices: [
+      { id: 'base', name: 'Mobile base', type: 'locomotion' },
+      { id: 'arm', name: 'Arm', type: 'joint' },
+      { id: 'gripper', name: 'Gripper', type: 'gripper' },
+      { id: 'wrist-camera', name: 'Wrist camera', type: 'rgb' },
+      { id: 'base-camera', name: 'Base camera', type: 'rgb' },
+      { id: 'scene-camera', name: 'Scene camera', type: 'rgbd' },
+    ] },
+  { id: 'legged', tab: 'Quadruped + arm', label: 'Walk to the target, then reach', activity: 'Walks, then reaches',
+    about: 'Composes quadruped walking and arm reach in one program.',
+    devices: [
+      { id: 'base', name: 'Quadruped', type: 'locomotion', detail: 'Takes body-velocity commands; the gait controller runs on the robot.' },
+      { id: 'arm', name: 'Arm', type: 'joint' },
+      { id: 'gripper', name: 'Gripper', type: 'gripper' },
+      { id: 'front-camera', name: 'Front camera', type: 'rgb' },
+    ] },
+];
+// Rig panels: images up, the program out, results back, each timed by the setup's cycle so a
+// packet travels while its path lights up (a little longer), in step with the drawing.
+const at = (dur: number, ...times: number[]) => times.map(t => +(t / dur).toFixed(4)).join(';');
+const packet = (dur: number, [a, b]: Span) => ({
+  motion: { keyPoints: '0;0;1;1', keyTimes: at(dur, 0, a, b, dur), calcMode: 'linear', dur: `${dur}s`, repeatCount: 'indefinite' },
+  show: { values: '0;1;0', keyTimes: at(dur, 0, a, b), calcMode: 'discrete', dur: `${dur}s`, repeatCount: 'indefinite' },
+  lit: { values: '0;1;0', keyTimes: at(dur, 0, a, Math.min(b + 0.3, dur)), calcMode: 'discrete', dur: `${dur}s`, repeatCount: 'indefinite' },
+});
+const rigFlow = {
+  observe: 'M451 80V54Q451 42 439 42H124Q112 42 112 54V167',
+  command: 'M214 227H260',
+  results: 'M451 344V378Q451 390 439 390H124Q112 390 112 378V285',
+};
 const devices = [
-  { id: 'head-camera', name: 'Head camera', type: 'rgbd', detail: 'Streams RGB-D views to locate the target in 3D.' },
-  { id: 'left-camera', name: 'Left wrist camera', type: 'rgb', detail: 'Close-up wrist view for inspection and clearance checks.' },
-  { id: 'right-camera', name: 'Right wrist camera', type: 'rgb', detail: 'Moves with the right arm to verify approach and grasp.' },
-  { id: 'base', name: 'Mobile base', type: 'locomotion', detail: 'Drives the platform and reports odometry state.' },
-  { id: 'torso', name: 'Torso', type: 'joint', detail: 'Positions the upper body to extend arm reach.' },
-  { id: 'left-arm', name: 'Left arm', type: 'joint', detail: 'Manipulates objects or aims the left wrist camera.' },
-  { id: 'right-arm', name: 'Right arm', type: 'joint', detail: 'Tracks the commanded trajectory toward the target.' },
-  { id: 'left-gripper', name: 'Left gripper', type: 'gripper', detail: 'Actuates independently for bimanual handoffs and holds.' },
-  { id: 'right-gripper', name: 'Right gripper', type: 'gripper', detail: 'Closes on the target and reports grasp state.' },
+  { id: 'head-camera', name: 'Head camera', type: 'rgbd', detail: 'Color and depth observations provide the measurements used to estimate a target position.' },
+  { id: 'left-camera', name: 'Left wrist camera', type: 'rgb', detail: 'A close view from the left wrist provides another viewpoint for inspection and verification.' },
+  { id: 'right-camera', name: 'Right wrist camera', type: 'rgb', detail: 'A close view from the right wrist moves with the arm, helping verify the approach and grasp.' },
+  { id: 'base', name: 'Mobile base', type: 'locomotion', detail: 'Moves the platform. Control code coordinates base commands with manipulation and reads back its state.' },
+  { id: 'torso', name: 'Torso', type: 'joint', detail: 'Positions the upper body to bring the arms into reach, with joint state available as feedback.' },
+  { id: 'left-arm', name: 'Left arm', type: 'joint', detail: 'An independently controlled arm that can manipulate an object or reposition a wrist camera.' },
+  { id: 'right-arm', name: 'Right arm', type: 'joint', detail: 'Receives the motion command in this example and moves its end effector toward the target.' },
+  { id: 'left-gripper', name: 'Left gripper', type: 'gripper', detail: 'Opens and closes independently of the left arm so control code can compose different grasping workflows.' },
+  { id: 'right-gripper', name: 'Right gripper', type: 'gripper', detail: 'Closes after the right arm reaches the target. Device results and observations return to the agent.' },
 ];
 // Coordinates are illustrative, not a calibrated robot model.
 const feedback = [
@@ -16,21 +95,36 @@ const feedback = [
   ['base', 596, 330], ['torso', 545, 198], ['left-arm', 590, 205],
   ['right-arm', 425, 181], ['left-gripper', 573, 264], ['right-gripper', 412, 250],
 ] as const;
+const rigPanels = rigs.map(rig => {
+  const tl = rigTimelines[rig.id];
+  const all = rig.devices.map(device => device.id);
+  return { ...rig,
+    flow: { observe: packet(tl.dur, tl.observe), command: packet(tl.dur, tl.command), results: packet(tl.dur, tl.results) },
+    timeline: JSON.stringify({ dur: tl.dur, phases: tl.phases.map(([a, b, flow, ids]) => [a, b, flow, ids === '*' ? all : ids]) }) };
+});
+const setups = [{ id: 'wheeled', tab: 'Wheeled dual-arm', label: 'One coordinated grasp', count: devices.length }, ...rigs.map(r => ({ id: r.id, tab: r.tab, label: r.label, count: r.devices.length }))];
 ---
-<div class="device-showcase" data-device-diagram>
-  <figure class="device-stage" aria-label="A continuous camera-to-grasp control loop">
-    <div class="diagram-top">
-      <span class="diagram-label"><b>loop</b> one coordinated grasp · 9 interfaces</span>
-      <div class="legend"><span class="command-key">Control</span><span class="feedback-key">Observations &amp; feedback</span></div>
-      <div class="playback-controls" data-flow-controls hidden>
-        <button type="button" data-flow-pause>Pause</button>
-        <button type="button" data-flow-replay aria-label="Replay the control loop">↻ Replay</button>
-      </div>
+<figure class="device-diagram" data-device-diagram data-setup="wheeled" aria-label="One agent controlling different robot setups through their devices">
+  <div class="setup-tabs" role="tablist" aria-label="Robot setups Kinex has run">
+    {setups.map((setup, i) => (
+      <button type="button" role="tab" class="setup-tab" id={`setup-tab-${setup.id}`} data-setup-tab={setup.id} data-setup-label={setup.label} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`setup-${setup.id}`} tabindex={i === 0 ? '0' : '-1'}>
+        <span>{setup.tab}</span><small>{setup.count}</small>
+      </button>
+    ))}
+  </div>
+  <div class="diagram-top">
+    <span class="diagram-label" data-setup-caption>{setups[0].label}</span>
+    <div class="legend"><span class="command-key">Control</span><span class="feedback-key">Observations &amp; feedback</span></div>
+    <div class="playback-controls" data-flow-controls hidden>
+      <button type="button" data-flow-pause>Pause</button>
+      <button type="button" data-flow-replay aria-label="Replay the control loop">↻ Replay</button>
     </div>
+  </div>
+  <div class="diagram-body" id="setup-wheeled" role="tabpanel" aria-labelledby="setup-tab-wheeled" data-setup-panel="wheeled">
     <div class="flow-view">
       <svg viewBox="0 0 660 430" role="img" aria-labelledby="device-flow-title device-flow-description">
         <title id="device-flow-title">Camera observations become coordinated robot actions</title>
-        <desc id="device-flow-description">Cameras send observations to the agent, which computes a target position and runs a Kinex graph that sends an arm motion command. The arm reaches the object and the gripper closes. Images, state, and execution results from the devices return to the agent. The animation illustrates one continuous control loop.</desc>
+        <desc id="device-flow-description">Cameras send observations to the agent, which computes a target position and runs a program with exec that sends an arm motion command. The arm reaches the object and the gripper closes. Images, state, and execution results from the devices return to the agent. The animation illustrates one continuous control loop.</desc>
         <defs>
           <marker id="device-feedback-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="feedback-arrow" /></marker>
           <marker id="device-command-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="command-arrow" /></marker>
@@ -52,7 +146,7 @@ const feedback = [
           <text x="42" y="218" class="agent-activity" data-agent-activity>Reads camera observations</text>
           <path d="M24 239H214" class="agent-divider" />
           <text x="42" y="259" class="kinex-label">Kinex</text>
-          <text x="42" y="276" class="agent-subtitle">Submits graphs, reads results</text>
+          <text x="42" y="276" class="agent-subtitle">Runs programs, reads results</text>
           <circle cx="193" cy="191" r="3" class="agent-indicator" />
         </g>
         <g transform="translate(300 0) scale(.77)">
@@ -116,49 +210,142 @@ const feedback = [
           {feedback.map(([id]) => <circle r="3" data-flow-packet={`return-${id}`} class="feedback-packet" />)}
         </g>
       </svg>
+      <p class="flow-summary" data-flow-summary>Camera observations → target position → arm motion → grasp → feedback</p>
     </div>
-    <figcaption class="flow-summary" data-flow-summary>Cameras stream images and depth to the agent.</figcaption>
-  </figure>
-
-  <aside class="device-rail" aria-label="Robot devices">
-    <ul class="device-list">
-      {devices.map((device, i) => (
-        <li>
-          <button type="button" class:list={['device-row', { 'is-selected': i === 0 }]} data-device-select={device.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-            <span class="sig-dot" aria-hidden="true"><i></i></span>
-            <span class="dev-name">{device.name}</span>
-            <span class="dev-type">{device.type}</span>
-            <span class="dev-detail">{device.detail}</span>
+    <aside class="device-bank" aria-label="Robot devices">
+      <div class="bank-title">Devices <span>9 interfaces</span></div>
+      <div class="device-list">
+        {devices.map((device, i) => (
+          <button type="button" class:list={['device-chip', { 'is-selected': i === 0 }]} data-device-select={device.id} data-device-detail={device.detail} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="inspect-wheeled">
+            <span>{device.name}</span><small>{device.type}</small>
           </button>
-        </li>
-      ))}
-    </ul>
-  </aside>
-</div>
+        ))}
+      </div>
+      <p class="device-inspection" id="inspect-wheeled" aria-live="polite"><strong data-device-name>{devices[0].name}.</strong> <span data-device-description>{devices[0].detail}</span></p>
+    </aside>
+  </div>
+  {rigPanels.map(rig => (
+    <div class="diagram-body" id={`setup-${rig.id}`} role="tabpanel" aria-labelledby={`setup-tab-${rig.id}`} data-setup-panel={rig.id} data-timeline={rig.timeline} data-activity={rig.activity} hidden>
+      <div class="flow-view">
+        <svg viewBox="0 0 660 430" role="img" aria-label={`${rig.tab}: ${rig.devices.map(d => d.name.toLowerCase()).join(', ')}. ${rig.about}`}>
+          <defs>
+            <marker id={`rig-${rig.id}-obs`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="feedback-arrow" /></marker>
+            <marker id={`rig-${rig.id}-cmd`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="command-arrow" /></marker>
+          </defs>
+          <rect x="262" y="80" width="378" height="264" rx="10" class="rig-stage" />
+          <text x="276" y="100" class="stage-label">{rig.devices.length} devices</text>
+          <g class="flow-lines">
+            <path d={rigFlow.observe} class="rig-path" marker-end={`url(#rig-${rig.id}-obs)`} />
+            <path d={rigFlow.observe} class="rig-hot is-feedback" opacity="0"><animate attributeName="opacity" {...rig.flow.observe.lit} /></path>
+            <text x="282" y="32" text-anchor="middle" class="flow-label">Images</text>
+            <path d={rigFlow.command} class="rig-path" marker-end={`url(#rig-${rig.id}-cmd)`} />
+            <path d={rigFlow.command} class="rig-hot is-command" opacity="0"><animate attributeName="opacity" {...rig.flow.command.lit} /></path>
+            <text x="237" y="216" text-anchor="middle" class="flow-label">Program</text>
+            <path d={rigFlow.results} class="rig-path" marker-end={`url(#rig-${rig.id}-obs)`} />
+            <path d={rigFlow.results} class="rig-hot is-feedback" opacity="0"><animate attributeName="opacity" {...rig.flow.results.lit} /></path>
+            <text x="282" y="412" text-anchor="middle" class="flow-label">Measured state · execution results</text>
+          </g>
+          <g class="agent-node">
+            <rect x="24" y="168" width="190" height="118" rx="7" class="agent-box" />
+            <text x="42" y="195" class="agent-title">Agent</text>
+            <text x="42" y="218" class="agent-activity" data-agent-activity>{rig.activity}</text>
+            <path d="M24 239H214" class="agent-divider" />
+            <text x="42" y="259" class="kinex-label">Kinex</text>
+            <text x="42" y="276" class="agent-subtitle">Runs programs, reads results</text>
+            <circle cx="193" cy="191" r="3" class="agent-indicator" />
+          </g>
+          <g transform="translate(238.6 89.4) scale(.87)"><Scene kind={rig.id} /></g>
+          <g aria-hidden="true">
+            {(['command', 'results', 'observe'] as const).map(key => (
+              <circle r="4" class={key === 'command' ? 'command-packet' : 'feedback-packet'} opacity="0">
+                <animateMotion path={rigFlow[key]} {...rig.flow[key].motion} />
+                <animate attributeName="opacity" {...rig.flow[key].show} />
+              </circle>
+            ))}
+          </g>
+        </svg>
+        <p class="flow-summary">{rig.about}</p>
+      </div>
+      <aside class="device-bank" aria-label={`${rig.tab} devices`}>
+        <div class="bank-title">Devices <span>{rig.devices.length} interfaces</span></div>
+        <div class="device-list">
+          {rig.devices.map(device => (
+            <button type="button" class="device-chip" data-device-select={device.id} data-device-detail={device.detail ?? typeDetail[device.type]} aria-pressed="false" aria-controls={`inspect-${rig.id}`}>
+              <span>{device.name}</span><small>{device.type}</small>
+            </button>
+          ))}
+        </div>
+        <p class="device-inspection" id={`inspect-${rig.id}`} aria-live="polite"><strong data-device-name>Pick a device</strong> <span data-device-description>to see what it exposes to programs.</span></p>
+      </aside>
+    </div>
+  ))}
+</figure>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-device-diagram]').forEach(diagram => {
-    const deviceButtons = [...diagram.querySelectorAll<HTMLButtonElement>('[data-device-select]')];
-    const parts = [...diagram.querySelectorAll<SVGGElement>('[data-robot-device]')];
+    const tabs = [...diagram.querySelectorAll<HTMLButtonElement>('[data-setup-tab]')];
+    const panels = [...diagram.querySelectorAll<HTMLElement>('[data-setup-panel]')];
+    const setupLabel = diagram.querySelector<HTMLElement>('[data-setup-caption]')!;
+    const controls = diagram.querySelector<HTMLElement>('[data-flow-controls]')!;
     const pause = diagram.querySelector<HTMLButtonElement>('[data-flow-pause]')!;
     const replay = diagram.querySelector<HTMLButtonElement>('[data-flow-replay]')!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const activity = diagram.querySelector<SVGTextElement>('[data-agent-activity]')!;
-    const summary = diagram.querySelector<HTMLElement>('[data-flow-summary]')!;
-    const movingArm = [...diagram.querySelectorAll<SVGPathElement>('[data-moving-arm]')];
-    const elbows = [...diagram.querySelectorAll<SVGCircleElement>('[data-moving-elbow]')];
-    const wrist = diagram.querySelector<SVGCircleElement>('[data-moving-wrist]')!;
-    const gripper = diagram.querySelector<SVGGElement>('[data-moving-gripper]')!;
-    const camera = diagram.querySelector<SVGGElement>('[data-moving-camera]')!;
-    const leftFinger = diagram.querySelector<SVGPathElement>('[data-moving-finger="left"]')!;
-    const rightFinger = diagram.querySelector<SVGPathElement>('[data-moving-finger="right"]')!;
-    const packets = [...diagram.querySelectorAll<SVGCircleElement>('[data-flow-packet]')].map(dot => {
+    const loop = diagram.querySelector<HTMLElement>('[data-setup-panel="wheeled"]')!;
+    // The other panels animate with SMIL; each svg is its own timeline to pause or rewind.
+    const rigs = new Map(panels.filter(panel => panel !== loop).map(panel => [panel.dataset.setupPanel!, panel.querySelector<SVGSVGElement>('svg')!]));
+    // Each setup's phases (from data/rig-timelines) say what the agent is doing and which devices
+    // are lit; reading the svg's own clock keeps them in step with its SMIL motion.
+    type Phase = [number, number, string, string[]];
+    const rigPhases = new Map(panels.filter(panel => panel !== loop).map(panel => {
+      const { dur, phases } = JSON.parse(panel.dataset.timeline!) as { dur: number; phases: Phase[] };
+      return [panel.dataset.setupPanel!, {
+        dur, phases, idle: panel.dataset.activity!,
+        activity: panel.querySelector<SVGTextElement>('[data-agent-activity]')!,
+        lit: [...panel.querySelectorAll<HTMLElement | SVGElement>('[data-robot-device], [data-device-select]')],
+      }];
+    }));
+    let rigPhase = -2;
+    const rigLabels: Record<string, string> = { observe: 'Reads camera images', feedback: 'Checks device feedback', reset: 'Ready for the next action' };
+    const showRigPhase = (id: string, index: number) => {
+      const rig = rigPhases.get(id)!;
+      if (index === rigPhase) return;
+      rigPhase = index;
+      const [, , flow, ids] = rig.phases[index] ?? [0, 0, 'reset', []];
+      diagram.dataset.flow = flow;
+      rig.activity.textContent = rigLabels[flow] ?? rig.idle;
+      rig.lit.forEach(node => node.classList.toggle('is-flowing', ids.includes((node.dataset.robotDevice ?? node.dataset.deviceSelect)!)));
+    };
+    const clearRigPhase = () => {
+      rigPhase = -2;
+      rigPhases.forEach(rig => { rig.activity.textContent = rig.idle; rig.lit.forEach(node => node.classList.remove('is-flowing')); });
+    };
+    const drawRig = () => {
+      const rig = rigPhases.get(active)!;
+      const t = rigs.get(active)!.getCurrentTime() % rig.dur;
+      showRigPhase(active, rig.phases.findIndex(([a, b]) => t >= a && t < b));
+    };
+    const STILL = 2.2; // a reduced-motion pose: arms reached, grippers closed
+    let active = 'wheeled', paused = false, visible = false;
+
+    // The wheeled dual-arm control loop, drawn frame by frame.
+    const parts = [...loop.querySelectorAll<SVGGElement>('[data-robot-device]')];
+    const loopButtons = [...loop.querySelectorAll<HTMLButtonElement>('[data-device-select]')];
+    const activity = loop.querySelector<SVGTextElement>('[data-agent-activity]')!;
+    const summary = loop.querySelector<HTMLElement>('[data-flow-summary]')!;
+    const movingArm = [...loop.querySelectorAll<SVGPathElement>('[data-moving-arm]')];
+    const elbows = [...loop.querySelectorAll<SVGCircleElement>('[data-moving-elbow]')];
+    const wrist = loop.querySelector<SVGCircleElement>('[data-moving-wrist]')!;
+    const gripper = loop.querySelector<SVGGElement>('[data-moving-gripper]')!;
+    const camera = loop.querySelector<SVGGElement>('[data-moving-camera]')!;
+    const leftFinger = loop.querySelector<SVGPathElement>('[data-moving-finger="left"]')!;
+    const rightFinger = loop.querySelector<SVGPathElement>('[data-moving-finger="right"]')!;
+    const packets = [...loop.querySelectorAll<SVGCircleElement>('[data-flow-packet]')].map(dot => {
       const key = dot.dataset.flowPacket!;
-      const path = diagram.querySelector<SVGPathElement>(`[data-flow-path="${key}"]`)!;
+      const path = loop.querySelector<SVGPathElement>(`[data-flow-path="${key}"]`)!;
       return { key, dot, path, length: path.getTotalLength() };
     });
-    const feedbackIds = deviceButtons.map(button => button.dataset.deviceSelect!);
-    let elapsed = 0, paused = false, visible = false, frame = 0, lastTime = 0, lastAction = '';
+    const feedbackIds = loopButtons.map(button => button.dataset.deviceSelect!);
+    let elapsed = 0, frame = 0, lastTime = 0, lastAction = '';
     const clamp = (n: number) => Math.max(0, Math.min(1, n));
     const ease = (n: number) => { const x = clamp(n); return x * x * (3 - 2 * x); };
     const setPoint = (node: SVGCircleElement, x: number, y: number) => { node.setAttribute('cx', String(x)); node.setAttribute('cy', String(y)); };
@@ -178,17 +365,17 @@ const feedback = [
       if (action !== lastAction) {
         lastAction = action; diagram.dataset.flow = action;
         const labels: Record<string, [string, string]> = {
-          observe: ['Reads camera observations', 'Cameras stream images and depth to the agent.'],
-          compute: ['Computes target position', 'Estimates the target pose and plans the approach.'],
-          move: ['Submits a motion graph', 'exec sends the motion command; the arm approaches the target.'],
-          grasp: ['Commands the grasp', 'Closes the gripper once the arm reaches the target.'],
-          feedback: ['Checks device feedback', 'Fresh images, measured state, and results return to the agent.'],
-          reset: ['Ready for the next step', 'Feedback closes the loop for the next graph.'],
+          observe: ['Reads camera observations', 'Cameras send images and depth to the agent.'],
+          compute: ['Computes target position', 'The agent estimates the target position and plans the approach.'],
+          move: ['Runs a motion program', 'The program sends the motion command; the arm moves toward the target.'],
+          grasp: ['Commands the grasp', 'The gripper closes after the arm reaches the target.'],
+          feedback: ['Checks device feedback', 'Images, measured state, and execution results return to the agent.'],
+          reset: ['Ready for the next action', 'The agent uses the feedback to decide what to do next.'],
         };
         activity.textContent = labels[action][0]; summary.textContent = labels[action][1];
-        const active = action === 'observe' ? ['head-camera', 'left-camera', 'right-camera'] : action === 'move' ? ['right-arm'] : action === 'grasp' ? ['right-gripper'] : action === 'feedback' ? feedbackIds : [];
-        parts.forEach(part => part.classList.toggle('is-flowing', active.includes(part.dataset.robotDevice!)));
-        deviceButtons.forEach(button => button.classList.toggle('is-flowing', active.includes(button.dataset.deviceSelect!)));
+        const flowing = action === 'observe' ? ['head-camera', 'left-camera', 'right-camera'] : action === 'move' ? ['right-arm'] : action === 'grasp' ? ['right-gripper'] : action === 'feedback' ? feedbackIds : [];
+        parts.forEach(part => part.classList.toggle('is-flowing', flowing.includes(part.dataset.robotDevice!)));
+        loopButtons.forEach(button => button.classList.toggle('is-flowing', flowing.includes(button.dataset.deviceSelect!)));
       }
       packets.forEach(({ key, dot, path, length }, index) => {
         let progress = -1;
@@ -202,67 +389,101 @@ const feedback = [
       });
     };
     const tick = (now: number) => {
-      if (lastTime) elapsed += Math.min((now - lastTime) / 1000, .1);
-      lastTime = now; draw(elapsed); frame = requestAnimationFrame(tick);
+      if (active === 'wheeled') {
+        if (lastTime) elapsed += Math.min((now - lastTime) / 1000, .1);
+        lastTime = now; draw(elapsed);
+      } else drawRig();
+      frame = requestAnimationFrame(tick);
     };
+    const restart = () => {
+      if (active === 'wheeled') { elapsed = 0; lastAction = ''; draw(0); }
+      else { rigs.get(active)!.setCurrentTime(motion.matches ? STILL : 0); clearRigPhase(); if (motion.matches) delete diagram.dataset.flow; }
+    };
+
     const updatePlayback = () => {
       cancelAnimationFrame(frame); lastTime = 0;
       const running = !paused && visible && !document.hidden && !motion.matches;
       diagram.dataset.running = String(running); pause.textContent = paused ? 'Play' : 'Pause';
-      diagram.querySelector<HTMLElement>('[data-flow-controls]')!.hidden = motion.matches;
+      controls.hidden = motion.matches;
       if (running) frame = requestAnimationFrame(tick);
+      rigs.forEach((svg, id) => { if (running && id === active) svg.unpauseAnimations(); else svg.pauseAnimations(); });
     };
     pause.addEventListener('click', () => { paused = !paused; updatePlayback(); });
-    replay.addEventListener('click', () => { elapsed = 0; paused = false; draw(0); updatePlayback(); });
-    const selectDevice = (id: string) => {
-      deviceButtons.forEach(other => {
-        const active = other.dataset.deviceSelect === id;
-        other.classList.toggle('is-selected', active);
-        other.setAttribute('aria-pressed', String(active));
-      });
-      parts.forEach(part => part.classList.toggle('is-selected', part.dataset.robotDevice === id));
-      paused = true; updatePlayback();
-    };
-    deviceButtons.forEach(button => button.addEventListener('click', () => selectDevice(button.dataset.deviceSelect!)));
-    parts.forEach(part => {
-      part.style.cursor = 'pointer';
-      part.addEventListener('click', () => selectDevice(part.dataset.robotDevice!));
+    replay.addEventListener('click', () => { paused = false; restart(); updatePlayback(); });
+
+    // Picking a device lights it up in the drawing and explains what it exposes.
+    panels.forEach(panel => {
+      const buttons = [...panel.querySelectorAll<HTMLButtonElement>('[data-device-select]')];
+      const devices = [...panel.querySelectorAll<SVGElement>('[data-robot-device]')];
+      const name = panel.querySelector<HTMLElement>('[data-device-name]')!;
+      const description = panel.querySelector<HTMLElement>('[data-device-description]')!;
+      const choose = (button: HTMLButtonElement) => {
+        buttons.forEach(other => { other.classList.toggle('is-selected', other === button); other.setAttribute('aria-pressed', String(other === button)); });
+        devices.forEach(part => part.classList.toggle('is-selected', part.dataset.robotDevice === button.dataset.deviceSelect));
+        name.textContent = button.querySelector('span')!.textContent + '.';
+        description.textContent = button.dataset.deviceDetail!;
+      };
+      buttons.forEach(button => button.addEventListener('click', () => {
+        choose(button);
+        if (panel === loop) { paused = true; updatePlayback(); }
+      }));
     });
+
+    const select = (tab: HTMLButtonElement) => {
+      if (tab.dataset.setupTab === active) return;
+      active = tab.dataset.setupTab!;
+      tabs.forEach(other => { const on = other === tab; other.setAttribute('aria-selected', String(on)); other.tabIndex = on ? 0 : -1; });
+      panels.forEach(panel => { panel.hidden = panel.dataset.setupPanel !== active; });
+      setupLabel.textContent = tab.dataset.setupLabel!;
+      diagram.dataset.setup = active;
+      // Flow state colours the shared agent styles; each tab sets its own as it plays.
+      delete diagram.dataset.flow;
+      const strip = tab.parentElement!;
+      const left = tab.offsetLeft, right = left + tab.offsetWidth;
+      if (left < strip.scrollLeft) strip.scrollTo({ left: left - 8, behavior: 'smooth' });
+      else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: right - strip.clientWidth + 8, behavior: 'smooth' });
+      paused = false; restart(); updatePlayback();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', event => {
+        const next = event.key === 'ArrowRight' ? (i + 1) % tabs.length : event.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+        if (next < 0) return;
+        event.preventDefault(); select(tabs[next]); tabs[next].focus();
+      });
+    });
+
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updatePlayback(); }, { threshold: .15 }).observe(diagram);
     document.addEventListener('visibilitychange', updatePlayback);
-    motion.addEventListener('change', () => { elapsed = 0; draw(0); updatePlayback(); });
+    motion.addEventListener('change', () => { restart(); updatePlayback(); });
     draw(0); updatePlayback();
   });
 </script>
 
 <style>
-  .device-showcase {
-    --signal: var(--accent);
-    --c: var(--devices);
-    display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
-    gap: clamp(20px, 2.2vw, 30px); align-items: stretch;
-  }
-  .device-showcase[data-flow='observe'], .device-showcase[data-flow='feedback'] { --signal: var(--ok); }
+  .device-diagram { --signal: var(--accent); max-width: 860px; margin: 0 auto; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); overflow: hidden; }
+  .device-diagram[data-flow='observe'], .device-diagram[data-flow='feedback'] { --signal: var(--ok); }
   [hidden] { display: none !important; }
-  .device-stage {
-    margin: 0; min-width: 0; display: flex; flex-direction: column;
-    border: 1px solid var(--rule); border-radius: 14px;
-    background: var(--panel); overflow: hidden; box-shadow: var(--shadow);
-  }
-  .diagram-top {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 38px;
-    padding: 6px 14px; border-bottom: 1px solid var(--rule); background: var(--bg-2);
-  }
-  .diagram-label { color: var(--ink-2); font: 11.5px var(--font-mono); letter-spacing: var(--tracking); }
-  .diagram-label b { color: var(--devices); font-weight: 700; margin-right: 5px; }
-  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 11px; color: var(--ink-2); }
-  .legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: currentColor; vertical-align: 1px; }
+  .setup-tabs { position: relative; display: flex; gap: 2px; padding: 8px 10px 0; background: var(--bg-2); box-shadow: inset 0 -1px var(--rule); overflow-x: auto; scrollbar-width: none; }
+  .setup-tabs::-webkit-scrollbar { display: none; }
+  .setup-tab { position: relative; flex: none; display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 13px 9px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--ink-3); font: 500 12.5px var(--font-body); white-space: nowrap; cursor: pointer; transition: color 150ms ease, background 150ms ease; }
+  .setup-tab small { color: var(--ink-3); font: 10px var(--font-mono); opacity: .8; }
+  .setup-tab:hover { color: var(--ink); background: color-mix(in srgb, var(--panel) 45%, transparent); }
+  .setup-tab[aria-selected='true'] { color: var(--ink); background: var(--panel); border-color: var(--rule); }
+  .setup-tab[aria-selected='true']::before { content: ''; position: absolute; inset: -1px -1px auto; height: 2px; border-radius: 6px 6px 0 0; background: var(--accent); }
+  .setup-tab[aria-selected='true'] small { color: var(--accent-ink); opacity: 1; }
+  .setup-tab:focus-visible { outline-offset: -3px; }
+  .diagram-top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--rule); }
+  .diagram-label { color: var(--ink-2); font: 11px var(--font-mono); }
+  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 10px; }
+  .legend span::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; margin-right: 5px; background: currentColor; }
   .command-key { color: var(--accent-ink); } .feedback-key { color: var(--ok); }
   .playback-controls { display: flex; gap: 6px; }
-  .playback-controls button { border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; background: var(--panel); color: var(--ink-2); font: 11.5px var(--font-body); cursor: pointer; }
-  .playback-controls button:hover { color: var(--ink); border-color: var(--rule-2); }
-  .flow-view { min-width: 0; flex: 1; display: flex; align-items: center; padding: 8px 14px 4px; }
-  svg { display: block; width: 100%; max-height: 390px; height: auto; margin: 0 auto; }
+  .playback-controls button { border: 1px solid var(--rule); border-radius: 4px; padding: 3px 7px; background: var(--bg); color: var(--ink-2); font: 11px var(--font-body); cursor: pointer; }
+  .diagram-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; }
+  .flow-view { min-width: 0; padding: 8px 8px 12px; }
+  svg { display: block; width: 100%; height: auto; }
   .flow-path, .feedback-branch { fill: none; stroke-width: 1.3; stroke: var(--rule-2); }
   .observation-path, .return-path { marker-end: url(#device-feedback-arrow); }
   .command-path { marker-end: url(#device-command-arrow); }
@@ -300,118 +521,41 @@ const feedback = [
   .target-reticle { fill: none; stroke: var(--ok); stroke-width: 1.5; opacity: 0; }
   [data-flow='compute'] .target-reticle { opacity: 1; }
   .packets circle { opacity: 0; }
+  .rig-stage { fill: color-mix(in srgb, var(--bg-2) 50%, var(--panel)); stroke: var(--rule); }
+  .stage-label { font: 10px var(--font-mono); fill: var(--ink-3); }
+  .rig-path, .rig-hot { fill: none; stroke-width: 1.3; stroke: var(--rule-2); }
+  .rig-hot.is-feedback { stroke: var(--ok); } .rig-hot.is-command { stroke: var(--accent); }
   .feedback-packet { fill: var(--ok); } .command-packet { fill: var(--accent); }
-  .flow-summary {
-    margin: 0; padding: 9px 14px; border-top: 1px solid var(--rule);
-    font-size: 13px; line-height: 1.5; color: var(--ink-2);
+  .flow-summary { margin: 0 12px; min-height: 3em; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+  .device-bank { align-self: stretch; border-left: 1px solid var(--rule); padding: 14px 12px 12px; }
+  .bank-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+  .bank-title span { color: var(--ink-3); font-size: 10px; font-weight: 400; }
+  .device-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .device-chip { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; min-width: 0; border: 1px solid var(--rule); border-radius: 4px; padding: 6px; background: var(--bg); color: var(--ink-2); cursor: pointer; font: 11px/1.35 var(--font-body); }
+  .device-chip small { flex-shrink: 0; color: var(--ink-3); font: 9px var(--font-mono); }
+  .device-chip:hover, .device-chip.is-selected { border-color: var(--accent); }
+  .device-chip.is-flowing { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 6%, var(--panel)); }
+  .device-inspection { font-size: 11px; line-height: 1.6; color: var(--ink-2); margin: 14px 0 0; }
+  .device-inspection strong { color: var(--ink); font-weight: 600; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (max-width: 900px) {
+    .setup-tabs { mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
   }
-  .device-rail { min-width: 0; display: flex; }
-  .device-list {
-    position: relative; list-style: none; margin: 0; padding: 0; flex: 1;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 1px;
-  }
-  .device-list::before {
-    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
-    border-radius: 999px; background: color-mix(in srgb, var(--ink) 8.5%, transparent); pointer-events: none;
-  }
-  :global(:root[data-theme='dark']) .device-list::before {
-    background: color-mix(in srgb, var(--ink) 12%, transparent);
-  }
-  .device-list li { display: flex; flex: 1; }
-  .device-list li:has(.device-row.is-selected) { flex: 1.5; }
-  .device-row {
-    position: relative;
-    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 3px 10px;
-    width: 100%; text-align: left; padding: 4px 12px 4px 18px; font: inherit; color: inherit; cursor: pointer;
-    background: transparent; border: 0; border-radius: 0 10px 10px 0;
-    transition: background 180ms ease, color 150ms ease;
-  }
-  .device-row::before {
-    content: ''; position: absolute; left: -0.5px; top: 0; bottom: 0; width: 2px;
-    border-radius: 999px; background: color-mix(in srgb, var(--c) 50%, var(--panel));
-    opacity: 0; transform: scaleY(0.45);
-    transition: opacity 180ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1), background 180ms ease;
-  }
-  .sig-dot {
-    display: inline-grid; place-items: center; width: 16px; height: 16px;
-  }
-  .sig-dot i {
-    width: 6px; height: 6px; border-radius: 50%; background: var(--rule-2);
-    transition: background 150ms, box-shadow 150ms;
-  }
-  .dev-name { font-size: 14px; line-height: 1.3; letter-spacing: -0.015em; font-weight: 500; color: var(--ink-2); transition: color 150ms; }
-  .dev-type {
-    padding: 2px 7.5px; border-radius: 999px; border: 1px solid transparent;
-    font: 10.5px/1.3 var(--font-mono); color: var(--ink-3); background: transparent;
-    white-space: nowrap; text-align: right; transition: background 150ms, color 150ms, border-color 150ms;
-  }
-  .dev-detail { display: none; grid-column: 2 / -1; font-size: 12.8px; line-height: 1.42; color: var(--ink-2); padding: 1px 0 2px; }
-  .device-row:hover {
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.52) 0%, rgb(255 255 255 / 0) 88%);
-  }
-  :global(:root[data-theme='dark']) .device-row:hover {
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.035) 0%, transparent 88%);
-  }
-  .device-row:hover::before { opacity: 0.3; transform: scaleY(0.7); background: var(--ink-3); }
-  .device-row:hover .dev-name { color: var(--ink); }
-  .device-row.is-flowing::before { opacity: 0.32; transform: scaleY(0.74); background: color-mix(in srgb, var(--signal) 50%, var(--panel)); }
-  .device-row.is-flowing .sig-dot i {
-    background: color-mix(in srgb, var(--signal) 78%, var(--panel));
-    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--signal) 14%, transparent);
-  }
-  .device-row.is-flowing .dev-type { color: var(--signal); }
-  .device-row.is-selected {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--c) 3%, rgb(255 255 255 / 0.68)) 0%,
-      rgb(255 255 255 / 0.36) 48%,
-      rgb(255 255 255 / 0) 92%
-    );
-    padding-block: 7px;
-  }
-  :global(:root[data-theme='dark']) .device-row.is-selected {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--c) 8%, transparent) 0%,
-      color-mix(in srgb, var(--c) 2.5%, transparent) 50%,
-      transparent 92%
-    );
-  }
-  .device-row.is-selected::before {
-    opacity: 1; transform: scaleY(1);
-    background: color-mix(in srgb, var(--c) 50%, var(--panel));
-  }
-  :global(:root[data-theme='dark']) .device-row.is-selected::before {
-    background: color-mix(in srgb, var(--c) 58%, transparent);
-  }
-  .device-row.is-selected .sig-dot i {
-    background: color-mix(in srgb, var(--c) 78%, var(--panel));
-    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--c) 15%, transparent);
-  }
-  .device-row.is-selected .dev-name { font-size: 14.5px; font-weight: 600; color: var(--ink); }
-  .device-row.is-selected .dev-type {
-    color: var(--c); font-weight: 500;
-    background: color-mix(in srgb, var(--c) 7%, #ffffff);
-    border-color: color-mix(in srgb, var(--c) 22%, transparent);
-  }
-  :global(:root[data-theme='dark']) .device-row.is-selected .dev-type {
-    background: color-mix(in srgb, var(--c) 14%, transparent);
-    border-color: color-mix(in srgb, var(--c) 28%, transparent);
-  }
-  .device-row.is-selected .dev-detail { display: block; }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
-  @media (max-width: 1100px) {
-    .device-showcase { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 22px; }
-  }
-  @media (max-width: 860px) {
-    .device-showcase { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .flow-summary { min-height: 3em; }
+  @media (max-width: 760px) {
+    .diagram-body { grid-template-columns: minmax(0, 1fr); }
+    .device-bank { border-left: 0; border-top: 1px solid var(--rule); padding: 14px 16px; }
+    .device-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .device-inspection { min-height: 3.2em; }
   }
   @media (max-width: 480px) {
-    .diagram-top { gap: 8px; padding: 8px 12px; }
+    .setup-tabs { padding: 6px 6px 0; }
+    .setup-tab { padding: 7px 10px 8px; font-size: 12px; gap: 5px; }
+    .diagram-top { gap: 10px; padding: 12px; }
     .diagram-label { flex-basis: 100%; }
-    .legend { margin-left: 0; gap: 10px; font-size: 10px; }
+    .legend { margin-left: 0; gap: 10px; font-size: 9px; }
     .playback-controls { margin-left: auto; }
-    .flow-view { padding: 8px 6px 4px; }
+    .flow-view { padding: 8px 2px 12px; }
+    .flow-summary { font-size: 11px; }
+    .device-bank { padding: 12px; }
   }
 </style>
