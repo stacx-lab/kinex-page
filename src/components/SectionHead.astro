@@ -1,45 +1,20 @@
 ---
-// Numbered section header for the landing page: index, optional label, title and an optional lead.
-interface Props { n: string; label?: string; title: string; id?: string }
-const { n, label, title, id } = Astro.props;
+// Section header for the landing page: a title and an optional lead, both flush left with the
+// figure below them.
+interface Props { title: string; id?: string }
+const { title, id } = Astro.props;
 ---
-<header class:list={['sh', { 'sh-inline': !label }]}>
-  {label ? (
-    <>
-      <p class="sh-k"><span class="sh-n">{n}</span><span class="label">{label}</span></p>
-      <h2 id={id}>{title}</h2>
-    </>
-  ) : (
-    <h2 id={id}><span class="sh-n">{n}</span><span class="sh-title">{title}</span></h2>
-  )}
+<header class="sh">
+  <h2 id={id}>{title}</h2>
   {Astro.slots.has('default') && <p class="sh-lead"><slot /></p>}
 </header>
 <style>
-  .sh { max-width: 820px; margin-bottom: 32px; }
-  .sh-inline { max-width: none; }
-  .sh-k { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
-  .sh-n {
-    font-family: var(--font-mono); font-size: 11px; font-weight: 400; line-height: 1.6; letter-spacing: 0.04em; color: var(--accent-ink);
-    padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px;
-    background: var(--accent-bg);
-  }
-  .sh-k::after { content: ''; flex: 0 0 48px; height: 1px; background: var(--rule-2); }
+  .sh { margin-bottom: 32px; }
   h2 {
     margin: 0; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.14; letter-spacing: -0.028em; font-weight: 600;
     text-wrap: balance;
   }
-  .sh-inline h2 {
-    display: flex; align-items: flex-start; gap: 0.36em;
-  }
-  .sh-title { min-width: 0; text-wrap: balance; }
-  h2 .sh-n {
-    flex-shrink: 0;
-    font-size: clamp(11px, 0.36em, 14px);
-    padding: 0.18em 0.64em;
-    margin-top: 0.58em;
-  }
-  .sh-lead { margin: 12px 0 0; max-width: 780px; color: var(--ink-2); font-size: 17px; line-height: 1.65; text-wrap: pretty; }
-  .sh-inline .sh-lead { max-width: 920px; }
+  .sh-lead { margin: 12px 0 0; max-width: 920px; color: var(--ink-2); font-size: 17px; line-height: 1.65; text-wrap: pretty; }
   .sh-lead :global(strong) { color: var(--ink); font-weight: 600; }
   .sh-lead :global(a) { text-decoration: underline; text-underline-offset: 3px; }
   .sh-lead :global(a:hover) { color: var(--accent); }

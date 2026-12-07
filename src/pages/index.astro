@@ -61,21 +61,21 @@ const paths = [
     </section>
 
     <section class="wrap sec" id="architecture" aria-labelledby="architecture-heading">
-      <SectionHead n="01" title="Three layers let a coding agent program any robot." id="architecture-heading">
+      <SectionHead title="Three layers let a coding agent program any robot." id="architecture-heading">
         <strong>Devices</strong> expose hardware, simulators and neural models as typed ROS 2 interfaces. The agent combines them in <strong>Python programs</strong> it runs with <code>exec</code>, and loads <strong>skills</strong> in Markdown when a task calls for know-how. Nothing is tied to one task or one robot.
       </SectionHead>
       <ArchDiagram />
     </section>
 
     <section class="wrap sec" id="devices" aria-labelledby="devices-heading">
-      <SectionHead n="02" title="A system of devices, not a monolithic robot." id="devices-heading">
+      <SectionHead title="A system of devices, not a monolithic robot." id="devices-heading">
         Arms, grippers, cameras, bases and neural models such as SAM 3 each become a named device. A program uses only the devices its task needs, so the same agent handles a single arm, a bimanual cell or a legged base carrying an arm.
       </SectionHead>
       <DeviceDiagram />
     </section>
 
     <section class="wrap sec" id="programs" aria-labelledby="programs-heading">
-      <SectionHead n="03" title="Every step is a small program the agent writes, runs and checks." id="programs-heading">
+      <SectionHead title="Write, run, check: every step is a program." id="programs-heading">
         There is no fixed command set. The agent writes a Python program, runs it with <code>exec</code>, and reads back numbers and fresh camera images to choose its next step, whether that is one careful move or both arms working in parallel.
       </SectionHead>
       <ExecEpisode />
@@ -88,7 +88,7 @@ const paths = [
     </section>
 
     <section class="wrap sec" id="environments" aria-labelledby="environments-heading">
-      <SectionHead n="04" title="One agent across simulation and real robots." id="environments-heading">
+      <SectionHead title="One agent across simulation and real robots." id="environments-heading">
         Simulated and real robots reach the agent as the same devices, so its programs and skills carry over. In simulation, <strong>Kinex-Sim</strong> turns eight public benchmarks into ready-made workspaces. On a real robot, <code>/onboarding</code> builds the devices from your SDKs and URDFs, and <code>/calibrate</code> measures the cameras and mounts.
       </SectionHead>
       <Environments />
@@ -97,14 +97,14 @@ const paths = [
     <VideoGallery />
 
     <section class="wrap sec" id="benchmark-results" aria-labelledby="benchmark-heading">
-      <SectionHead n="06" title="Zero-shot control, with no demonstrations or training." id="benchmark-heading">
+      <SectionHead title="Zero-shot: no demonstrations, no training." id="benchmark-heading">
         On RoboDojo's 42 bimanual tasks in Isaac Sim, each agent harness drives the robot with <span style="white-space: nowrap">GPT-6.2 Astra</span> and no privileged state. A curve follows one harness as its reasoning effort rises, so up and to the left is better; the dashed line is the performance–cost frontier{kinexFrontier && <>, and every run on it is Kinex</>}. With only joint targets and RGB cameras, Kinex <strong>Basic</strong> trails OpenRUA and uni-robot-agent, which ship hand-designed motion tools, at medium effort. It gains the most from reasoning, though: <strong>{sr('kinex-basic', 'xhigh')}</strong> at extra-high, above both ({sr('openrua', 'xhigh')} and {sr('uni-robot-agent', 'xhigh')}) at {cheaper('openrua')} and {cheaper('uni-robot-agent')} lower cost per episode. <a href={url('/docs/self-improvement/')}><strong>Code-as-Skill</strong></a> adds a library distilled from practice on RoboDojo tasks, lifting medium effort from {sr('kinex-basic', 'medium')} to <strong>{sr('kinex-cas', 'medium')}</strong> and reaching the best result, <strong>{sr('kinex-cas', 'xhigh')}</strong>. Trained end-to-end policies reach at most {e2eBest.toFixed(1)}%.
       </SectionHead>
       <BenchmarkFrontier />
     </section>
 
     <section class="wrap sec" id="physical-rsi" aria-labelledby="rsi-heading">
-      <SectionHead n="07" title="Self-improvement through the agent's own practice." id="rsi-heading">
+      <SectionHead title="Self-improvement through its own practice." id="rsi-heading">
         With <a href={url('/docs/self-improvement/')}><strong>Code-as-Skill</strong></a>, agents practice tasks in simulation, and a separate agent distills what worked into a shared library of Python tools and Markdown skills. Over {evolutionSetup.waves} rounds on RoboCasa, the library took a fresh agent in unseen kitchens from <strong>{libRate(versions[0])}</strong> to <strong>{libRate(versions[versions.length - 1])}</strong> success, in fewer turns.
       </SectionHead>
       <LibraryEvolution />
