@@ -1,13 +1,18 @@
 ---
-title: Run Code-as-Skill at scale
-description: Run a Code-as-Skill campaign with kinex code-as-skill — practise Kinex-Sim tasks in sandboxes and distill a versioned library of skills and kinex.lib code.
+title: Run self-improvement at scale
+description: Run self-improvement campaigns with kinex code-as-skill and kinex code-as-policy — practise Kinex-Sim tasks in sandboxes and distill a versioned library of skills and kinex.lib code, or one task program.
 group: Guides
 order: 60
-label: Run Code-as-Skill
-sources: ["docs/code-as-skill.md", "src/cli.ts", "src/code-as-skill/"]
+label: Run self-improvement
+sources: ["docs/code-as-skill.md", "docs/code-as-policy.md", "src/cli.ts", "src/campaign/", "src/code-as-skill/", "src/code-as-policy/"]
 ---
 
-`kinex code-as-skill` runs [Code-as-Skill](/docs/self-improvement/#code-as-skill): agents practise [Kinex-Sim](/docs/simulators/) tasks, and a distillation agent turns what they learn into a versioned library of skills and `kinex.lib` code that later attempts start from. Code-as-Policy has no command to run it yet.
+Two commands run [self-improvement](/docs/self-improvement/) as campaigns on [Kinex-Sim](/docs/simulators/) tasks:
+
+- `kinex code-as-skill` runs [Code-as-Skill](#code-as-skill): agents practise many tasks, and a distillation agent turns what they learn into a versioned library of skills and `kinex.lib` code that later attempts start from.
+- `kinex code-as-policy` runs [Code-as-Policy](#code-as-policy): agents practise one task until one program does it by itself, with no model in the loop.
+
+Both share one driver, sandbox and simulator handling, so they need the same setup.
 
 ## Before you start
 
@@ -18,7 +23,9 @@ sources: ["docs/code-as-skill.md", "src/cli.ts", "src/code-as-skill/"]
 | Python 3.10 or later as `python3` | The campaign's driver is a Python program |
 | A workspace folder | The campaign belongs to the nearest folder with a `.kinex`, else the current one |
 
-## 1. Write a campaign
+## Code-as-Skill
+
+### 1. Write a campaign
 
 A `campaign.json` names the tasks to practise and the models that do the work. A **worker** is the agent that practises one episode; the **principal** is the distillation agent that reads the finished trials and writes the next version:
 
@@ -63,7 +70,7 @@ Only `tasks`, `worker.model` and `principal.model` are required; every other fie
 
 A task may also be an object that runs one Kinex-Sim task under a name of its own, for example to give two copies of a task separate starting states. See [docs/code-as-skill.md](https://github.com/stacx-lab/kinex/blob/main/docs/code-as-skill.md#tasks).
 
-## 2. Run it
+### 2. Run it
 
 ```bash
 kinex code-as-skill run campaign.json    # run until the campaign ends
@@ -81,7 +88,7 @@ What happens during a campaign:
 
 The campaign ends when every task is solved, a budget or the deadline is reached, or nothing more can start.
 
-## 3. Install a version
+### 3. Install a version
 
 ```bash
 kinex code-as-skill install V3                                # skills/ and lib/ into .kinex/
@@ -91,3 +98,61 @@ kinex code-as-skill install V3 --task robodojo/stack-bowls    # plus that task's
 A version is a `skills/` folder, starting with a `playbook` skill, and a `lib/` of Python modules. Installing copies them into the workspace's `.kinex/`, where the agent uses them like [skills you wrote](/docs/writing-skills/) and [library functions you saved](/docs/programs/#the-function-library). A campaign doesn't evaluate its versions: install one into a fresh workspace and evaluate it there. Because simulated and physical workspaces [line up](/docs/real-sim-alignment/), a library distilled in simulation transfers better to a calibrated robot.
 
 Everything a campaign writes is under `.kinex/code-as-skill/`: its `campaign.json`, `driver.log`, the published `libraries/V<n>/`, and every trial and distillation session.
+
+## Code-as-Policy
+
+`kinex code-as-policy` practises **one** Kinex-Sim task over the episodes of a few seeds until one program does it by itself: `.kinex/programs/policy.py`, which `/exec` runs from the start of a fresh episode.
+
+### Write a one-task campaign
+
+```json
+{
+  "task": "robodojo/stack-bowls",
+  "worker": { "model": "<provider/model>", "thinking": "high", "timeoutS": 2400 },
+  "episodes": { "seeds": [0, 1, 2], "holdout": [7, 8] },
+  "policy": { "rounds": 3, "workers": 2 }
+}
+```
+
+Only `task` and `worker.model` are required; every other field has a default.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `task` | Required | The one [Kinex-Sim](/docs/simulators/) task to practise. |
+| `worker.model` | Required | The workers' model, as `provider/model`. |
+| `worker.thinking` | None | How much the workers think, with the same levels as for Code-as-Skill. |
+| `worker.timeoutS` | `3600` | Wall-clock seconds a worker gets for one trial. |
+| `episodes.seeds` | `[0, 1, 2]` | Every program is run by itself on each of these seeds; a round's workers practise on them in turn. |
+| `episodes.holdout` | `[]` | Seeds that no worker practises on and no program is chosen by. The best program is run on them at the end. |
+| `program.timeoutS` | `1800` | Wall-clock seconds a program gets when it runs by itself. |
+| `sim.command`, `sim.launch`, `sim.gpus`, `sim.rampS` | As for Code-as-Skill | How Kinex-Sim is run, and on which GPUs. |
+| `capacity` | One per GPU | How many episodes run at once, trials and evaluations together. |
+| `policy.rounds` | `2` | Rounds of practice. |
+| `policy.workers` | `2` | Trials in each round. |
+| `policy.cycleS` | `30` | Seconds between the driver's checks on the campaign. |
+
+### Run it and rank programs
+
+```bash
+kinex code-as-policy run campaign.json    # run until the campaign ends
+kinex code-as-policy status               # programs in rank, trials and cost
+kinex code-as-policy stop                 # stop the driver; --jobs stops its trials and evaluations too
+```
+
+As with Code-as-Skill, the command's process drives the campaign with no model in it, its jobs keep running if it stops, and running `run` again continues the campaign.
+
+1. **Practice.** A round is `policy.workers` trials. Each worker gets one fresh episode with the round's base program installed and a note of how that program did on every seed. If it leaves a different program or `kinex.lib` code, that becomes the next version: `P1`, `P2`, …. `P0` is what the workspace held when the campaign began.
+2. **Evaluate.** Every program that compiles is run by itself on every seed, in a fresh workspace and episode, through `/exec --timeout <program.timeoutS>`. No model is called; the simulator's verdict is the result.
+3. **Select.** Programs are ranked by the episodes they pass without a collision, then those they succeed in, then the simulator's mean reward, fewer collisions and the mean world time of their successes. The best program so far is the next round's base.
+4. **Hold out.** After the last round, the best program is run on the held-out seeds, and the campaign ends.
+
+### Install a program
+
+```bash
+kinex code-as-policy install P4                              # programs/, lib/, skills/ and memos/ into .kinex/
+kinex run '/exec --timeout 1800 .kinex/programs/policy.py'   # run it with no model
+```
+
+`status` names the best program. Installing copies its `programs/policy.py`, its `kinex.lib` modules, skills and memos into the workspace's `.kinex/`, replacing files of the same name. Run it with [`/exec`](/docs/slash-commands/) in a session, or from a shell as above.
+
+Everything a campaign writes is under `.kinex/code-as-policy/`: its `campaign.json`, `driver.log`, the programs `programs/P<n>/`, and every trial and evaluation.

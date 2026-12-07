@@ -37,7 +37,7 @@ Every command accepts `--project <path>` to target a specific Kinex-Sim checkout
 | `--execution-mode realtime\|stepped` | Pace physics with wall time or advance strictly on `world/wait` calls | `realtime` (`demo`: `stepped`) |
 | `--domain-id <n>` | Explicit `ROS_DOMAIN_ID`, 0–101. `setup` defaults to 0 while `launch` leases a free one from 1–99, so pass the same ID to both. | leased automatically |
 | `--seed <n>` | Episode scene and object placement seed | simulator default |
-| `--config <name>` | Alternative device configuration declared by the simulator | standard devices |
+| `--config <name>` | Alternative device configuration declared by the simulator; `default` names the standard devices | standard devices |
 | `--split pretrain\|target\|all` | Scene split for simulators that declare splits (`robocasa`) | all scenes |
 | `--layout-id <1-60>`, `--style-id <1-60>` | Explicit kitchen layout or style override (`robocasa`) | chosen by `--seed` |
 | `--early-stop` | End the episode immediately when the native evaluator reports task success or failure | run until the step limit in stepped mode, or until stopped |
@@ -74,7 +74,7 @@ Spectator streams render on separate off-screen targets so they never alter obse
 
 ### Device configurations
 
-Each simulator starts with its default devices; `--config <name>` swaps in another way of commanding or sensing them. Pass the same `--config` to `kinex-sim setup` and `kinex-sim launch` so the exported `.kinex/devices/` profiles match the live endpoints.
+Each simulator starts with its standard devices, which `--config default` also selects; `--config <name>` swaps in another way of commanding or sensing them. RoboDojo's and RoboCasa's standard devices are their `basic` configuration, so `--config basic` selects them too. Pass the same `--config` to `kinex-sim setup` and `kinex-sim launch` so the exported `.kinex/devices/` profiles match the live endpoints.
 
 | Simulator | `--config` | Control | Sensing and shipped library |
 | --- | --- | --- | --- |
@@ -82,15 +82,15 @@ Each simulator starts with its default devices; `--config <name>` swaps in anoth
 | `libero` | default | Joint trajectories, gripper fingers in metres | 2× RGB |
 | | `osc` | Flange `pose_target`, run by robosuite's `OSC_POSE` controller | 2× RGB |
 | `robotwin` | default | Joint trajectories, `0..1` grip | 3× RGB-D |
-| `robodojo` | default | Arm `move` (cuRobo IK, no path planning around objects), gripper `grasp` and `release` actions | 3× RGB, `kinex.lib.perception` |
-| | `basic` | Joint and grip targets on topics | 3× RGB |
-| | `depth` | As `basic` | 3× RGB-D |
+| `robodojo` | default (`basic`) | Arm `joint_target` and gripper `target` on topics | 3× RGB |
+| | `depth` | As default | 3× RGB-D |
+| | `goals` | Arm `move` (cuRobo IK, no path planning around objects), gripper `grasp` and `release` actions | 3× RGB, `kinex.lib.perception` |
 | | `hexashell` | HexaShell's goals: arm `move`, home and planning, gripper `grasp` and `release` | 3× RGB, `kinex.lib.arms` and `kinex.lib.perception` |
-| | `v10` | As `basic` | 3× RGB, a 16-module tool library and 7 skills |
-| `robocasa` | default | Arm `move`, gripper `grasp` and `release` actions, torso `joint_target`, base `Twist` | 3× RGB-D, `kinex.lib.perception` |
-| | `basic` | Arm and torso joint targets, grip targets, base `Twist` | 3× RGB-D |
+| | `v10` | As default | 3× RGB, a 16-module tool library and 7 skills |
+| `robocasa` | default (`basic`) | Arm and torso `joint_target` (robosuite's `JOINT_POSITION`), gripper `target`, base `Twist` | 3× RGB-D |
+| | `goals` | Arm `move` (upstream's `OSC_POSE`), gripper `grasp` and `release` actions, torso `joint_target`, base `Twist` | 3× RGB-D, `kinex.lib.perception` |
 | | `hexashell` | HexaShell's goals for the arm, gripper, base and torso | 3× RGB-D, `kinex.lib.kitchen` and `kinex.lib.perception` |
-| | `v10` | As `basic` | 3× RGB-D, `kinex.lib.kitchen` and 7 skills |
+| | `v10` | As default | 3× RGB-D, `kinex.lib.kitchen` and 7 skills |
 | `behavior` | default | Base `Twist`, joint trajectories, `-1..1` grip | 3× RGB-D |
 | `handson` | default | Arm `pose_target`, hand `joint_target` | 3× RGB; the lensed `head_camera` serves `project` and `unproject` |
 | `bidex` | default | Arm and hand `joint_target` | 3× RGB-D |

@@ -3,7 +3,7 @@ title: Self-improvement
 description: How Kinex practises tasks in simulation and distills what works into a task program (Code-as-Policy) or a reusable library of tools and skills (Code-as-Skill).
 group: Concepts
 order: 30
-sources: ["docs/code-as-skill.md", "paper: sections/system.tex"]
+sources: ["docs/code-as-skill.md", "docs/code-as-policy.md", "paper: sections/system.tex"]
 ---
 
 import SelfImproveFlow from '../../components/SelfImproveFlow.astro';
@@ -40,4 +40,4 @@ Code-as-Skill practises **many tasks** and builds what an agent needs to handle 
 3. **Backtest.** Each task that was solved in practice is retried once from a fresh start with Lₖ₊₁. A failure reopens the task for practice; a pass retires it.
 4. **Deploy.** **A coding agent is still needed.** It loads the relevant skills and decides which tools to call as each new observation comes in.
 
-Because simulated and physical workspaces [line up](/docs/real-sim-alignment/), task programs and libraries distilled in simulation transfer better to a calibrated robot. To start a run, see [Run Code-as-Skill](/docs/run-self-improvement/).
+Because simulated and physical workspaces [line up](/docs/real-sim-alignment/), task programs and libraries distilled in simulation transfer better to a calibrated robot. To start a run, see [Run self-improvement](/docs/run-self-improvement/).

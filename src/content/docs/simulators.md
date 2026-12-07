@@ -89,4 +89,4 @@ Each launch is a single episode with no reset service: stop the run and launch a
 - `kinex-sim launch --detach` returns once the task is ready and prints a run ID for `kinex-sim status`, `judge` and `stop`.
 - `kinex-sim launch --record DIR` records off-screen spectator views (`--record-type mp4`, `bag` or `both`).
 - `kinex-sim launch --seed N` pins scene placement. Pass the same seed to `kinex-sim setup`.
-- `kinex-sim launch --config NAME` switches device sets, such as LIBERO's `osc` or RoboCasa's `basic`. Pass the same config to `kinex-sim setup`.
+- `kinex-sim launch --config NAME` switches device sets, such as LIBERO's `osc` or RoboCasa's `goals`. Pass the same config to `kinex-sim setup`.

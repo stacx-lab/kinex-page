@@ -27,7 +27,7 @@ To restart a device after editing its profile or node, run `/unload` and then `/
 
 | Command | Does |
 | --- | --- |
-| `/exec <file.py> [name=value ...]` | Run a saved program without the model. Values are JSON when they parse, else text; one JSON object can replace the pairs. |
+| `/exec [--timeout <seconds>] <file.py> [name=value ...]` | Run a saved program without the model, with 120 s of wall time unless `--timeout` gives more. Values are JSON when they parse, else text; one JSON object can replace the pairs. |
 | `/lib [module[.function]]` | Browse the function library: modules, a module's functions or one signature |
 | `/visualize <target> [output.html]` | Render a program (`file.py` or `file.py:function`) or a library function (`module.function`) as an HTML flow chart |
 
