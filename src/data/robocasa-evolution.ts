@@ -2,7 +2,7 @@
 // Claude Opus 5.5 on the pretrain split grew one shared library; each frozen version (L0 is the empty
 // library) was then loaded into a fresh GPT-6.2 Astra agent at extra-high effort on all 50 target
 // tasks with two unseen seeds (100 episodes). Success and cost come from the Kinex Benchmark's trace
-// dataset (setups basic and v1-v10 at revision b5c8213); library size, turns and library calls per
+// dataset (setups basic and v1-v10 at revision 0e59893, unchanged since b5c8213); library size, turns and library calls per
 // episode from the report's figure data. The final size, 1,786 + 601 lines, matches kinex-sim's RoboCasa
 // v10 configuration (lib/kitchen.py and skills/).
 export interface LibraryVersion {
