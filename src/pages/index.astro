@@ -13,8 +13,22 @@ import BenchmarkFrontier from '../components/BenchmarkFrontier.astro';
 import LibraryEvolution from '../components/LibraryEvolution.astro';
 import SectionHead from '../components/SectionHead.astro';
 import { versions, evolutionSetup } from '../data/robocasa-evolution';
+import { robodojo, successRate, runAt, frontier, type Effort } from '../data/kinex-benchmark';
 import { site } from '../config';
 import { url } from '../lib/url';
+
+// RoboDojo reading, from the benchmark data: success rates to one decimal, cost ratios against Basic at extra-high.
+const run = (id: string, effort: Effort) => {
+  const r = runAt(robodojo, id, effort);
+  if (!r) throw new Error(`No ${effort} run for ${id} in the RoboDojo data`);
+  return r;
+};
+const sr = (id: string, effort: Effort) => `${successRate(run(id, effort)).toFixed(1)}%`;
+const cheaper = (id: string) => `${(run(id, 'xhigh').cost / run('kinex-basic', 'xhigh').cost).toFixed(1)}×`;
+const kinexFrontier = frontier(robodojo).every((f) => f.kinex);
+const e2eBest = Math.max(...(robodojo.reference?.policies ?? []).map((p) => p.success));
+// RoboCasa library versions: success to one decimal.
+const libRate = (v: { passed: number; episodes: number }) => `${((100 * v.passed) / v.episodes).toFixed(1)}%`;
 
 const paths = [
   { k: 'Try it in simulation', cmd: 'kinex-sim launch libero', body: 'Launch one of 892 tasks, open its exported workspace and hand the agent the instruction.', href: '/docs/simulators/', c: 'graph' },
@@ -84,14 +98,14 @@ const paths = [
 
     <section class="wrap sec" id="benchmark-results" aria-labelledby="benchmark-heading">
       <SectionHead n="06" title="Zero-shot control, with no demonstrations or training." id="benchmark-heading">
-        On RoboDojo's 42 bimanual tasks in Isaac Sim, each agent harness drives the robot with <span style="white-space: nowrap">GPT-6.2 Astra</span> and no privileged state. A curve follows one harness as its reasoning effort rises. Trained end-to-end policies reach at most 35%.
+        On RoboDojo's 42 bimanual tasks in Isaac Sim, each agent harness drives the robot with <span style="white-space: nowrap">GPT-6.2 Astra</span> and no privileged state. A curve follows one harness as its reasoning effort rises, so up and to the left is better; the dashed line is the performance–cost frontier{kinexFrontier && <>, and every run on it is Kinex</>}. With only joint targets and RGB cameras, Kinex <strong>Basic</strong> trails OpenRUA and uni-robot-agent, which ship hand-designed motion tools, at medium effort. It gains the most from reasoning, though: <strong>{sr('kinex-basic', 'xhigh')}</strong> at extra-high, above both ({sr('openrua', 'xhigh')} and {sr('uni-robot-agent', 'xhigh')}) at {cheaper('openrua')} and {cheaper('uni-robot-agent')} lower cost per episode. <a href={url('/docs/self-improvement/')}><strong>Code-as-Skill</strong></a> adds a library distilled from practice on RoboDojo tasks, lifting medium effort from {sr('kinex-basic', 'medium')} to <strong>{sr('kinex-cas', 'medium')}</strong> and reaching the best result, <strong>{sr('kinex-cas', 'xhigh')}</strong>. Trained end-to-end policies reach at most {e2eBest.toFixed(1)}%.
       </SectionHead>
       <BenchmarkFrontier />
     </section>
 
     <section class="wrap sec" id="physical-rsi" aria-labelledby="rsi-heading">
       <SectionHead n="07" title="Self-improvement through the agent's own practice." id="rsi-heading">
-        With <a href={url('/docs/self-improvement/')}><strong>Code-as-Skill</strong></a>, agents practice tasks in simulation, and a separate agent distills what worked into a shared library of Python tools and Markdown skills. Over {evolutionSetup.waves} rounds on RoboCasa, the library took a fresh agent in unseen kitchens from <strong>{versions[0].passed}%</strong> to <strong>{versions[versions.length - 1].passed}%</strong> success, in fewer turns.
+        With <a href={url('/docs/self-improvement/')}><strong>Code-as-Skill</strong></a>, agents practice tasks in simulation, and a separate agent distills what worked into a shared library of Python tools and Markdown skills. Over {evolutionSetup.waves} rounds on RoboCasa, the library took a fresh agent in unseen kitchens from <strong>{libRate(versions[0])}</strong> to <strong>{libRate(versions[versions.length - 1])}</strong> success, in fewer turns.
       </SectionHead>
       <LibraryEvolution />
     </section>
@@ -114,6 +128,7 @@ const paths = [
   </main>
 </Base>
 
+
 <style>
   /* ── hero: exact one-screen height, symmetric top/bottom air, unified width ── */
   .hero {
@@ -128,16 +143,18 @@ const paths = [
       radial-gradient(ellipse 38% 46% at 14% 88%, color-mix(in srgb, var(--devices) 8%, transparent), transparent 72%),
       var(--wash);
   }
-  /* Shared horizontal track across top bar, hero, and every homepage section. */
+  /* The hero's wider track; the top bar and the sections below use the site's track (global.css). */
   :global(body.home) {
     --gutter-wide: clamp(24px, 4.2vw, 64px);
     --home-bar-w: 1520px;
     --hero-gap: clamp(36px, 4.5vw, 84px);
   }
-  :global(body.home .wrap) {
+  :global(body.home main .wrap) {
     max-width: var(--home-bar-w);
     padding-inline: var(--gutter-wide);
   }
+  /* Below the first screen, the sections sit on the site's track (global.css), as the top bar does. */
+  :global(body.home main .wrap:not(.hero-in)) { max-width: var(--site-track); padding-inline: var(--site-pad); }
   /* The text sits over the wall; only the pitch takes the pointer, so the wall still answers hover. */
   .hero-in {
     --hero-pad: clamp(20px, 2.6svh, 36px);

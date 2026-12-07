@@ -1,8 +1,9 @@
 // Results from the Kinex Benchmark (https://huggingface.co/spaces/stacx-lab/kinex-benchmark), read from
 // the trace dataset's site index at the revision below. Every episode starts from a fresh workspace and
 // model session and is judged by the benchmark's own success check. Cost is the mean API-equivalent USD
-// per episode over succeeded and failed episodes alike. All runs use GPT-6.2 Astra. The homepage shows a
-// subset of the benchmark's baselines.
+// per episode over succeeded and failed episodes alike. All runs use GPT-6.2 Astra. The homepage shows
+// Kinex's basic config and its newest Code-as-Skill library (the Space's "CaS (v10)"), and a subset of the
+// benchmark's baselines.
 export type Effort = 'medium' | 'high' | 'xhigh';
 export interface Run { effort: Effort; passed: number; episodes: number; cost: number }
 export interface Harness {
@@ -12,6 +13,8 @@ export interface Harness {
   config: string;
   /** What the agent controls the robot with. */
   about: string;
+  /** Its library was learned by practising this benchmark's tasks, so its runs are not zero-shot: the chart draws it dashed. */
+  practised?: boolean;
   runs: Run[];
 }
 export interface BenchmarkEnvironment {
@@ -25,7 +28,7 @@ export interface BenchmarkEnvironment {
   /** Log-scale cost axis, USD per episode. */
   cost: { min: number; max: number; ticks: number[] };
   baselines: Harness[];
-  /** Kinex's own curves. Empty until they are published; the chart keeps a slot for them. */
+  /** Kinex's own curves, drawn first and in the violet family. */
   kinex: Harness[];
   /** Policies with no API cost, drawn as a band of success rates. */
   reference?: { label: string; source: string; policies: { name: string; success: number }[] };
@@ -34,7 +37,7 @@ export interface BenchmarkEnvironment {
 export const benchmarkSource = {
   space: 'https://huggingface.co/spaces/stacx-lab/kinex-benchmark',
   dataset: 'https://huggingface.co/datasets/stacx-lab/kinex-traces',
-  revision: 'b5c8213e352e91608b9bd41566ea7a880a9b1a53',
+  revision: '0e59893e595be779f11d4de0e26d6ed0b91bb07b',
   model: 'GPT-6.2 Astra',
 };
 
@@ -56,7 +59,10 @@ export const robodojo: BenchmarkEnvironment = {
     { id: 'ora', name: 'ORA', config: 'Code mode', about: 'Python code mode with SAM 3, Contact-GraspNet and depth', runs: [run('medium', 37, 84, 1.169), run('high', 42, 84, 1.885), run('xhigh', 45, 84, 2.151)] },
     { id: 'k1', name: 'Robo-Harness K1', config: 'Perception-augmented tools', about: 'Single-step motion with depth, fitting and point tracking', runs: [run('medium', 36, 84, 7.064)] },
   ],
-  kinex: [],
+  kinex: [
+    { id: 'kinex-cas', name: 'Kinex · Code-as-Skill', config: 'CaS library v10', about: 'Basic, plus a library learned by practising these tasks: 16 Python modules, 7 skills', practised: true, runs: [run('medium', 59, 84, 1.244), run('high', 60, 84, 1.201), run('xhigh', 67, 84, 1.553)] },
+    { id: 'kinex-basic', name: 'Kinex · Basic', config: 'Basic config', about: 'Joint and gripper targets, with no library or skills', runs: [run('medium', 40, 84, 0.962), run('high', 53, 84, 0.988), run('xhigh', 65, 84, 1.105)] },
+  ],
   reference: {
     label: 'End-to-end policies',
     source: 'RoboDojo leaderboard',
@@ -70,3 +76,17 @@ export const robodojo: BenchmarkEnvironment = {
 };
 
 export const successRate = (r: Run) => (100 * r.passed) / r.episodes;
+
+/** A harness's run at one reasoning effort. */
+export const runAt = (env: BenchmarkEnvironment, id: string, effort: Effort) =>
+  [...env.kinex, ...env.baselines].find((h) => h.id === id)?.runs.find((r) => r.effort === effort);
+
+/** The performance–cost frontier: every run that no cheaper run matches on success, cheapest first. */
+export function frontier(env: BenchmarkEnvironment) {
+  const runs = [...env.kinex.map((h) => ({ h, kinex: true })), ...env.baselines.map((h) => ({ h, kinex: false }))]
+    .flatMap(({ h, kinex }) => h.runs.map((run) => ({ harness: h.id, kinex, run })))
+    .sort((a, b) => a.run.cost - b.run.cost);
+  const front: typeof runs = [];
+  for (const r of runs) if (!front.length || successRate(r.run) > successRate(front[front.length - 1].run)) front.push(r);
+  return front;
+}

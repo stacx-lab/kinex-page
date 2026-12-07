@@ -101,8 +101,8 @@ const columns: { title: string; links: Link[] }[] = [
       var(--bg-2);
   }
   :global(.docs-page) .foot { margin-top: 0; }
-  /* The same track as the homepage and the docs (body.home, body.docs-page), so the footer is identical on both. */
-  .foot .wrap { max-width: 1520px; padding-inline: clamp(24px, 4.2vw, 64px); }
+  /* The site's track (global.css), as the top bar and the docs, so the footer is identical on every page. */
+  .foot .wrap { max-width: var(--site-track); padding-inline: var(--site-pad); }
 
   /* The name, large and faded, lies behind the link columns and the team: it adds no height. */
   .upper { position: relative; isolation: isolate; }

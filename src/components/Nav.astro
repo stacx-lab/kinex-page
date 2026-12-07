@@ -43,9 +43,8 @@ import Wordmark from './Wordmark.astro';
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--rule);
   }
-  .bar { height: 100%; display: flex; align-items: center; gap: 28px; }
-  /* On the homepage the bar lines up with the hero's text and robot (measures set in index.astro). */
-  :global(body.home) .bar { max-width: var(--home-bar-w, var(--wrap)); padding-inline: var(--gutter-wide); }
+  /* The same width on every page: the site's track (global.css). */
+  .bar { height: 100%; display: flex; align-items: center; gap: 28px; max-width: var(--site-track); padding-inline: var(--site-pad); }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .links { display: flex; gap: 22px; font-size: 14.5px; }
   .link { color: var(--ink-2); }

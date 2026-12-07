@@ -22,14 +22,14 @@ const path = (ys: number[], max: number) => ys.map((y, i) => `${x(versions[i].v)
 const turnsCut = Math.round(100 * (1 - final.turns / first.turns));
 const read = versions.map((v, i) => ({
   name: name(v.v),
-  sr: `${Math.round(sr(i))}%`,
+  sr: `${sr(i).toFixed(1)}%`,
   lib: i === 0 ? 'empty' : `${fmt(lines(i))} lines`,
   turns: `${v.turns.toFixed(1)} turns`,
 }));
 
 const charts = [
   {
-    key: 'sr', label: 'Success rate', from: `${Math.round(sr(0))}%`, to: `${Math.round(sr(last))}%`,
+    key: 'sr', label: 'Success rate', from: `${sr(0).toFixed(1)}%`, to: `${sr(last).toFixed(1)}%`,
     note: 'Doubles, with most of the gain in the first three rounds.',
     ticks: [0, 50, 100].map((t) => ({ y: t, label: `${t}%` })),
     line: path(versions.map((_, i) => sr(i)), 100), points: versions.map((_, i) => sr(i)),

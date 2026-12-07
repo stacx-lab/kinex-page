@@ -40,6 +40,10 @@
   --fs-4: 28px;
   --fs-5: clamp(34px, 5.4vw, 54px);
   --wrap: 1180px;
+  /* The site's track: the top bar on every page, the homepage below its hero, the docs and the
+     footer. 90% of the window, at most 1320px; windows under 960px use their full width. */
+  --site-track: min(1320px, max(960px, 90%));
+  --site-pad: clamp(24px, 4.2vw, 64px);
   /* Side gutter for the homepage hero and its top bar. */
   --gutter-wide: clamp(24px, 4vw, 80px);
   --topbar: 46px;

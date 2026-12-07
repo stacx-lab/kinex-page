@@ -2,9 +2,13 @@
 // Success against API cost on RoboDojo, from the Kinex Benchmark. Each harness is a line
 // through its runs at rising reasoning effort, kept to the runs no cheaper setting of the same
 // harness beats. Lines are drawn in a stretched 100×100 SVG; markers, labels and axes are HTML
-// placed by percentage, so text keeps its size at any width. Kinex's own curves have a reserved
-// slot (the violet series) and appear once `kinex` in the data holds runs.
-import { robodojo as env, benchmarkSource, efforts, successRate, type Harness, type BenchmarkEnvironment, type Run } from '../data/kinex-benchmark';
+// placed by percentage, so text keeps its size at any width. Kinex's own curves are stars in the
+// violet family: the first in the brand violet, the second in a lighter (dark mode: deeper) tint,
+// and a curve whose library was learned on these tasks (Code-as-Skill) is dashed, as not zero-shot;
+// they are drawn heavier and on top, with their best run's numbers beside the name, and the
+// baselines recede. A dashed line traces the performance–cost frontier across every harness:
+// the runs no cheaper run matches, held flat past the last one to the right edge.
+import { robodojo as env, benchmarkSource, efforts, successRate, frontier, type Harness, type BenchmarkEnvironment, type Run } from '../data/kinex-benchmark';
 
 const shapes = ['circle', 'square', 'triangle', 'diamond', 'down'] as const;
 type Shape = (typeof shapes)[number] | 'star';
@@ -16,8 +20,8 @@ const shapePath: Record<Shape, string> = {
   down: 'M6 10.8 10.9 2H1.1Z',
   star: 'M6 .6l1.6 3.5 3.8.4-2.9 2.6.8 3.8L6 9 2.7 10.9l.8-3.8L.6 4.5l3.8-.4Z',
 };
-// Where each harness's name sits, next to its costliest run.
-const labelSide: Record<string, 'right' | 'left' | 'above' | 'below'> = { 'uni-robot-agent': 'above', k1: 'left' };
+// Where each harness's name sits, next to its costliest run; ne and nw sit diagonally above it.
+const labelSide: Record<string, 'right' | 'left' | 'above' | 'below' | 'ne' | 'nw'> = { 'kinex-cas': 'ne', 'kinex-basic': 'nw', 'uni-robot-agent': 'right', k1: 'left' };
 
 const pct = (n: number) => `${n.toFixed(1)}%`;
 const usd = (n: number) => `$${n < 1 ? n.toFixed(2).replace(/0$/, '') : n.toFixed(2)}`;
@@ -41,7 +45,7 @@ function seriesFor(env: BenchmarkEnvironment): Series[] {
     const front = points.filter((p) => p.onFrontier);
     return {
       h, kinex,
-      slot: kinex ? 'var(--sk)' : `var(--s${i + 1})`,
+      slot: kinex ? `var(--sk${i ? i + 1 : ''})` : `var(--s${i + 1})`,
       shape: kinex ? 'star' : shapes[i % shapes.length],
       points,
       line: front.map((p) => `${p.x.toFixed(2)},${(100 - p.y).toFixed(2)}`).join(' '),
@@ -59,9 +63,15 @@ const ref = env.reference && {
   max: Math.max(...env.reference.policies.map((p) => p.success)),
 };
 const series = seriesFor(env);
+// Kinex is drawn last, so its lines and stars sit on top of the baselines.
+const drawOrder = [...series.filter((s) => !s.kinex), ...series.filter((s) => s.kinex)];
+const front = frontier(env);
+const onFront = (r: Run) => front.some((f) => f.run === r);
+const frontTop = successRate(front[front.length - 1].run);
+const frontLine = [...front.map((f) => `${((100 * (Math.log(f.run.cost) - lo)) / span).toFixed(2)},${(100 - successRate(f.run)).toFixed(2)}`), `100,${(100 - frontTop).toFixed(2)}`].join(' ');
 const xTicks = env.cost.ticks.map((t) => ({ t, x: (100 * (Math.log(t) - lo)) / span }));
 const sweep = efforts.filter((e) => [...env.baselines, ...env.kinex].some((h) => h.runs.some((r) => r.effort === e)));
-const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)} effort|${pct(p.y)} success (${p.run.passed}/${p.run.episodes})|${usd(p.run.cost)} per episode`;
+const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)} effort|${pct(p.y)} success (${p.run.passed}/${p.run.episodes})|${usd(p.run.cost)} per episode${onFront(p.run) ? '|On the performance–cost frontier' : ''}`;
 ---
 <div class="bm" data-bm>
   <div class="bm-head">
@@ -86,22 +96,27 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
               {ref && (
                 <button type="button" class="bm-band" style={`bottom:${ref.min}%;height:${ref.max - ref.min}%`}
                   data-tip={`${ref.label} · no API cost|${ref.policies.map((p) => `${p.name} ${p.success.toFixed(1)}%`).join('|')}|${ref.source}`}>
-                  <span>{ref.label} · {Math.round(ref.min)}–{Math.round(ref.max)}%</span>
+                  <span>{ref.label} · {ref.min.toFixed(1)}–{pct(ref.max)}</span>
                 </button>
               )}
+              <span class="bm-better" aria-hidden="true">↖ Better: higher success at lower cost</span>
               <svg class="bm-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                {series.filter((s) => s.line.includes(' ')).map((s) => (
-                  <polyline points={s.line} data-series={s.h.id} class:list={{ kinex: s.kinex }} style={`--c:${s.slot}`} vector-effect="non-scaling-stroke" />
+                {drawOrder.filter((s) => s.line.includes(' ')).map((s) => (
+                  <polyline points={s.line} data-series={s.h.id} class:list={{ kinex: s.kinex, practised: s.h.practised }} style={`--c:${s.slot}`} vector-effect="non-scaling-stroke" />
                 ))}
+                <polyline class="bm-front" points={frontLine} vector-effect="non-scaling-stroke" />
               </svg>
-              {series.map((s) => s.points.map((p) => (
+              <span class="bm-front-lab" style={`bottom:${frontTop.toFixed(2)}%`} aria-hidden="true">Performance–cost frontier</span>
+              {drawOrder.map((s) => s.points.map((p) => (
                 <button type="button" class:list={['bm-pt', { off: !p.onFrontier, kinex: s.kinex }]} data-series={s.h.id} style={`left:${p.x.toFixed(2)}%;bottom:${p.y.toFixed(2)}%;--c:${s.slot}`}
                   data-tip={tip(s, p)} aria-label={tip(s, p).replaceAll('|', ', ')}>
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d={shapePath[s.shape]} /></svg>
                 </button>
               )))}
               {series.map((s) => (
-                <span class={`bm-lab ${labelSide[s.h.id] ?? 'right'}`} data-series={s.h.id} style={`left:${s.label.x.toFixed(2)}%;bottom:${s.label.y.toFixed(2)}%`} aria-hidden="true">{s.h.name}</span>
+                <span class:list={['bm-lab', labelSide[s.h.id] ?? 'right', { kinex: s.kinex }]} data-series={s.h.id} style={`left:${s.label.x.toFixed(2)}%;bottom:${s.label.y.toFixed(2)}%`} aria-hidden="true">
+                  {s.kinex ? <><b>{s.h.name}</b><span>{pct(s.label.y)} · {usd(s.label.run.cost)}</span></> : s.h.name}
+                </span>
               ))}
               <div class="bm-tip" data-bm-tip hidden></div>
             </div>
@@ -110,17 +125,23 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
         </figure>
 
         <aside class="bm-side">
-          <ul class="bm-keys" aria-label="Harnesses">
-            {env.kinex.length === 0 && (
-              <li class="bm-key slot"><span class="sw" aria-hidden="true"></span><span class="kn"><b>Kinex</b><span>Curve to be added</span></span></li>
-            )}
-            {series.map((s) => (
-              <li class:list={['bm-key', { kinex: s.kinex }]} data-series={s.h.id} style={`--c:${s.slot}`} tabindex="0">
-                <svg class="sw" viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" /><path d={shapePath[s.shape]} transform="translate(8 0)" /></svg>
-                <span class="kn"><b>{s.h.name}</b><span>{s.h.about}</span></span>
-              </li>
-            ))}
-          </ul>
+          {[{ title: 'Kinex', list: series.filter((s) => s.kinex) }, { title: 'Baselines', list: series.filter((s) => !s.kinex) }].map((g) => (
+            <div class:list={['bm-group', { kinex: g.title === 'Kinex' }]}>
+              <p class="bm-gh">{g.title}</p>
+              <ul class="bm-keys" aria-label={g.title}>
+                {g.list.map((s) => (
+                  <li class:list={['bm-key', { kinex: s.kinex, practised: s.h.practised }]} data-series={s.h.id} style={`--c:${s.slot}`} tabindex="0">
+                    <svg class="sw" viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" /><path d={shapePath[s.shape]} transform="translate(8 0)" /></svg>
+                    <span class="kn"><b>{s.h.name}</b><span>{s.h.about}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <p class="bm-key bm-fkey">
+            <svg class="sw" viewBox="0 0 28 12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" /></svg>
+            <span class="kn"><b>Performance–cost frontier</b><span>The best success any harness reaches for a given cost per episode</span></span>
+          </p>
         </aside>
       </div>
 
@@ -130,12 +151,12 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
           <table>
             <thead><tr><th scope="col">Harness</th><th scope="col">Configuration</th><th scope="col">Effort</th><th scope="col" class="n">Success</th><th scope="col" class="n">Passed</th><th scope="col" class="n">Cost / episode</th></tr></thead>
             <tbody>
-              {series.map((s) => [...s.h.runs].sort((a, b) => a.cost - b.cost).map((r, j) => (
-                <tr>
+              {series.map((s) => [...s.h.runs].sort((a, b) => efforts.indexOf(a.effort) - efforts.indexOf(b.effort)).map((r, j) => (
+                <tr class:list={{ kinex: s.kinex }}>
                   {j === 0 && <th scope="rowgroup" rowspan={s.h.runs.length}>{s.h.name}</th>}
                   {j === 0 && <td rowspan={s.h.runs.length}>{s.h.config}</td>}
                   <td>{effortLabel(r.effort)}</td>
-                  <td class="n">{pct(successRate(r))}</td>
+                  <td class:list={['n', { front: onFront(r) }]}>{pct(successRate(r))}</td>
                   <td class="n">{r.passed}/{r.episodes}</td>
                   <td class="n">{usd(r.cost)}</td>
                 </tr>
@@ -153,7 +174,7 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
             </tbody>
           </table>
         </div>
-        <p>Runs at {env.episodes} episodes each ({env.protocol}). {ref && <>{ref.label} are from the {ref.source} and have no API cost. </>}Source: <a href={`${benchmarkSource.dataset}/tree/${benchmarkSource.revision}`}>kinex-traces @ {benchmarkSource.revision.slice(0, 7)}</a>.</p>
+        <p>Runs at {env.episodes} episodes each ({env.protocol}). Success rates in bold are on the performance–cost frontier. {ref && <>{ref.label} are from the {ref.source} and have no API cost. </>}Source: <a href={`${benchmarkSource.dataset}/tree/${benchmarkSource.revision}`}>kinex-traces @ {benchmarkSource.revision.slice(0, 7)}</a>.</p>
       </details>
     </div>
 </div>
@@ -200,12 +221,13 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
 </script>
 
 <style>
-  /* Series colours: Kinex keeps the brand violet; baselines take the next validated slots in order. */
+  /* Series colours: Kinex keeps the brand violet, and its second curve a tint of it that clears every
+     other series in both CVD and full-colour vision; baselines take the next validated slots in order. */
   .bm {
-    --sk: #6159d6; --s1: #f47230; --s2: #00b894; --s3: #257de0; --s4: #f2a600; --s5: #ee7fac;
+    --sk: #6159d6; --sk2: #a99ff0; --s1: #f47230; --s2: #00b894; --s3: #257de0; --s4: #f2a600; --s5: #ee7fac;
     border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); overflow: hidden;
   }
-  :global(:root[data-theme='dark']) .bm { --sk: #9887ef; --s1: #e76624; --s2: #00a888; --s3: #338ced; --s4: #d28e05; --s5: #e24d8b; }
+  :global(:root[data-theme='dark']) .bm { --sk: #9887ef; --sk2: #6c4fc0; --s1: #e76624; --s2: #00a888; --s3: #338ced; --s4: #d28e05; --s5: #e24d8b; }
 
   .bm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding: 14px 24px 13px; background: var(--bg-2); border-bottom: 1px solid var(--rule); }
   .bm-name { display: inline-flex; align-items: baseline; gap: 8px; margin: 0; }
@@ -226,7 +248,7 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
     grid-row: 1; grid-column: 1; align-self: center; justify-self: center; writing-mode: vertical-rl; transform: rotate(180deg);
     font: 500 11.5px var(--font-body); color: var(--ink-2); white-space: nowrap;
   }
-  .bm-area { position: relative; grid-row: 1; grid-column: 3; height: clamp(280px, 27vw, 380px); margin-top: 10px; }
+  .bm-area { position: relative; grid-row: 1; grid-column: 3; height: clamp(300px, 29vw, 430px); margin-top: 10px; }
   .bm-xtitle { grid-row: 2; grid-column: 3; justify-self: center; margin-top: 30px; font: 500 11.5px var(--font-body); color: var(--ink-2); }
 
   .bm-gy, .bm-gx { position: absolute; pointer-events: none; }
@@ -245,25 +267,40 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
   .bm-band:hover span, .bm-band:focus-visible span { color: var(--ink-2); }
 
   .bm-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .bm-lines polyline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s; }
-  .bm-lines polyline.kinex { stroke-width: 3; }
+  .bm-lines polyline { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; opacity: .75; transition: opacity .15s; }
+  .bm-lines polyline.kinex { stroke-width: 3.5; opacity: 1; }
+  /* A library learned on these tasks: not zero-shot, so its curve is dashed. */
+  .bm-lines polyline.practised { stroke-dasharray: 9 6; stroke-linecap: butt; }
+  .bm-lines polyline.bm-front { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 5; stroke-linecap: butt; opacity: .8; }
+  .bm-front-lab {
+    position: absolute; right: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .15s;
+    font: italic 500 11.5px var(--font-body); color: var(--ink-2); white-space: nowrap;
+  }
+  .bm-better { position: absolute; left: 10px; top: 6px; font: 500 11.5px var(--font-body); color: var(--ink-3); white-space: nowrap; pointer-events: none; }
+  .has-focus .bm-front, .has-focus .bm-front-lab { opacity: .25; }
 
   .bm-pt {
     position: absolute; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 50%;
     transform: translate(-50%, 50%); background: transparent; color: var(--c); cursor: pointer; transition: opacity .15s;
   }
-  .bm-pt svg { position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; transform: translate(-50%, -50%); overflow: visible; transition: transform .15s; }
+  .bm-pt svg { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); overflow: visible; transition: transform .15s; }
   .bm-pt path { fill: currentColor; stroke: var(--panel); stroke-width: 2; paint-order: stroke; }
   .bm-pt.off path { fill: var(--panel); stroke: currentColor; stroke-width: 1.6; }
-  .bm-pt.kinex svg { width: 17px; height: 17px; }
+  .bm-pt.kinex svg { width: 20px; height: 20px; }
+  .bm-pt.kinex path { stroke-width: 1.5; }
   .bm-pt:hover svg, .bm-pt:focus-visible svg { transform: translate(-50%, -50%) scale(1.3); }
   .bm-pt:focus-visible { outline-offset: 0; }
 
-  .bm-lab { position: absolute; font: 600 12.5px var(--font-body); color: var(--ink); white-space: nowrap; pointer-events: none; transition: opacity .15s; }
+  .bm-lab { position: absolute; font: 500 12px var(--font-body); color: var(--ink-2); white-space: nowrap; pointer-events: none; transition: opacity .15s; }
+  .bm-lab.kinex { display: grid; line-height: 1.3; }
+  .bm-lab.kinex b { font: 700 14px var(--font-body); color: var(--ink); }
+  .bm-lab.kinex span { font: 500 11.5px var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .bm-lab.right { transform: translate(12px, 50%); }
   .bm-lab.left { transform: translate(calc(-100% - 12px), 50%); }
   .bm-lab.above { transform: translate(-50%, -12px); }
   .bm-lab.below { transform: translate(-50%, calc(100% + 12px)); }
+  .bm-lab.ne { transform: translate(10px, -8px); }
+  .bm-lab.nw { transform: translate(calc(-100% - 10px), -8px); text-align: right; }
 
   .has-focus [data-series]:not(.is-focus) { opacity: .2; }
   .has-focus .bm-key[data-series]:not(.is-focus) { opacity: .45; }
@@ -278,7 +315,17 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
   .bm-tip :global(b) { color: var(--ink); font-weight: 600; }
 
   /* ── side: legend ── */
+  .bm-group + .bm-group { margin-top: 14px; }
+  .bm-gh { margin: 0 0 6px; font: 500 10.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
   .bm-keys { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .bm-group.kinex .bm-keys { gap: 6px; }
+  .bm-key.kinex { padding-block: 9px; background: color-mix(in srgb, var(--c) 8%, transparent); }
+  .bm-key.kinex .kn b { font-size: 14.5px; font-weight: 700; }
+  .bm-key.kinex .sw line { stroke-width: 3; }
+  .bm-key.practised .sw line { stroke-dasharray: 6 4; stroke-linecap: butt; }
+  /* The chart labels the frontier itself; the legend repeats it only where those labels are hidden (phones). */
+  .bm-key.bm-fkey { display: none; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); border-radius: 0; color: var(--ink-2); }
+  .bm-fkey .sw line { stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linecap: butt; }
   .bm-key { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 8px; margin-inline: -8px; border-radius: 8px; color: var(--c); transition: opacity .15s, background .15s; }
   .bm-key[data-series] { cursor: default; }
   .bm-key[data-series]:hover, .bm-key.is-focus { background: color-mix(in srgb, var(--c) 9%, transparent); }
@@ -286,10 +333,8 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
   .bm-key .sw line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .bm-key .sw path { fill: currentColor; stroke: var(--panel); stroke-width: 2; paint-order: stroke; }
   .kn { display: grid; gap: 1px; min-width: 0; }
-  .kn b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .kn b { font-size: 13px; font-weight: 600; color: var(--ink); }
   .kn span { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
-  .bm-key.slot .sw { display: block; height: 0; margin-top: 9px; border-top: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
-  .bm-key.slot b { color: var(--accent-ink); }
 
   /* ── numbers ── */
   .bm-table { border-top: 1px solid var(--rule); }
@@ -303,6 +348,8 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
   td { color: var(--ink-2); }
   .n { text-align: right; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   tr.ref td, tr.ref th { color: var(--ink-3); }
+  tr.kinex th, tr.kinex td { background: color-mix(in srgb, var(--accent) 5%, transparent); color: var(--ink); }
+  td.front { font-weight: 700; color: var(--ink); }
   .bm-table p { margin: 0; padding: 12px 24px 16px; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
   .bm-table p a { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -310,6 +357,7 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
     .bm-body { grid-template-columns: minmax(0, 1fr); }
     .bm-side { border-left: 0; border-top: 1px solid var(--rule); }
     .bm-keys { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: 24px; }
+    .bm-fkey { max-width: 420px; }
   }
   @media (max-width: 640px) {
     .bm-head { padding: 12px 16px; }
@@ -319,7 +367,8 @@ const tip = (s: Series, p: Point) => `${s.h.name} · ${effortLabel(p.run.effort)
     .bm-fig { padding: 18px 16px 12px 4px; }
     .bm-plot { grid-template-columns: 16px 34px minmax(0, 1fr); }
     .bm-area { height: 260px; }
-    .bm-lab { display: none; }
+    .bm-lab, .bm-lab.kinex, .bm-front-lab { display: none; }
+    .bm-key.bm-fkey { display: grid; }
     .bm-side { padding: 18px 16px; }
     .bm-table summary, .bm-scroll, .bm-table p { padding-inline: 16px; }
   }
