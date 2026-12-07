@@ -1,0 +1,221 @@
+{
+  "_comment": "30-second adapted replay of a recorded session. Camera frames and measured values are from that session (public/media/demo/provenance.json); the calls are condensed and written as the v1.1.1 tools (exec, lib, device), and the shell phase shows kinex-sim's setup and launch with condensed output.",
+  "shell": [
+    {
+      "kind": "sh",
+      "text": "kinex-sim setup abc/hang-mug-on-mug-rack --directory workspace --domain-id 42"
+    },
+    {
+      "kind": "out",
+      "text": "\"robot\": \"abc/abc-yam\"\n\"workspace\": \"~/lab/workspace\"\n\"loaded\": true"
+    },
+    {
+      "kind": "sh",
+      "text": "kinex-sim launch abc/hang-mug-on-mug-rack --execution-mode stepped --domain-id 42 --detach"
+    },
+    {
+      "kind": "out",
+      "text": "Run: 5c2e81a94f07\nTask: abc/hang-mug-on-mug-rack\nState: ready\nROS domain: 42"
+    },
+    {
+      "kind": "sh",
+      "text": "cd workspace && kinex"
+    }
+  ],
+  "steps": [
+    {
+      "id": "question",
+      "kind": "user",
+      "text": "what's in the scene?",
+      "duration": 900
+    },
+    {
+      "id": "camera",
+      "kind": "tool",
+      "title": "device",
+      "detail": "camera_top · image",
+      "result": "RGB-D · 640 × 480",
+      "duration": 650
+    },
+    {
+      "id": "image",
+      "kind": "image",
+      "title": "device",
+      "detail": "camera_top · attached",
+      "views": [
+        {
+          "image": "/media/demo/session-001_123770de10e8c0d4.png",
+          "alt": "Overhead observation: three mugs, a wooden rack, and two robot arms.",
+          "camera": "camera_top",
+          "label": "overhead"
+        }
+      ],
+      "duration": 1500
+    },
+    {
+      "id": "answer",
+      "kind": "agent",
+      "text": "Three mugs and a wooden rack. The mint mug is nearest the right arm.",
+      "duration": 1200
+    },
+    {
+      "id": "move-question",
+      "kind": "user",
+      "text": "hang the mint mug on the rack",
+      "duration": 1300
+    },
+    {
+      "id": "lib",
+      "kind": "tool",
+      "title": "lib",
+      "detail": "images.camera_geometry",
+      "result": "await geometry.unproject(pixels) → optical rays, Z = 1",
+      "duration": 800
+    },
+    {
+      "id": "code",
+      "kind": "code",
+      "title": "exec",
+      "detail": "locate the mint mug",
+      "code": "image, depth = await lib.images.camera_frame(\"camera_top\")\nray = (await geometry.unproject([[449, 296]]))[0]\nto_arm = await lib.frames.lookup_transform(\n    \"right_arm:base\", image.header.frame_id, image)\nfinish({\"mug\": to_arm.apply(ray * z)}, file=[image])",
+      "duration": 1900
+    },
+    {
+      "id": "distance",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "returned",
+      "result": "in camera_top ≈ [0.278, 0.121, 0.929] m\n0.977 m from the lens",
+      "duration": 700
+    },
+    {
+      "id": "grasp",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "approach, descend and grasp",
+      "result": "TCP [0.430, -0.282, 0.805] m · error 0.44 mm\ngripper closed · aperture 0.0688 m",
+      "duration": 1300,
+      "busy": 350
+    },
+    {
+      "id": "carry",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "lift and carry to the rack",
+      "result": "TCP [0.567, -0.130, 0.984] m · grip maintained",
+      "duration": 1000,
+      "busy": 300
+    },
+    {
+      "id": "wrist",
+      "kind": "image",
+      "title": "exec",
+      "detail": "attached · camera_top + camera_right",
+      "views": [
+        {
+          "image": "/media/demo/session-003_c1e0864a6d142372.png",
+          "alt": "Overhead observation of the right arm carrying the mint mug toward the rack.",
+          "camera": "camera_top",
+          "label": "overhead"
+        },
+        {
+          "image": "/media/demo/session-004_b2a9d5e5140eabe9.png",
+          "alt": "Right wrist camera: close-up of the mint mug held between the fingers.",
+          "camera": "camera_right",
+          "label": "right wrist"
+        }
+      ],
+      "duration": 1800
+    },
+    {
+      "id": "other-view",
+      "kind": "agent",
+      "text": "The mug blocks the right wrist camera. I’ll use the left wrist to align the handle.",
+      "duration": 1000
+    },
+    {
+      "id": "handle-pose",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "locate the handle from camera_left",
+      "result": "handle hole [0.5029, -0.0188, 0.9543] m\nplane RMS 0.50 mm",
+      "duration": 950
+    },
+    {
+      "id": "align",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "align and insert, fraction=0.25",
+      "result": "paused to check contact from both views",
+      "duration": 1100,
+      "busy": 350
+    },
+    {
+      "id": "insert-view",
+      "kind": "image",
+      "title": "exec",
+      "detail": "attached · camera_left + camera_top",
+      "views": [
+        {
+          "image": "/media/demo/session-011_bc5d553219135b05.png",
+          "alt": "Left wrist view of the peg through the mint mug handle before release.",
+          "camera": "camera_left",
+          "label": "left wrist"
+        },
+        {
+          "image": "/media/demo/session-012_5c5bccf432830287.png",
+          "alt": "Overhead view of the mug at the rack before release.",
+          "camera": "camera_top",
+          "label": "overhead"
+        }
+      ],
+      "duration": 1500
+    },
+    {
+      "id": "release",
+      "kind": "tool",
+      "title": "device",
+      "detail": "right_gripper · target",
+      "result": "open · mug released",
+      "duration": 650,
+      "busy": 250
+    },
+    {
+      "id": "withdraw",
+      "kind": "tool",
+      "title": "exec",
+      "detail": "withdraw the right arm",
+      "result": "TCP [0.500, -0.150, 1.030] m · gripper clear",
+      "duration": 1000,
+      "busy": 300
+    },
+    {
+      "id": "final-view",
+      "kind": "image",
+      "title": "devices",
+      "detail": "camera_left + camera_top · image",
+      "views": [
+        {
+          "image": "/media/demo/session-015_ad6150d8c8e61f86.png",
+          "alt": "Left wrist verification: the mint mug hangs by its handle on the wooden peg, clear of the gripper.",
+          "camera": "camera_left",
+          "label": "left wrist"
+        },
+        {
+          "image": "/media/demo/session-016_8745ae4f0e24305d.png",
+          "alt": "Overhead verification: the mint mug remains on the rack after the right gripper withdraws.",
+          "camera": "camera_top",
+          "label": "overhead"
+        }
+      ],
+      "duration": 1900
+    },
+    {
+      "id": "done",
+      "kind": "agent",
+      "text": "The mug is hanging. Both grippers are clear; it stayed supported after release.",
+      "duration": 1100
+    }
+  ],
+  "shellDuration": 6000
+}
