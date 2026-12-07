@@ -2,6 +2,8 @@
 // One interactive episode, after the report's figure: the agent puts a cube in a tray over two exec
 // calls. A timeline arrow grows left to right through six stages (Exec, Read, Think, Write, Exec,
 // Read); each appears with a picture of what happens and the program or data that carries it.
+// The stages always run in one row. Where the figure is narrower than the row, the row scrolls
+// sideways under faded edges and follows the stage that is playing, keeping it in the middle.
 // Without JavaScript, or with reduced motion, the finished figure shows as is.
 type Kind = 'exec' | 'read' | 'think' | 'write';
 const stages: { kind: Kind; verb: string; ms: number; caption: string }[] = [
@@ -28,6 +30,7 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
     </div>
   </div>
 
+  <div class="ep-view" data-ep-view>
   <ol class="ep-track">
     <!-- 1 · Exec: inline Python reads the camera. -->
     <li class="st k-exec" data-ms={stages[0].ms} data-caption={stages[0].caption}>
@@ -160,14 +163,45 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
       </div>
     </li>
   </ol>
+  </div>
 
   <p class="ep-caption" data-ep-caption data-done={done} aria-live="polite">{done}</p>
 </figure>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-episode]').forEach((ep) => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stages = [...ep.querySelectorAll<HTMLElement>('.st')];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // The row, where it is wider than the figure: centre the stage that is playing (the last one stays
+    // centred while the finished episode holds; with reduced motion, the whole row) and fade each edge
+    // that has more of the row past it. A reader who moves the row keeps it there for a few seconds.
+    const view = ep.querySelector<HTMLElement>('[data-ep-view]')!;
+    let focus: HTMLElement | null = reduced ? null : stages[0];
+    let touched = -Infinity;
+    const edges = () => {
+      const max = view.scrollWidth - view.clientWidth;
+      view.classList.toggle('fade-l', view.scrollLeft > 1);
+      view.classList.toggle('fade-r', view.scrollLeft < max - 1);
+    };
+    const centre = (smooth = true) => {
+      const max = view.scrollWidth - view.clientWidth;
+      if (max <= 0 || (smooth && performance.now() - touched < 4000)) return;
+      const mid = focus ? focus.offsetLeft + focus.offsetWidth / 2 : view.scrollWidth / 2;
+      view.scrollTo({ left: Math.min(max, Math.max(0, mid - view.clientWidth / 2)), behavior: smooth ? 'smooth' : 'instant' });
+    };
+    view.dataset.live = '';
+    view.addEventListener('scroll', edges, { passive: true });
+    // Only sideways moves count: scrolling the page past the figure leaves the row to follow along.
+    const moved = () => { touched = performance.now(); };
+    let x0 = 0, y0 = 0;
+    view.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) moved(); }, { passive: true });
+    view.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    view.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (Math.abs(t.clientX - x0) > Math.abs(t.clientY - y0)) moved(); }, { passive: true });
+    view.addEventListener('keydown', moved);
+    new ResizeObserver(() => { centre(false); edges(); }).observe(view);
+    if (reduced) return;
+
     const caption = ep.querySelector<HTMLElement>('[data-ep-caption]')!;
     const controls = ep.querySelector<HTMLElement>('[data-ep-controls]')!;
     const pauseButton = ep.querySelector<HTMLButtonElement>('[data-ep-pause]')!;
@@ -187,6 +221,7 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
     const show = (n: number) => {
       stages.forEach((stage, k) => { stage.classList.toggle('is-on', k <= n); stage.classList.toggle('is-now', k === n); });
       say(stages[n].dataset.caption!, [...stages[n].classList].find((c) => c.startsWith('k-'))?.slice(2));
+      focus = stages[n]; centre();
       wait(Number(stages[n].dataset.ms), n + 1 < stages.length ? () => show(n + 1) : finish);
     };
     const finish = () => {
@@ -196,6 +231,8 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
     };
     const restart = () => {
       clearTimeout(timer); next = null;
+      // Back to the start in one jump, while the stages are hidden, so the replay doesn't slide.
+      focus = stages[0]; centre(false);
       ep.classList.remove('is-reset');
       stages.forEach((stage) => stage.classList.remove('is-on', 'is-now'));
       void ep.offsetWidth; // restart every stage's animations
@@ -219,6 +256,7 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
     replayButton.addEventListener('click', () => {
       held = false; pauseButton.textContent = 'Pause';
       ep.classList.remove('is-paused');
+      touched = -Infinity;
       restart();
     });
     // Start when the figure comes into view; hold while it is away.
@@ -236,6 +274,8 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
 </script>
 
 <style>
+  @property --ep-fade-l { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+  @property --ep-fade-r { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
   .ep {
     --gap: clamp(12px, 1.4vw, 20px);
     container-type: inline-size;
@@ -263,9 +303,22 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
   }
   .ep-controls button:hover { color: var(--ink); border-color: var(--ink-3); }
 
+  /* ── the row: wider than the figure, it scrolls sideways under faded edges ── */
+  .ep-view {
+    --fade: min(72px, 16%);
+    position: relative; overflow-x: auto; overscroll-behavior-x: contain;
+    mask-image: linear-gradient(to right, transparent, #000 var(--ep-fade-l), #000 calc(100% - var(--ep-fade-r)), transparent);
+    transition: --ep-fade-l 0.35s ease, --ep-fade-r 0.35s ease;
+  }
+  .ep-view.fade-l { --ep-fade-l: var(--fade); }
+  .ep-view.fade-r { --ep-fade-r: var(--fade); }
+  .ep-view[data-live] { scrollbar-width: none; }
+  .ep-view[data-live]::-webkit-scrollbar { display: none; }
+
   /* ── the track: six stages on one arrow, rows shared across stages ── */
   .ep-track {
     list-style: none; margin: 0; padding: 26px clamp(18px, 2.4vw, 32px) 8px;
+    min-width: 1020px;
     display: grid; grid-template-columns: 1.15fr 1fr 0.95fr 1.2fr 1.2fr 1fr; grid-template-rows: repeat(5, auto);
     column-gap: var(--gap);
   }
@@ -415,32 +468,4 @@ const CUBE_EDGES = 'M-4.6 -1.6L0 1.1L4.6 -1.6M0 1.1V5.7';
   }
   @keyframes ep-close-l { 0%, 30% { transform: translateX(0); } 36%, 82% { transform: translateX(4px); } 88%, 100% { transform: translateX(0); } }
   @keyframes ep-close-r { 0%, 30% { transform: translateX(0); } 36%, 82% { transform: translateX(-4px); } 88%, 100% { transform: translateX(0); } }
-
-  /* ── narrow: the arrow runs down the left, each stage beside it ── */
-  @container (max-width: 1060px) {
-    .ep-track { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: 22px 18px 4px; }
-    .st {
-      grid-row: auto; grid-template-rows: auto auto 1fr; grid-template-columns: 5px minmax(0, 0.8fr) minmax(0, 1.2fr);
-      column-gap: 18px; justify-items: start; text-align: left;
-    }
-    .st-bar { grid-row: 1 / -1; grid-column: 1; width: 5px; height: auto; margin: 4px 0 0; }
-    .st:last-child .st-bar { margin: 4px 0 14px; }
-    .st:last-child .st-bar::after { top: auto; bottom: -12px; right: 50%; translate: 50% 0; border-left: 7.5px solid transparent; border-right: 7.5px solid transparent; border-top: 12px solid var(--c); border-bottom: 0; }
-    .st-bar i { transform-origin: center top; }
-    .ep.is-live .st:not(.is-on) .st-bar i { transform: scaleY(0); }
-    .ep.is-live .st.is-on .st-bar i { animation-name: ep-grow-y; }
-    .st-verb { grid-column: 2; grid-row: 1; }
-    .st-title { grid-column: 3; grid-row: 1; align-self: center; margin: 0; }
-    .st-art { grid-column: 2; grid-row: 2 / 4; max-width: 190px; margin: 8px 0 20px; }
-    .st-prog { grid-column: 3; grid-row: 2 / 4; margin: 8px 0 20px; }
-    .st-prog code { font-size: 12px; }
-  }
-  @container (max-width: 520px) {
-    .st { grid-template-columns: 5px minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: 16px; }
-    .st-verb { grid-column: 2; grid-row: 1; }
-    .st-title { grid-column: 2; grid-row: 2; margin-top: 2px; }
-    .st-art { grid-column: 2; grid-row: 3; max-width: 170px; margin: 10px 0 8px; }
-    .st-prog { grid-column: 2; grid-row: 4; margin: 0 0 22px; }
-  }
-  @keyframes ep-grow-y { from { transform: scaleY(0); } }
 </style>
