@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!-- The site's link-preview image (public/img/og-card.jpg), 1200×630. Render it with
+     `node scripts/og-card/render.mjs`; it reads the hero frames and fonts from this repository. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Kinex link preview</title>
+<style>
+  @font-face { font-family: 'Roboto Slab'; font-weight: 700; src: url('../../node_modules/@fontsource/roboto-slab/files/roboto-slab-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Lato'; font-weight: 400; src: url('../../node_modules/@fontsource/lato/files/lato-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Lato'; font-weight: 400; font-style: italic; src: url('../../node_modules/@fontsource/lato/files/lato-latin-400-italic.woff2') format('woff2'); }
+  @font-face { font-family: 'Commit Mono'; font-weight: 400; src: url('../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Commit Mono'; font-weight: 600; src: url('../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-600-normal.woff2') format('woff2'); }
+
+  :root {
+    --bg: #0b0b0f; --panel: #15151b; --ink: #ecebe6; --ink-2: #b1afb8; --ink-3: #76757f;
+    --violet: #9b95f5; --violet-2: #c9c4ff; --skills: #a49ef7; --graph: #6bb6ee; --devices: #58c9a3; --env: #e3a54a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'Lato', sans-serif; }
+
+  .card { position: relative; width: 1200px; height: 630px; overflow: hidden; isolation: isolate;
+    background:
+      radial-gradient(ellipse 52% 70% at 76% 42%, rgb(97 89 214 / .42), transparent 70%),
+      radial-gradient(ellipse 40% 55% at 4% 108%, rgb(17 132 98 / .20), transparent 70%),
+      radial-gradient(ellipse 30% 40% at 30% -10%, rgb(97 89 214 / .16), transparent 70%),
+      var(--bg);
+  }
+  /* A fine dot grid across the whole card, strongest behind the wall. */
+  .dots { position: absolute; inset: 0; z-index: 0;
+    background-image: radial-gradient(rgb(255 255 255 / .10) 1px, transparent 1.2px); background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 70% 45%, #000 20%, transparent 75%);
+  }
+
+  /* ── the wall: what one agent works with, tilted into depth ── */
+  .stage { position: absolute; left: 430px; top: -150px; width: 1250px; height: 980px; z-index: 1;
+    perspective: 1500px; perspective-origin: 20% 40%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%, #000 100%), linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .wall { position: absolute; inset: 0; display: grid; align-content: start; gap: 16px; padding: 40px;
+    transform: rotateX(16deg) rotateY(-30deg) rotateZ(7deg) translateZ(-40px); transform-style: preserve-3d; }
+  .row { display: flex; gap: 16px; height: 172px; }
+  .row:nth-child(2n) { margin-left: -96px; }
+
+  .t { flex: none; height: 100%; border-radius: 13px; overflow: hidden; position: relative;
+    background: var(--panel); border: 1px solid rgb(255 255 255 / .09);
+    box-shadow: 0 1px 0 rgb(255 255 255 / .05) inset, 0 22px 40px -18px rgb(0 0 0 / .8);
+  }
+  .t.hot { border-color: rgb(155 149 245 / .85); box-shadow: 0 0 0 4px rgb(155 149 245 / .18), 0 0 46px rgb(155 149 245 / .35), 0 22px 40px -18px rgb(0 0 0 / .8); }
+  .env { flex: none; padding: 4px 5px 3px; border-radius: 4px; font: 600 9.5px/1 'Commit Mono', monospace; letter-spacing: .08em; }
+  .env.sim { color: #c9c4ff; background: rgb(155 149 245 / .18); }
+  .env.real { color: #f3c27a; background: rgb(227 165 74 / .16); }
+
+  .frame { width: 212px; padding: 8px; display: flex; flex-direction: column; }
+  .shot { flex: 1; border-radius: 8px; overflow: hidden; background: #1e1e25; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.05) contrast(1.04); }
+  .cap { display: flex; align-items: center; gap: 7px; padding: 8px 2px 1px; font: 500 11px/1 'Commit Mono', monospace; color: var(--ink-3); white-space: nowrap; }
+  .cap b { color: var(--ink); font-weight: 600; }
+  .cap .meta { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+
+  .cfg { width: 236px; padding: 13px 15px 10px; display: flex; flex-direction: column;
+    background: linear-gradient(170deg, rgb(88 201 163 / .07), var(--panel) 55%); }
+  .cfg header { display: flex; align-items: center; gap: 7px; font: 600 10px/1 'Commit Mono', monospace; letter-spacing: .04em; white-space: nowrap; color: var(--ink-2); }
+  .cfg header .form { margin-left: auto; font-weight: 400; letter-spacing: 0; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+  .cfg .name { margin: 8px 0 7px; font: 700 17px/1.1 'Roboto Slab', serif; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cfg ul { margin: 0; padding: 0; list-style: none; }
+  .cfg li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-top: 1px dashed rgb(255 255 255 / .09); font: 10.5px/1.15 'Commit Mono', monospace; color: var(--ink-2); white-space: nowrap; }
+  .cfg li i { font-style: normal; }
+  .joint { color: var(--skills); } .gripper { color: var(--env); } .rgb, .rgbd { color: var(--graph); } .locomotion { color: var(--devices); }
+
+  /* Keeps the words legible over the wall's left edge. */
+  .shade { position: absolute; inset: 0; z-index: 2;
+    background: linear-gradient(90deg, var(--bg) 0%, rgb(11 11 15 / .96) 30%, rgb(11 11 15 / .55) 46%, transparent 60%); }
+
+  /* ── the words ── */
+  .copy { position: absolute; z-index: 3; left: 76px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .logo { display: block; align-self: flex-start; height: 66px; width: auto; margin: 0 0 32px -2px; }
+  h1 { margin: 0; font: 700 70px/1.02 'Roboto Slab', serif; letter-spacing: -.035em; color: var(--ink); }
+  h1 .for { font: italic 400 .8em 'Lato', sans-serif; letter-spacing: 0; color: var(--ink-2); }
+  h1 .any { background: linear-gradient(100deg, #b7b2ff 0%, #8e86f2 55%, #6f66e6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 22px 0 0; font: 400 25px/1.4 'Lato', sans-serif; color: var(--ink-2); }
+  .chips { display: flex; gap: 10px; margin-top: 34px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px 7px; border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / .12); background: rgb(255 255 255 / .035); font: 400 13.5px/1 'Commit Mono', monospace; color: var(--ink); }
+  .chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+  .url { position: absolute; z-index: 3; left: 76px; bottom: 34px; font: 400 14px/1 'Commit Mono', monospace; color: var(--ink-3); letter-spacing: .02em; }
+  .url b { color: var(--ink-2); font-weight: 400; }
+  .rule { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, #6159d6 20%, #9b95f5 50%, #58c9a3 80%, transparent); opacity: .85; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="dots"></div>
+  <div class="stage"><div class="wall" id="wall"></div></div>
+  <div class="shade"></div>
+  <div class="copy">
+    <img class="logo" src="../../public/img/kinex-logo-text-night.svg" alt="Kinex" />
+    <h1>One Agent<br /><span class="for">for</span> <span class="any">Any Robot</span></h1>
+    <p class="tag">A robotics harness for coding agents.</p>
+    <div class="chips">
+      <span class="chip" style="--c: var(--devices)">ROS 2 devices</span>
+      <span class="chip" style="--c: var(--graph)">Python programs</span>
+      <span class="chip" style="--c: var(--skills)">Skills</span>
+    </div>
+  </div>
+  <div class="url"><b>kinex-agent.org</b> · github.com/stacx-lab/kinex</div>
+  <div class="rule"></div>
+</div>
+
+<script>
+  // Tiles from src/data/hero-wall.ts: camera frames (public/media/hero) and robot configurations.
+  const F = (id, env, name, meta) => ({ kind: 'frame', id, env, name, meta });
+  const C = (env, sim, name, form, devices) => ({ kind: 'cfg', env, sim, name, form, devices });
+  const two = (end) => [['left_arm', 'joint'], ['right_arm', 'joint'], [`left_${end}`, end === 'gripper' ? 'gripper' : 'joint'], [`right_${end}`, end === 'gripper' ? 'gripper' : 'joint']];
+  const cams = (t, names = ['head_camera', 'left_camera', 'right_camera']) => names.map((n) => [n, t]);
+  const cfg = {
+    yam: C('real', null, 'YAM ABC Box', 'dual arm', [['arm_1', 'joint'], ['arm_2', 'joint'], ['gripper_1', 'gripper'], ['gripper_2', 'gripper'], ['camera_top', 'rgbd'], ['camera_wrist', 'rgbd']]),
+    casa: C('sim', 'RoboCasa', 'Panda + Omron', 'mobile · arm', [['base', 'locomotion'], ['torso', 'joint'], ['arm', 'joint'], ['gripper', 'gripper'], ['camera_left', 'rgbd'], ['camera_wrist', 'rgbd']]),
+    go2: C('real', null, 'Unitree Go2 + D1', 'legged · arm', [['base', 'locomotion'], ['arm', 'joint'], ['gripper', 'gripper'], ['d435', 'rgbd'], ['d405', 'rgbd']]),
+    dojo: C('sim', 'RoboDojo', 'ARX X5 ×2', 'dual arm', [...two('gripper'), ...cams('rgb').slice(0, 2)]),
+    behavior: C('sim', 'BEHAVIOR', 'Galaxea R1 Pro', 'wheeled', [['base', 'locomotion'], ['torso', 'joint'], ...two('gripper')]),
+    libero: C('sim', 'LIBERO', 'Franka Panda', 'single arm', [['arm', 'joint'], ['gripper', 'gripper'], ['camera_agentview', 'rgb'], ['camera_wrist', 'rgb']]),
+    handson: C('sim', 'HandsOn', 'AR5 ×2 + Wuji', 'hands', [...two('hand'), ['head_camera', 'rgb']]),
+    xarm: C('real', null, 'xArm 7', 'single arm', [['xarm', 'joint'], ['gripper', 'gripper'], ['third_person_camera', 'rgbd'], ['wrist_camera', 'rgbd']]),
+  };
+  const rows = [
+    [F('dojo-xylo', 'sim', 'RoboDojo', 'ARX X5 ×2'), cfg.behavior, F('go2', 'real', 'Go2 + D1', 'legged'), F('abc-top', 'sim', 'ABC', 'camera_top'), cfg.libero, F('casa-basket', 'sim', 'RoboCasa', 'Panda')],
+    [F('yam-cube', 'real', 'YAM ABC Box', 'dual arm'), cfg.dojo, F('abb', 'sim', 'RobotStudio', 'ABB IRB 1200'), F('teleavatar', 'real', 'TeleAvatar', 'wheeled'), cfg.casa, F('dojo-bottle', 'sim', 'RoboDojo', 'head_camera')],
+    [cfg.yam, F('casa-microwave', 'sim', 'RoboCasa', 'Panda'), F('xarm', 'real', 'xArm 7', 'single arm'), cfg.go2, F('dojo-coin', 'sim', 'RoboDojo', 'ARX X5 ×2'), F('yam-cup', 'real', 'YAM ABC Box', 'dual arm')],
+    [F('dojo-nuts', 'sim', 'RoboDojo', 'head_camera'), F('yam-bowls', 'real', 'YAM ABC Box', 'dual arm'), cfg.handson, F('casa-bowl', 'sim', 'RoboCasa', 'Panda'), cfg.xarm, F('abc-left', 'sim', 'ABC', 'camera_left')],
+    [cfg.libero, F('teleavatar-arm', 'real', 'TeleAvatar', 'wrist'), F('dojo-xylo', 'sim', 'RoboDojo', 'ARX X5 ×2'), cfg.dojo, F('go2', 'real', 'Go2 + D1', 'legged'), F('abc-top', 'sim', 'ABC', 'camera_top')],
+  ];
+  const hot = new Set(['1:1', '2:3']);
+  const env = (e) => `<span class="env ${e}">${e === 'sim' ? 'SIM' : 'REAL'}</span>`;
+  const frame = (t, n) => `<figure class="t frame"><div class="shot"><img src="../../public/media/hero/${t.id}-${n}.webp" alt=""></div><figcaption class="cap">${env(t.env)}<b>${t.name}</b><span class="meta">${t.meta}</span></figcaption></figure>`;
+  const card = (t) => `<section class="t cfg"><header>${env(t.env)}${t.sim ? `<span>${t.sim}</span>` : ''}<span class="form">${t.form}</span></header><p class="name">${t.name}</p><ul>${t.devices.map(([d, k]) => `<li><span>${d}</span><i class="${k}">${k}</i></li>`).join('')}</ul></section>`;
+  document.getElementById('wall').innerHTML = rows.map((row, r) => `<div class="row">${row.map((t, i) => {
+    const html = t.kind === 'frame' ? frame(t, 1 + ((r + i) % 2)) : card(t);
+    return hot.has(`${r}:${i}`) ? html.replace('class="t ', 'class="t hot ') : html;
+  }).join('')}</div>`).join('');
+</script>
+</body>
+</html>
