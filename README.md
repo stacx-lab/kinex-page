@@ -54,6 +54,14 @@ in H.264/yuv420p with fast-start metadata; retain WebM alternatives and poster
 images for gallery videos. Players use `preload="none"` to avoid downloading
 videos before playback. The build is independent of the lab checkout.
 
+The homepage hero wall plays short camera clips from `public/media/hero/`: Kinex
+simulator episodes from the [kinex-traces](https://huggingface.co/datasets/stacx-lab/kinex-traces)
+dataset and the gallery's real-robot footage. `scripts/hero-clips.py` cuts them and
+records their sources in `provenance.json`. It needs ffmpeg and a lab checkout with
+its LFS masters: `python3 scripts/hero-clips.py --lab ../stacx-lab.github.io`.
+A clip plays only while it is in clear view, and reduced motion or data saving
+keeps the posters.
+
 ## Archived docs
 
 `src/content/docs-v1.0/` is a frozen copy of the v1.0.0 documentation, and

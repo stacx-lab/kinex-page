@@ -1,10 +1,10 @@
 ---
-// The homepage hero's backdrop: a wall of the robots one agent works with — camera frames from
+// The homepage hero's backdrop: a wall of the robots one agent works with — camera clips from
 // simulators and real robots, and each robot configuration as its set of devices. The wall stands
 // turned toward the headline, near on the right and receding behind the text; its rows run in
-// alternate directions, and frame tiles step through their session frames, lighting up as each new
-// frame comes in. Decorative: the hero's text carries the message.
-import { rows, type WallTile } from '../data/hero-wall';
+// alternate directions, and the clips in clear view play on a loop. Decorative: the hero's text
+// carries the message.
+import { rows } from '../data/hero-wall';
 import { url } from '../lib/url';
 
 // Seconds per tile and start offset, per row. Rows two apart share tiles and run the same way, so
@@ -12,9 +12,7 @@ import { url } from '../lib/url';
 const PACE = [9.4, 11.8, 12.6, 8.8, 10.6, 13.4];
 const START = [-31, -77, -12, -54, -90, -40];
 
-const src = (id: string, n: number) => url(`/media/hero/${id}-${n}.webp`);
-const frames = (tile: Extract<WallTile, { kind: 'frame' }>) =>
-  Array.from({ length: tile.frames }, (_, i) => src(tile.id, i + 1)).join('|');
+const media = (id: string, ext: string) => url(`/media/hero/${id}.${ext}`);
 
 const envLabel = { sim: 'SIM', real: 'REAL' } as const;
 ---
@@ -24,10 +22,13 @@ const envLabel = { sim: 'SIM', real: 'REAL' } as const;
       <div class="row" style={`--dur:${(row.length * PACE[r]).toFixed(1)}s;--delay:${START[r]}s`}>
         <div class="track">
           {[...row, ...row].map((tile) => (
-            tile.kind === 'frame' ? (
-              <figure class="t t-frame">
-                <div class="shot" data-frames={tile.frames > 1 ? frames(tile) : undefined}>
-                  <img src={src(tile.id, 1)} alt="" width="400" height="300" decoding="async" fetchpriority="low" />
+            tile.kind === 'clip' ? (
+              <figure class="t t-clip">
+                <div class="shot">
+                  <video poster={media(tile.id, 'webp')} width="400" height="300" muted loop playsinline preload="none">
+                    <source src={media(tile.id, 'mp4')} type="video/mp4; codecs=avc1.640015" />
+                    <source src={media(tile.id, 'webm')} type="video/webm; codecs=vp9" />
+                  </video>
                 </div>
                 <figcaption>
                   <span class:list={['env', tile.env]}>{envLabel[tile.env]}</span>
@@ -56,52 +57,33 @@ const envLabel = { sim: 'SIM', real: 'REAL' } as const;
 </div>
 
 <script>
-  // Step frame tiles through their session frames while the hero is on screen.
+  // Play the clips in clear view while the hero is on screen; the rest hold their frame. Reduced
+  // motion and data saving keep every tile on its poster.
   const wall = document.querySelector<HTMLElement>('[data-hero-wall]');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  if (wall) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (wall && !saveData) {
     let onScreen = true;
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       wall.classList.toggle('is-paused', !onScreen);
     }).observe(wall);
 
-    const shots = [...wall.querySelectorAll<HTMLElement>('[data-frames]')].map((el) => ({
-      el,
-      tile: el.closest<HTMLElement>('.t')!,
-      frames: el.dataset.frames!.split('|'),
-      i: 0,
-      due: performance.now() + 1500 + Math.random() * 6000,
-    }));
-    const advance = async (shot: (typeof shots)[number]) => {
-      shot.i = (shot.i + 1) % shot.frames.length;
-      const img = new Image();
-      img.alt = '';
-      img.src = shot.frames[shot.i];
-      try { await img.decode(); } catch { return; }
-      const old = [...shot.el.querySelectorAll('img')];
-      img.className = 'in';
-      shot.el.append(img);
-      shot.tile.classList.add('is-new');
-      setTimeout(() => old.forEach((o) => o.remove()), 900);
-      setTimeout(() => shot.tile.classList.remove('is-new'), 2400);
-    };
-    // One new frame at a time, like observations coming back: the most overdue tile in clear view.
-    setInterval(() => {
-      if (!onScreen || document.hidden || reduce.matches) return;
-      const now = performance.now();
+    const clips = [...wall.querySelectorAll('video')];
+    const update = () => {
+      const live = onScreen && !document.hidden && !still.matches;
       const box = wall.getBoundingClientRect();
       const clear = box.left + box.width * (box.width > 960 ? 0.5 : 0.08);
-      const due = shots.filter((shot) => now >= shot.due).sort((a, b) => a.due - b.due);
-      for (const shot of due) {
-        shot.due = now + 5000 + Math.random() * 6000;
-        const r = shot.el.getBoundingClientRect();
-        if (r.left < clear || r.right > box.right || r.top < box.top + 30 || r.bottom > box.bottom - 30) continue;
-        if (shot.tile.matches(':hover')) continue;
-        advance(shot);
-        break;
+      for (const clip of clips) {
+        const r = clip.getBoundingClientRect();
+        const shown = live && r.right > clear && r.left < box.right && r.bottom > box.top && r.top < box.bottom;
+        if (shown && clip.paused) clip.play().catch(() => {});
+        else if (!shown && !clip.paused) clip.pause();
       }
-    }, 650);
+    };
+    update();
+    setInterval(update, 500);
+    document.addEventListener('visibilitychange', update);
   }
 </script>
 
@@ -158,7 +140,7 @@ const envLabel = { sim: 'SIM', real: 'REAL' } as const;
     box-shadow: 0 1px 2px rgb(23 23 28 / 0.05), 0 12px 26px -16px rgb(40 34 110 / 0.32);
     transition: border-color 0.5s, box-shadow 0.5s;
   }
-  .t:hover, .t.is-new {
+  .t:hover {
     border-color: color-mix(in srgb, var(--accent) 62%, var(--rule));
     box-shadow: 0 0 0 0.3em color-mix(in srgb, var(--accent) 16%, transparent), 0 16px 32px -16px rgb(40 34 110 / 0.4);
   }
@@ -172,16 +154,14 @@ const envLabel = { sim: 'SIM', real: 'REAL' } as const;
   .env.sim { color: var(--accent-ink); background: var(--accent-bg); }
   .env.real { color: var(--env); background: color-mix(in srgb, var(--env) 15%, transparent); }
 
-  /* camera frames: 4:3 shots, sized from the row height */
-  .t-frame {
+  /* camera clips: 4:3 shots, sized from the row height */
+  .t-clip {
     display: flex; flex-direction: column;
     width: calc((var(--th) - 2.9em) * 4 / 3 + 1.1em);
     margin-block: 0; padding: 0.55em;
   }
   .shot { position: relative; flex: 1; overflow: hidden; border-radius: 0.45em; background: var(--bg-2); }
-  .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .shot img.in { animation: wall-frame 0.8s ease both; }
-  @keyframes wall-frame { from { opacity: 0; } }
+  .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   figcaption {
     flex: none; display: flex; align-items: center; gap: 0.55em;
     padding: 0.6em 0.15em 0.05em;
@@ -222,12 +202,12 @@ const envLabel = { sim: 'SIM', real: 'REAL' } as const;
   .k-rgb, .k-rgbd { color: var(--graph); }
   .k-other { color: var(--ink-3); }
 
-  :global(:root[data-theme='dark']) .shot img { filter: brightness(0.86) saturate(0.9); }
+  :global(:root[data-theme='dark']) .shot video { filter: brightness(0.86) saturate(0.9); }
   :global(:root[data-theme='dark']) .t {
     border-color: color-mix(in srgb, var(--ink) 12%, transparent);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
   }
-  :global(:root[data-theme='dark']) .t:hover, :global(:root[data-theme='dark']) .t.is-new {
+  :global(:root[data-theme='dark']) .t:hover {
     border-color: color-mix(in srgb, var(--accent) 70%, var(--rule));
     box-shadow: 0 0 0 0.3em color-mix(in srgb, var(--accent) 22%, transparent), 0 16px 32px -16px rgb(0 0 0 / 0.7);
   }

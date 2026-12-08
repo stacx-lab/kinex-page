@@ -1,345 +1,645 @@
 {
-  "schema": "kinex/hero-wall/1",
+  "schema": "kinex/hero-wall/2",
   "notes": [
-    "Camera and session frames shown on the homepage hero wall, 400x300 WebP (quality 62), cropped to 4:3.",
-    "Sources: public/media (demo frames, gallery videos), public/video (calibration), gallery/.masters, and the Kinex report figures."
+    "Camera clips on the homepage hero wall: <id>.mp4 (H.264, CRF 30, faststart) and <id>.webm (VP9, CRF 40), 400x300 at 20 FPS, and a WebP poster of the first frame. Cut by scripts/hero-clips.py.",
+    "Each is a source segment, cropped to 4:3 and sped up by its factor; its last 0.6 s dissolve into the segment's start so that the loop is seamless.",
+    "Simulator clips are kinex-sim camera recordings of Kinex episodes that succeeded (episode: from the episode's detail/verdict.json); real-robot clips are the robot footage of the gallery masters."
   ],
-  "frames": [
+  "clips": [
     {
-      "asset": "abc-top-1.webp",
-      "source": "public/media/demo/session-001_123770de10e8c0d4.png",
-      "bytes": 3838,
-      "sha256": "8aeb382b99bec4d2c5e3c9f554b53b24061ef6fe23565d719b45cb93a131a49c"
+      "id": "dojo-xylo",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robodojo/v12/gpt-6.2-astra/xhigh/05-play-xylophone/seed0-layout0/third_person.mp4",
+      "source_sha256": "d5c52d6eac3897f363b2ab7991d1470b7242bc0bee9e47b47b4821cb682cdbde",
+      "episode": {
+        "task": "robodojo/play-xylophone",
+        "success": true,
+        "steps": 324,
+        "simulation_time_s": 12.96
+      },
+      "segment_s": [
+        0.4,
+        13.0
+      ],
+      "speed": 2,
+      "crop": null,
+      "duration_s": 5.7,
+      "files": {
+        "mp4": {
+          "bytes": 67605,
+          "sha256": "f5a221b405e8c715c7de5ca8d9c65aea921546fb2547bb2b7d67e919c61f4d2a"
+        },
+        "webm": {
+          "bytes": 88829,
+          "sha256": "2f8eab2c79e67055a26018f6e7a0af8f2ec4f30270b8b97a9a5284c8b6fc5af0"
+        },
+        "webp": {
+          "bytes": 7284,
+          "sha256": "0ff5349518bf7fc769690c4492abc826064de88f0e815cbdf6ed2729ebe2b465"
+        }
+      }
     },
     {
-      "asset": "abc-top-2.webp",
-      "source": "public/media/demo/session-012_5c5bccf432830287.png",
-      "bytes": 3420,
-      "sha256": "226ae03174fac31a6d9d16a03e752b83c205dbd5ac9dd49f3f16fe3ed4f36752"
+      "id": "dojo-bottle",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robodojo/default/gpt-6.2-astra/high/41-put-bottles-into-dustbin/seed0-layout1/third_person.mp4",
+      "source_sha256": "793b9fa45c37ab9268ff34af265cd12d86ba730385478fae4a8495bff739d117",
+      "episode": {
+        "task": "robodojo/put-bottles-into-dustbin",
+        "success": true,
+        "steps": 281,
+        "simulation_time_s": 11.24
+      },
+      "segment_s": [
+        0,
+        11.4
+      ],
+      "speed": 2,
+      "crop": null,
+      "duration_s": 5.1,
+      "files": {
+        "mp4": {
+          "bytes": 111951,
+          "sha256": "6ba8810faee4aa4f2ce1974a9ab20d3d15fce1d934fdc720a0528ac4bec768e0"
+        },
+        "webm": {
+          "bytes": 159734,
+          "sha256": "3694cb4d52c8b03f851b5ea06fd81a6c892107740d817aa4899ff40696aca36b"
+        },
+        "webp": {
+          "bytes": 7328,
+          "sha256": "7ac342b909365dd36e97ab4bf5ecf4a49dabaff7ee0dfb907a3ea863a92cb189"
+        }
+      }
     },
     {
-      "asset": "abc-top-3.webp",
-      "source": "public/media/demo/session-016_8745ae4f0e24305d.png",
-      "bytes": 3580,
-      "sha256": "fe45d07ad10c70b8fc56da546ebf67532cc1d7fa25f09843635c1fd8530a1146"
+      "id": "dojo-nuts",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robodojo/default/gpt-6.2-astra/medium/09-fasten-screws/seed0-layout0/third_person.mp4",
+      "source_sha256": "de91662938e91fa4c7e3fd95dfa9af3b1152f9d7ede63497b8de9e9c99009f3b",
+      "episode": {
+        "task": "robodojo/fasten-screws",
+        "success": true,
+        "steps": 622,
+        "simulation_time_s": 24.88
+      },
+      "segment_s": [
+        2,
+        16
+      ],
+      "speed": 2,
+      "crop": null,
+      "duration_s": 6.4,
+      "files": {
+        "mp4": {
+          "bytes": 84655,
+          "sha256": "f1b7d00be6dfa2f42e44bd9ce3693b2a9e3f9adf4fce5e90eb0f424c334408d7"
+        },
+        "webm": {
+          "bytes": 107650,
+          "sha256": "317b7a957fd0d308c132c1a1b0721cdda95c6148eacc8f2c2e88c1690d9ba723"
+        },
+        "webp": {
+          "bytes": 6296,
+          "sha256": "5d0fc7e710bd80ea287d9e2989a61e56c90c4f7d266f078bccc7863f28a62fce"
+        }
+      }
     },
     {
-      "asset": "abc-top-4.webp",
-      "source": "public/media/demo/session-003_c1e0864a6d142372.png",
-      "bytes": 3718,
-      "sha256": "2c1933c43c8b0d120aca31edfc26332e84fd2884fd0c8b1c961db8cdba186a6f"
+      "id": "dojo-nuts-wrist",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robodojo/default/gpt-6.2-astra/medium/09-fasten-screws/seed0-layout0/right_wrist.mp4",
+      "source_sha256": "c479d001880f9d01c9c360a786f15180a6c6f39667db02a422e65a7e8377acc2",
+      "episode": {
+        "task": "robodojo/fasten-screws",
+        "success": true,
+        "steps": 622,
+        "simulation_time_s": 24.88
+      },
+      "segment_s": [
+        8,
+        22
+      ],
+      "speed": 2,
+      "crop": null,
+      "duration_s": 6.4,
+      "files": {
+        "mp4": {
+          "bytes": 177671,
+          "sha256": "b4660d74517c97ece06db2d9adc90bc1997db38d5a33d8eaa3b42ba9e28db8c3"
+        },
+        "webm": {
+          "bytes": 162655,
+          "sha256": "d117d75171f746efccb9dcada29045b5ed4b707deb14838d0d4421d88f63e855"
+        },
+        "webp": {
+          "bytes": 4124,
+          "sha256": "bc223bb9090959589416015472f7373d1d0442dd02d3d546c8416e89cbfee92d"
+        }
+      }
     },
     {
-      "asset": "abc-right-1.webp",
-      "source": "public/media/demo/session-004_b2a9d5e5140eabe9.png",
-      "bytes": 2628,
-      "sha256": "d49a5c37b141bae05323f8917e7b37dcaa0a4ad84d2200b88c15d22a0bfe6309"
+      "id": "dojo-coin",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robodojo/v10/gpt-6.2-astra/medium/08-deposit-coin/seed0-layout1/left_wrist.mp4",
+      "source_sha256": "cf7ca10c96b8455d1f9c2dfd4dc403d3656de66bb4a8f1bdf98fbb3d071134f7",
+      "episode": {
+        "task": "robodojo/deposit-coin",
+        "success": true,
+        "steps": 155,
+        "simulation_time_s": 6.2
+      },
+      "segment_s": [
+        1.6,
+        6.3
+      ],
+      "speed": 1.2,
+      "crop": null,
+      "duration_s": 3.32,
+      "files": {
+        "mp4": {
+          "bytes": 68226,
+          "sha256": "67b27bec31ab64bc7939532b97d67e38af17281ff841bc6b18c0300c1c41e84c"
+        },
+        "webm": {
+          "bytes": 60743,
+          "sha256": "e9d27c11fb51d7ab4d385af4ed6bd17ab3ee89f9f6950d0a1b7170c354baa287"
+        },
+        "webp": {
+          "bytes": 3902,
+          "sha256": "c60ecf1379e05895a7cdc7d169056aeb35702b0a242afb45810485eeaa29d3e3"
+        }
+      }
     },
     {
-      "asset": "abc-left-1.webp",
-      "source": "public/media/demo/session-011_bc5d553219135b05.png",
-      "bytes": 4258,
-      "sha256": "44074322b45b83d81e5e9afac65742a41c0bcee213313ba5af3ff5f33cfc2417"
+      "id": "casa-microwave",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robocasa/v2/gpt-6.2-astra/xhigh/31-steam-in-microwave/seed21/third_person.mp4",
+      "source_sha256": "73e0121472240fe4550af896ddc0956350c2d6c03b8577e89d6206b1f653dc78",
+      "episode": {
+        "task": "robocasa/steam-in-microwave",
+        "success": true,
+        "steps": 1150,
+        "simulation_time_s": 57.5
+      },
+      "segment_s": [
+        17,
+        37
+      ],
+      "speed": 3,
+      "crop": null,
+      "duration_s": 6.07,
+      "files": {
+        "mp4": {
+          "bytes": 91351,
+          "sha256": "910e49a0dd66eff7ad236c08dc54347d71c9607e0922abfebb4e1199e95faa6e"
+        },
+        "webm": {
+          "bytes": 111100,
+          "sha256": "378005ce158319e2c476590ba5673547f11d5cf193910bdb5ade124e5f19183e"
+        },
+        "webp": {
+          "bytes": 7204,
+          "sha256": "dce7531af14021b525cfa437fefa59c1d616a9cccca15d447e8927f8a9f46273"
+        }
+      }
     },
     {
-      "asset": "abc-left-2.webp",
-      "source": "public/media/demo/session-015_ad6150d8c8e61f86.png",
-      "bytes": 4290,
-      "sha256": "ffd2e1cd4cc2bc5c4184ab2579ad2c1b198a4962d8aa2b8623301478c701686a"
+      "id": "casa-bowl",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robocasa/v1/gpt-6.2-astra/xhigh/30-stack-bowls-cabinet/seed21/third_person.mp4",
+      "source_sha256": "ac1aa038e4f649d875bfb958662edeb22f62d7bb11b6f8dd6b470e655978ba55",
+      "episode": {
+        "task": "robocasa/stack-bowls-cabinet",
+        "success": true,
+        "steps": 736,
+        "simulation_time_s": 36.800000000000004
+      },
+      "segment_s": [
+        9,
+        24
+      ],
+      "speed": 2.5,
+      "crop": null,
+      "duration_s": 5.4,
+      "files": {
+        "mp4": {
+          "bytes": 68419,
+          "sha256": "0f705161016abf108ba09f471b3375422a6ffd06a6870d2c13cba574c65b2470"
+        },
+        "webm": {
+          "bytes": 86773,
+          "sha256": "1ec2ba7801334679a2fdb707992899318a4425fbb5fcc80cd296875664fb80a9"
+        },
+        "webp": {
+          "bytes": 6394,
+          "sha256": "464ae2f6612dfe2fc184733239067574792f57cb54f30f2a6c83261fd5720034"
+        }
+      }
     },
     {
-      "asset": "abc-calib-1.webp",
-      "source": "public/video/calib-dual-arm.mp4@5s",
-      "bytes": 7074,
-      "sha256": "0f7e14a4a823bca22c6f44f8e5185f90801eba3e7b50a02cbbbb882259f4c168"
+      "id": "casa-basket",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/robocasa/default/gpt-6.2-astra/xhigh/35-arrange-bread-basket/seed21/wrist.mp4",
+      "source_sha256": "ecbc8c872f7f27398b463232ea0d9a566accd7c0f01500cca4dd8c9dd5f7d3eb",
+      "episode": {
+        "task": "robocasa/arrange-bread-basket",
+        "success": true,
+        "steps": 1114,
+        "simulation_time_s": 55.7
+      },
+      "segment_s": [
+        26,
+        48
+      ],
+      "speed": 3,
+      "crop": [
+        88,
+        0,
+        784,
+        588
+      ],
+      "duration_s": 6.73,
+      "files": {
+        "mp4": {
+          "bytes": 227754,
+          "sha256": "c168d615c33154932c18698a9ba030fdabf38e7ae5627248188b75362c7dd11c"
+        },
+        "webm": {
+          "bytes": 324153,
+          "sha256": "b315ac9fd65602bc36197c4f8dda7585a713ea0d5e0e4508004bcee63819ec4f"
+        },
+        "webp": {
+          "bytes": 2660,
+          "sha256": "663332a20830ae516485bbada705ff098a33682a782cd97bb10aa0297941e47a"
+        }
+      }
     },
     {
-      "asset": "abc-calib-2.webp",
-      "source": "public/video/calib-wrist-cameras.mp4@3s",
-      "bytes": 6722,
-      "sha256": "b38146fd0e5573918a5a287f60320ce9167a8915a168f7c9e5a4e4037b8f9979"
+      "id": "handson-glue",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/handson/ho10/claude-opus-5.5/xhigh/63-eval-gen04-pass-glue-stick/seed0/third_person.mp4",
+      "source_sha256": "c9f200b89b241294c881d6533f28497e7f03d9705c44cd731d26b52324b2ab06",
+      "episode": {
+        "task": "handson/eval-gen04-pass-glue-stick",
+        "success": true,
+        "steps": 463,
+        "simulation_time_s": 15.433333333333334
+      },
+      "segment_s": [
+        0,
+        15.6
+      ],
+      "speed": 2,
+      "crop": null,
+      "duration_s": 7.2,
+      "files": {
+        "mp4": {
+          "bytes": 66977,
+          "sha256": "a0f5ee9957433cb81b6a2079f697c0404ea94d91fac9db73485e78a09b24bc71"
+        },
+        "webm": {
+          "bytes": 85859,
+          "sha256": "beea6deccc73fd8dfb5a3337dd181ac7dd47c4f032354932956c059d0e1e60ec"
+        },
+        "webp": {
+          "bytes": 5498,
+          "sha256": "a435c4ae9942f8a49e998a0cd9953c2168420dbde786c3d0d9e9e1646ee7893e"
+        }
+      }
     },
     {
-      "asset": "abc-calib-3.webp",
-      "source": "public/video/calib-overhead-camera.mp4@8s",
-      "bytes": 7146,
-      "sha256": "a2a4801b5e4728f8b975b5f2f330a765d8a5ff96021ec8cff9592a2f989e9fd0"
+      "id": "handson-glue-wrist",
+      "source": "hf://datasets/stacx-lab/kinex-traces@df9e9810e4a4b36ee2fc198998cb9d4d8a9f1e06/handson/ho10/claude-opus-5.5/xhigh/63-eval-gen04-pass-glue-stick/seed0/right_wrist.mp4",
+      "source_sha256": "03367b54ffe07b4dc26a90dc8331cdd24e183f385e70ee27bfb6f7f4f82fbdae",
+      "episode": {
+        "task": "handson/eval-gen04-pass-glue-stick",
+        "success": true,
+        "steps": 463,
+        "simulation_time_s": 15.433333333333334
+      },
+      "segment_s": [
+        5,
+        15.6
+      ],
+      "speed": 1.5,
+      "crop": null,
+      "duration_s": 6.47,
+      "files": {
+        "mp4": {
+          "bytes": 73390,
+          "sha256": "3d6d6e7e0ecba45c9d9e7c2b21ce572ed40e27d5004f924b6725d208aaa9014c"
+        },
+        "webm": {
+          "bytes": 81946,
+          "sha256": "c8ec72487e6ab3a7e84525de9e2db28100747399583957d6aec277ee8a3bb10d"
+        },
+        "webp": {
+          "bytes": 4024,
+          "sha256": "a8a7a0bc7bf16b497bd0b55b7797c68d9437f744100d08e75455939d06c60ecd"
+        }
+      }
     },
     {
-      "asset": "dojo-xylo-1.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/075.jpg",
-      "bytes": 7516,
-      "sha256": "de6f07af9789a65d483d6ca108953fec863761126950769757df305aa1ba9eb4"
+      "id": "abc-top",
+      "source": "stacx-lab.github.io/public/kinex/media/gallery/yam-hang-mug/yam-hang-mug.mp4",
+      "source_sha256": "c78aa4560211fc3b2afd34a8301af9664c21b1fca6a4f7d16d8bc331158bead4",
+      "segment_s": [
+        8,
+        20
+      ],
+      "speed": 1,
+      "crop": [
+        40,
+        124,
+        1088,
+        816
+      ],
+      "duration_s": 11.4,
+      "files": {
+        "mp4": {
+          "bytes": 51057,
+          "sha256": "55b5428882368a7b9c8505d8f3d3b4722aec6835e5c0c450c780d3e04490e9ff"
+        },
+        "webm": {
+          "bytes": 61031,
+          "sha256": "be05261ab6f444a4871af6e8e372792942ca8e31753be9d925983ab6ba0aa91a"
+        },
+        "webp": {
+          "bytes": 3314,
+          "sha256": "0781c8274bee8915969d879ef7cbafeae4dbab8144f0fda250413729fc9b5149"
+        }
+      }
     },
     {
-      "asset": "dojo-xylo-2.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/085.jpg",
-      "bytes": 7614,
-      "sha256": "4a0b259350030cdd8b0c0dbb63ef2294081b6b097525e73ce3d4d753e6c7fca1"
+      "id": "abc-calib",
+      "source": "kinex-page/public/video/calib-dual-arm.mp4",
+      "source_sha256": "e25d68de06b51c7bce4479ca4ed946bc4ce39f68502909521578f9cb7512c6e5",
+      "segment_s": [
+        30,
+        46
+      ],
+      "speed": 2,
+      "crop": [
+        110,
+        40,
+        360,
+        270
+      ],
+      "duration_s": 7.4,
+      "files": {
+        "mp4": {
+          "bytes": 32485,
+          "sha256": "7087b1c3a785f2b3c9ab1346a0295fd66a2545e919fcaf9632ae8be4c77c99ee"
+        },
+        "webm": {
+          "bytes": 43703,
+          "sha256": "9a13da76d7d3e61405ae41cf655187e893e922557f936fc04fa49caa55455fc8"
+        },
+        "webp": {
+          "bytes": 5896,
+          "sha256": "42a06627ec51c61ca0689814dadb9e00b84f6db167d99a90824c8da645768527"
+        }
+      }
     },
     {
-      "asset": "dojo-xylo-3.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/096.jpg",
-      "bytes": 7622,
-      "sha256": "6861da2d4ebabfbbb1ef24728508c6f9f0662a9875f65f4e44da0688d9686417"
+      "id": "abb",
+      "source": "kinex-page/gallery/.masters/abb-sorting.mp4",
+      "source_sha256": "9d25426d7e2cd4e9a517f9f33c05198cfe64701ad84af62fc52576eba05a26ea",
+      "segment_s": [
+        64,
+        72
+      ],
+      "speed": 1,
+      "crop": [
+        40,
+        124,
+        1048,
+        786
+      ],
+      "duration_s": 7.4,
+      "files": {
+        "mp4": {
+          "bytes": 29725,
+          "sha256": "263729036e44571ba607955e12ce214c446bb60ef9639a82a38e96b142d9488c"
+        },
+        "webm": {
+          "bytes": 37584,
+          "sha256": "74720e7b96a3c04422a520ca7d9f50933f86211782edbd6c2580807ad5e4a9ff"
+        },
+        "webp": {
+          "bytes": 4468,
+          "sha256": "fbe602de10e7ede5a59935e4b65392be069ad108aae65b3c04d48f566007cd94"
+        }
+      }
     },
     {
-      "asset": "dojo-xylo-4.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/107.jpg",
-      "bytes": 7580,
-      "sha256": "79e231c0f380a6604a9146e9c40ef84d6b65ffdbabcf9c5dc7d098d8c031cdfc"
+      "id": "yam-cube",
+      "source": "stacx-lab.github.io/gallery/.masters/abc-yam-cube.mp4",
+      "source_sha256": "9ec41fbda1da34d6d8a88e890d369b33834673187b076986fd4af9cfad70268a",
+      "segment_s": [
+        37,
+        45
+      ],
+      "speed": 1,
+      "crop": [
+        176,
+        226,
+        816,
+        612
+      ],
+      "duration_s": 7.4,
+      "files": {
+        "mp4": {
+          "bytes": 122026,
+          "sha256": "ba18a4695c36a2eb18fb7bd808ad4926c770ad51b57786faf2c03e7fa05264cb"
+        },
+        "webm": {
+          "bytes": 186509,
+          "sha256": "ffadbba68ea8f3a1f6f15e7e18399fda555fcdf69e4468ade54744ca4e0cfa73"
+        },
+        "webp": {
+          "bytes": 13542,
+          "sha256": "c116748dc7a6cb1a8f394a2bfbb8a799549cf1833c0eacae7e712853d7949c03"
+        }
+      }
     },
     {
-      "asset": "dojo-xylo-5.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-xylophone/116.jpg",
-      "bytes": 7796,
-      "sha256": "736e8a46043dc41116fd87b9dfd48993097ce014e70e12681e18d35c4891b4c3"
+      "id": "yam-cup",
+      "source": "stacx-lab.github.io/gallery/.masters/real-hang-mug.mp4",
+      "source_sha256": "47ee07043177ac972bc2633a046835f2d5f49c4fcdc7ec27540823910806ed3a",
+      "segment_s": [
+        28,
+        40
+      ],
+      "speed": 1,
+      "crop": [
+        40,
+        124,
+        1088,
+        816
+      ],
+      "duration_s": 11.4,
+      "files": {
+        "mp4": {
+          "bytes": 96252,
+          "sha256": "9934bfcdc2014db9b4586b3b56bf32d8197a35cbae99947cc9486949e526e063"
+        },
+        "webm": {
+          "bytes": 140326,
+          "sha256": "ec3a3e54819712531aabb4fce30e6855c9800efdb1287c9037b7a85e50691c67"
+        },
+        "webp": {
+          "bytes": 12770,
+          "sha256": "1f7df31e6b947e76d03712df0e52b8630daf25c3246271a866adf21769d5f346"
+        }
+      }
     },
     {
-      "asset": "dojo-bottle-1.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/402-head.jpg",
-      "bytes": 7704,
-      "sha256": "f094c7c3dc23f33dcb72375383a491a3d7a86183b410912a908d6d685de7edd5"
+      "id": "xarm",
+      "source": "stacx-lab.github.io/gallery/.masters/xarm-sort.mp4",
+      "source_sha256": "dce143a143b864e5b8693863c13670ad662910bcf373e0466755e28f0eeffca2",
+      "segment_s": [
+        28,
+        38
+      ],
+      "speed": 1,
+      "crop": [
+        130,
+        192,
+        904,
+        678
+      ],
+      "duration_s": 9.4,
+      "files": {
+        "mp4": {
+          "bytes": 124371,
+          "sha256": "aaecd001fc6dd5a5e156ceae9a536e5a20a65fa023104153f97e4bbc90750cea"
+        },
+        "webm": {
+          "bytes": 174568,
+          "sha256": "53b268f8402130cc1a2262e8d1983172962013e4093b7a335fdac1870a94b28f"
+        },
+        "webp": {
+          "bytes": 12338,
+          "sha256": "91bbb7b6216b2f9466cc7ecd8c031a477a3dbdfb500728097ebaccbb09558011"
+        }
+      }
     },
     {
-      "asset": "dojo-bottle-2.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/415-head.jpg",
-      "bytes": 7696,
-      "sha256": "72bfae819d90050436d61417986770b9506fb150e309468b780abcba392864b1"
+      "id": "teleavatar",
+      "source": "stacx-lab.github.io/gallery/.masters/teleavatar-tube-transfer.mp4",
+      "source_sha256": "9ed93bfac3579dcc020d8925fa0f9dbf2049959fd4a733846eabb0508fe086eb",
+      "segment_s": [
+        27,
+        37
+      ],
+      "speed": 1,
+      "crop": [
+        312,
+        226,
+        816,
+        612
+      ],
+      "duration_s": 9.4,
+      "files": {
+        "mp4": {
+          "bytes": 165650,
+          "sha256": "e79d4025f8f5f8f294161005ce171a15a6aaaa3e1df01249725bd3d1107c9717"
+        },
+        "webm": {
+          "bytes": 234444,
+          "sha256": "ae92fb2338d26ee21bdcbd7454da93a8e867e7b9e4d79cddc0d076137e5d497e"
+        },
+        "webp": {
+          "bytes": 13834,
+          "sha256": "2c4ba4f6a18b19868d39e606f974876467c323564eb3d2af182c147630e6dbf3"
+        }
+      }
     },
     {
-      "asset": "dojo-bottle-3.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/428-head.jpg",
-      "bytes": 7482,
-      "sha256": "29d9269fee26b8e7cea5d39d0fb4c91ec542ffb9516080073939ab5eee8356c6"
+      "id": "teleavatar-arm",
+      "source": "stacx-lab.github.io/gallery/.masters/teleavatar-tube-transfer.mp4",
+      "source_sha256": "9ed93bfac3579dcc020d8925fa0f9dbf2049959fd4a733846eabb0508fe086eb",
+      "segment_s": [
+        60,
+        72
+      ],
+      "speed": 1,
+      "crop": [
+        176,
+        226,
+        816,
+        612
+      ],
+      "duration_s": 11.4,
+      "files": {
+        "mp4": {
+          "bytes": 98883,
+          "sha256": "cc8c779e1a79c8d380d6ca801654e6ef48d98e0433bc6e1cdde915ed6f314146"
+        },
+        "webm": {
+          "bytes": 108770,
+          "sha256": "2f3c2353e65b3bc0413f71e023c519807767416f3b00e57f52fcbbb9dff59c7f"
+        },
+        "webp": {
+          "bytes": 6488,
+          "sha256": "5e309fe411cd95273f900a7fb36f84a8dfbad4bf34d96a22c25056c5bc53913d"
+        }
+      }
     },
     {
-      "asset": "dojo-bottle-4.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-bottle-transfer/441-head.jpg",
-      "bytes": 6874,
-      "sha256": "363106ef2a8c88764fde2d3b846b4dbecd5743272f563bb3c0ad0cbeb5a68bfb"
+      "id": "go2",
+      "source": "stacx-lab.github.io/gallery/.masters/go2-trash-clean.mp4",
+      "source_sha256": "31961f393eff23d1a955d015be468e86c395be5d029fe001df3f31d072551f0d",
+      "segment_s": [
+        3,
+        13
+      ],
+      "speed": 1,
+      "crop": [
+        312,
+        226,
+        816,
+        612
+      ],
+      "duration_s": 9.4,
+      "files": {
+        "mp4": {
+          "bytes": 78242,
+          "sha256": "c50d1b6cb850f08c0fd7f42bb27484de4507c76f5dc48ee85f70504cbf18642f"
+        },
+        "webm": {
+          "bytes": 129921,
+          "sha256": "05025529b133086e8329a0b02659bd99c81811924d3038919804b816e30e77e7"
+        },
+        "webp": {
+          "bytes": 8812,
+          "sha256": "c688159991ba4a96d8c5dd6e42642f02ceb3d36be905c318251401328b9f3d50"
+        }
+      }
     },
     {
-      "asset": "dojo-nuts-1.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/650-head.jpg",
-      "bytes": 7802,
-      "sha256": "f0fe9d69c76fb5570c81fbb1074c2c6014c743fb1aa61d945ffaa215aa9d8d2b"
-    },
-    {
-      "asset": "dojo-nuts-2.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/663-head.jpg",
-      "bytes": 7768,
-      "sha256": "ea0c9ba3d3a226f767f76e14159b9b1ec44bb8313482689b28d185deb1f88d41"
-    },
-    {
-      "asset": "dojo-nuts-3.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/676-head.jpg",
-      "bytes": 7610,
-      "sha256": "e35a619753b32f619b72c7473e1f5653831756f67fe874a50c204e59112e3189"
-    },
-    {
-      "asset": "dojo-nuts-wrist-1.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/650-right_wrist.jpg",
-      "bytes": 5782,
-      "sha256": "000ed647b92f8817beedaf845fa3e394f2bf41c5d2f98bab39d44888c52b0fac"
-    },
-    {
-      "asset": "dojo-nuts-wrist-2.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/663-right_wrist.jpg",
-      "bytes": 5762,
-      "sha256": "f3c5fc329d2efdef7f9436844d577d49d38db0b7d8ff7e5ae9801b2b9561436c"
-    },
-    {
-      "asset": "dojo-nuts-wrist-3.webp",
-      "source": "paper_gemini-4-neon/figures/robodojo-decisions/676-right_wrist.jpg",
-      "bytes": 4988,
-      "sha256": "fb09f866112621aff29d5a3332675191b6e6133a92ed60ebdc8f24ec6af75495"
-    },
-    {
-      "asset": "dojo-coin-1.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/coin-held.png",
-      "bytes": 5536,
-      "sha256": "f12808461d06da32d5540364efdb4f22a6e7ecfccc5a4a992ef659044cc02d20"
-    },
-    {
-      "asset": "dojo-coin-2.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/coin-flat.png",
-      "bytes": 3754,
-      "sha256": "02aaccdf38b2e93c5509c97cd649c39c5a4b0df0021f6071618a69484d51c03a"
-    },
-    {
-      "asset": "casa-microwave-1.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/microwave-open.png",
-      "bytes": 4666,
-      "sha256": "c1e3fed7c87d964e91068299593db2cb4c7dc9d28477f2c3dab65032d2d2694c"
-    },
-    {
-      "asset": "casa-microwave-2.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/microwave-blocked.png",
-      "bytes": 5074,
-      "sha256": "82828c42b1734ec1308902426057360faa8ebd7f7e3bfe8a5e7398fc62e385fb"
-    },
-    {
-      "asset": "casa-bowl-1.webp",
-      "source": "paper_gemini-4-neon/figures/agent-strategies/bowl-lift.png",
-      "bytes": 8630,
-      "sha256": "287b5269e2c824152b9a91a4b8f190c8705b160836a597ab76a6ab2dc77e496d"
-    },
-    {
-      "asset": "casa-bowl-2.webp",
-      "source": "paper_gemini-4-neon/figures/agent-strategies/bowl-carry.png",
-      "bytes": 8082,
-      "sha256": "46634e70528277f14a5a2a19afb057fb2b192b7157f067321e6c5cbc10ba015e"
-    },
-    {
-      "asset": "casa-basket-1.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/bread-in-basket.png",
-      "bytes": 13344,
-      "sha256": "f4d1e29988e866ac653eceba21d0a1e3f2da3b86849ad616a19a9d8279b845ea"
-    },
-    {
-      "asset": "casa-basket-2.webp",
-      "source": "paper_gemini-4-neon/figures/timeout-cases/basket-on-floor.png",
-      "bytes": 3776,
-      "sha256": "05e662d5b38e328200b0b4cff04d13d4adc633f1a75fb1380bb11733b009e32f"
-    },
-    {
-      "asset": "abb-1.webp",
-      "source": "gallery/.masters/abb-sorting.mp4@12s",
-      "bytes": 4604,
-      "sha256": "0255fac4596a06af370b40e10183870fe1edad46a3ba3e3e61f5d2a7e33744c3"
-    },
-    {
-      "asset": "abb-2.webp",
-      "source": "gallery/.masters/abb-sorting.mp4@40s",
-      "bytes": 4636,
-      "sha256": "e3ce9986f5eaac9c9c480abcc8f8a7cee725ab06e7cc0bbceda3aca2f0513593"
-    },
-    {
-      "asset": "abb-3.webp",
-      "source": "gallery/.masters/abb-sorting.mp4@75s",
-      "bytes": 4538,
-      "sha256": "12c359878d2b9ab3213f15555fe514095e510aa0ea19b88487595ed16d5605bd"
-    },
-    {
-      "asset": "yam-cube-1.webp",
-      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@20s",
-      "bytes": 11366,
-      "sha256": "04d386d7a7b6efc0342f7901b1c21924783e2869f56c2755091d0ca749cd6c1c"
-    },
-    {
-      "asset": "yam-cube-2.webp",
-      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@35s",
-      "bytes": 13690,
-      "sha256": "6626d8e5b5d96436b2346f892ce762eceb2b91667e07a78b46c47c847c46199a"
-    },
-    {
-      "asset": "yam-cube-3.webp",
-      "source": "public/media/gallery/abc-yam-cube/abc-yam-cube.mp4@50s",
-      "bytes": 12750,
-      "sha256": "103f2932897936a048261752da5d5a70604ce628faa4195f15fff67f0994d285"
-    },
-    {
-      "asset": "yam-cup-1.webp",
-      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@12s",
-      "bytes": 11840,
-      "sha256": "3b3b7fe03dc1de4f857bc7ed5b4a9b157db7c660a0ea46457beba510b8050c0f"
-    },
-    {
-      "asset": "yam-cup-2.webp",
-      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@42s",
-      "bytes": 13072,
-      "sha256": "34a1588643f89c0205f24faa5955a7e64066060f5c76c8b8c3a53cb2e8f5b46b"
-    },
-    {
-      "asset": "yam-cup-3.webp",
-      "source": "public/media/gallery/real-hang-mug/real-hang-mug.mp4@57s",
-      "bytes": 13894,
-      "sha256": "98e89e4027a960d55c72959e32cc7b577386ef30f7791735c71538df7eb6f313"
-    },
-    {
-      "asset": "yam-bowls-1.webp",
-      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel0",
-      "bytes": 8000,
-      "sha256": "6142d93cd032cbd0380a0084444c3524de5ef872948de7baef15b55e71eddf14"
-    },
-    {
-      "asset": "yam-bowls-2.webp",
-      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel1",
-      "bytes": 8080,
-      "sha256": "3ec7e2cc296dce4ac9790f03fc12d25482f775cede32e643c3bfb3d62f0e40e1"
-    },
-    {
-      "asset": "yam-bowls-3.webp",
-      "source": "paper_gemini-4-neon/figures/first_frames_combined.png#panel2",
-      "bytes": 8088,
-      "sha256": "3718c736c6d3e35ede842b03012ee460e370543aff136122682d56a7fd8ffaab"
-    },
-    {
-      "asset": "xarm-1.webp",
-      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@4s",
-      "bytes": 12384,
-      "sha256": "aaab48eadde71bcbb876d2207dbb30c392a15fb2bebe90c07600bf0ad825fea4"
-    },
-    {
-      "asset": "xarm-2.webp",
-      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@22s",
-      "bytes": 12490,
-      "sha256": "fd1127e95415468bdb5c327cac48b300e621c84173539999da1249bfa3eb8b28"
-    },
-    {
-      "asset": "xarm-3.webp",
-      "source": "public/media/gallery/xarm-sort/xarm-sort.mp4@42s",
-      "bytes": 11668,
-      "sha256": "e18076889c6c12b7bb0f994af03bbb66fd4422425132df64f9f144ca76293319"
-    },
-    {
-      "asset": "teleavatar-1.webp",
-      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@5s",
-      "bytes": 13020,
-      "sha256": "d5a960d7aeeaf323a547453414abb43c149d18c6427a17f5e371a9d3469362df"
-    },
-    {
-      "asset": "teleavatar-2.webp",
-      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@25s",
-      "bytes": 12094,
-      "sha256": "19c7f408b23039696cd91d0316ad285bc23c917273b1b7004501ed5556855dfc"
-    },
-    {
-      "asset": "teleavatar-arm-1.webp",
-      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@35s",
-      "bytes": 12378,
-      "sha256": "39bf7e808e6b6b3324c3aceac3764aa0866627783f87356315abd1f5df56a14a"
-    },
-    {
-      "asset": "teleavatar-arm-2.webp",
-      "source": "public/media/gallery/teleavatar-tube-transfer/teleavatar-tube-transfer.mp4@55s",
-      "bytes": 12370,
-      "sha256": "09d23b8aabd388630442228916bb07a3a5b04efc41774465d073567d495f256b"
-    },
-    {
-      "asset": "go2-1.webp",
-      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@4s",
-      "bytes": 8860,
-      "sha256": "541c1d60460d9af8faa40e7c1f2aa0f13276463e5dcbcc6334dd98ee724c1d51"
-    },
-    {
-      "asset": "go2-2.webp",
-      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@14s",
-      "bytes": 10318,
-      "sha256": "ecea3f820988896a1227bdfb1d7dfe3909d0342536f8fbede772ccb7e37585f7"
-    },
-    {
-      "asset": "go2-3.webp",
-      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@52s",
-      "bytes": 10122,
-      "sha256": "a8db98a5356195e851943c434d1567ae3752c321e5fecfc9c2b17844781d8320"
-    },
-    {
-      "asset": "go2-4.webp",
-      "source": "public/media/gallery/go2-trash-clean/go2-trash-clean.mp4@80s",
-      "bytes": 10826,
-      "sha256": "0d18b28483298ea1fc142442cb2f9d454b6df2476b6d6c02fe246c90e92794e2"
+      "id": "go2-arm",
+      "source": "stacx-lab.github.io/gallery/.masters/go2-trash-clean.mp4",
+      "source_sha256": "31961f393eff23d1a955d015be468e86c395be5d029fe001df3f31d072551f0d",
+      "segment_s": [
+        79,
+        89
+      ],
+      "speed": 1,
+      "crop": [
+        176,
+        226,
+        816,
+        612
+      ],
+      "duration_s": 9.4,
+      "files": {
+        "mp4": {
+          "bytes": 89502,
+          "sha256": "f42af4e86e21aa4751459c6234526b920dbfaa4cf7e015aaaec910014209a20c"
+        },
+        "webm": {
+          "bytes": 136944,
+          "sha256": "5c7238edb45dada29a5572389906d5ea895f5a07373652533dea57eb098eac26"
+        },
+        "webp": {
+          "bytes": 11116,
+          "sha256": "7b037caef5b63f967ec0a5630d31abef8fa1bc1694758ece3838494deeee107f"
+        }
+      }
     }
   ]
 }

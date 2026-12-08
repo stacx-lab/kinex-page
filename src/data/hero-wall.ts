@@ -1,17 +1,17 @@
 // The homepage hero wall: what one agent works with, across simulators and real robots. Camera
-// frames are public/media/hero/<id>-<n>.webp (sources in its provenance.json); frame tiles with more
-// than one frame step through them in session order. Configuration cards are each robot's devices:
-// for simulators, kinex-sim's simulator.toml [devices] and catalog rig (one card per robot
+// clips are public/media/hero/<id>.{mp4,webm} with a <id>.webp poster, cut by scripts/hero-clips.py
+// (sources and segments in its provenance.json): simulator clips from Kinex episodes that
+// succeeded, real-robot clips from the gallery footage. Configuration cards are each robot's
+// devices: for simulators, kinex-sim's simulator.toml [devices] and catalog rig (one card per robot
 // configuration it ships); for real robots, the gallery workspaces' devices.yaml
 // (gallery/sessions/workspaces).
 
 export type Env = 'sim' | 'real';
 export type DeviceType = 'joint' | 'gripper' | 'locomotion' | 'rgb' | 'rgbd' | 'other';
 
-export type FrameTile = {
-  kind: 'frame';
+export type ClipTile = {
+  kind: 'clip';
   id: string;
-  frames: number;
   env: Env;
   /** The simulator, or the real robot. */
   name: string;
@@ -32,10 +32,9 @@ export type ConfigTile = {
   devices: [id: string, type: DeviceType][];
 };
 
-export type WallTile = FrameTile | ConfigTile;
+export type WallTile = ClipTile | ConfigTile;
 
-const frame = (id: string, frames: number, env: Env, name: string, meta: string): FrameTile =>
-  ({ kind: 'frame', id, frames, env, name, meta });
+const clip = (id: string, env: Env, name: string, meta: string): ClipTile => ({ kind: 'clip', id, env, name, meta });
 const config = (id: string, env: Env, sim: string | undefined, name: string, form: string,
   devices: ConfigTile['devices']): ConfigTile => ({ kind: 'config', id, env, sim, name, form, devices });
 
@@ -48,27 +47,27 @@ const threeCameras = (type: 'rgb' | 'rgbd', names = ['head_camera', 'left_camera
 
 const tiles: WallTile[] = [
   // Simulation
-  frame('abc-top', 4, 'sim', 'ABC', 'camera_top'),
-  frame('abc-right', 1, 'sim', 'ABC', 'camera_right'),
-  frame('abc-left', 2, 'sim', 'ABC', 'camera_left'),
-  frame('abc-calib', 3, 'sim', 'ABC', 'calibration'),
-  frame('dojo-xylo', 5, 'sim', 'RoboDojo', 'ARX X5 ×2'),
-  frame('dojo-bottle', 4, 'sim', 'RoboDojo', 'head_camera'),
-  frame('dojo-nuts', 3, 'sim', 'RoboDojo', 'head_camera'),
-  frame('dojo-nuts-wrist', 3, 'sim', 'RoboDojo', 'right_camera'),
-  frame('dojo-coin', 2, 'sim', 'RoboDojo', 'ARX X5 ×2'),
-  frame('casa-microwave', 2, 'sim', 'RoboCasa', 'Panda · mobile base'),
-  frame('casa-bowl', 2, 'sim', 'RoboCasa', 'Panda · mobile base'),
-  frame('casa-basket', 2, 'sim', 'RoboCasa', 'Panda · mobile base'),
-  frame('abb', 3, 'sim', 'RobotStudio', 'ABB IRB 1200'),
+  clip('abc-top', 'sim', 'ABC', 'camera_top'),
+  clip('abc-calib', 'sim', 'ABC', 'calibration'),
+  clip('handson-glue', 'sim', 'HandsOn', 'head_camera'),
+  clip('handson-glue-wrist', 'sim', 'HandsOn', 'right_camera'),
+  clip('dojo-xylo', 'sim', 'RoboDojo', 'ARX X5 ×2'),
+  clip('dojo-bottle', 'sim', 'RoboDojo', 'head_camera'),
+  clip('dojo-nuts', 'sim', 'RoboDojo', 'head_camera'),
+  clip('dojo-nuts-wrist', 'sim', 'RoboDojo', 'right_camera'),
+  clip('dojo-coin', 'sim', 'RoboDojo', 'left_camera'),
+  clip('casa-microwave', 'sim', 'RoboCasa', 'Panda · mobile base'),
+  clip('casa-bowl', 'sim', 'RoboCasa', 'Panda · mobile base'),
+  clip('casa-basket', 'sim', 'RoboCasa', 'camera_wrist'),
+  clip('abb', 'sim', 'RobotStudio', 'ABB IRB 1200'),
   // Real world
-  frame('yam-cube', 3, 'real', 'YAM ABC Box', 'dual arm'),
-  frame('yam-cup', 3, 'real', 'YAM ABC Box', 'dual arm'),
-  frame('yam-bowls', 3, 'real', 'YAM ABC Box', 'dual arm'),
-  frame('xarm', 3, 'real', 'xArm 7', 'single arm'),
-  frame('teleavatar', 2, 'real', 'TeleAvatar', 'wheeled · dual arm'),
-  frame('teleavatar-arm', 2, 'real', 'TeleAvatar', 'wheeled · dual arm'),
-  frame('go2', 4, 'real', 'Go2 + D1', 'legged · arm'),
+  clip('yam-cube', 'real', 'YAM ABC Box', 'dual arm'),
+  clip('yam-cup', 'real', 'YAM ABC Box', 'dual arm'),
+  clip('xarm', 'real', 'xArm 7', 'single arm'),
+  clip('teleavatar', 'real', 'TeleAvatar', 'wheeled · dual arm'),
+  clip('teleavatar-arm', 'real', 'TeleAvatar', 'wheeled · dual arm'),
+  clip('go2', 'real', 'Go2 + D1', 'legged · arm'),
+  clip('go2-arm', 'real', 'Go2 + D1', 'legged · arm'),
 
   // Robot configurations in simulation: every catalog rig in kinex-sim, one card per robot.
   config('cfg-abc', 'sim', 'ABC', 'YAM ×2', 'dual arm',
@@ -111,23 +110,23 @@ const pick = (ids: string[]) => ids.map((id) => {
  *  rows draw from alternate halves, so neighbouring rows never show the same tile. */
 const halves = [
   {
-    frames: pick(['dojo-xylo', 'go2', 'abc-top', 'yam-cube', 'casa-microwave', 'teleavatar', 'dojo-nuts-wrist', 'xarm',
+    clips: pick(['dojo-xylo', 'go2', 'abc-top', 'yam-cube', 'casa-microwave', 'teleavatar', 'dojo-nuts-wrist', 'xarm',
       'abc-calib', 'casa-basket']),
     configs: pick(['cfg-behavior', 'cfg-go2', 'cfg-libero', 'cfg-handson', 'cfg-yam', 'cfg-robotwin', 'cfg-bidex-astribot']),
   },
   {
-    frames: pick(['abb', 'yam-cup', 'dojo-bottle', 'teleavatar-arm', 'abc-right', 'casa-bowl', 'dojo-coin', 'yam-bowls',
-      'abc-left', 'dojo-nuts']),
+    clips: pick(['abb', 'yam-cup', 'dojo-bottle', 'teleavatar-arm', 'handson-glue', 'casa-bowl', 'dojo-coin', 'go2-arm',
+      'handson-glue-wrist', 'dojo-nuts']),
     configs: pick(['cfg-abc', 'cfg-teleavatar', 'cfg-robocasa', 'cfg-bidex-fr3', 'cfg-xarm', 'cfg-robodojo']),
   },
 ];
-if (new Set(halves.flatMap((half) => [...half.frames, ...half.configs])).size !== tiles.length) {
+if (new Set(halves.flatMap((half) => [...half.clips, ...half.configs])).size !== tiles.length) {
   throw new Error('hero wall: every tile appears in exactly one half');
 }
 
-/** Frame (F) and configuration (C) slots along a row: never two cards side by side. */
-const PATTERN = 'FCFFCFCFFCFC';
-/** Per row, top to bottom: where it starts in its half's frames and cards, and the step it walks them
+/** Clip (V) and configuration (C) slots along a row: never two cards side by side. */
+const PATTERN = 'VCVVCVCVVCVC';
+/** Per row, top to bottom: where it starts in its half's clips and cards, and the step it walks them
  *  by. Steps share no factor with the list's length, so a row never repeats a tile; every card shows
  *  at least twice, and in the top four rows (all that phones show). */
 const WALKS = [[0, 1, 0, 1], [0, 1, 0, 1], [4, 3, 5, 2], [4, 3, 2, 5], [7, 7, 3, 3], [7, 7, 3, 1]];
@@ -138,10 +137,10 @@ const walk = <T>(list: T[], start: number, step: number, count: number) => {
 };
 
 /** The hero wall's rows, top to bottom; each shifts the pattern by one so cards do not line up. */
-export const rows: WallTile[][] = WALKS.map(([fStart, fStep, cStart, cStep], r) => {
-  const { frames, configs } = halves[r % 2];
+export const rows: WallTile[][] = WALKS.map(([vStart, vStep, cStart, cStep], r) => {
+  const { clips, configs } = halves[r % 2];
   const pattern = PATTERN.slice(r) + PATTERN.slice(0, r);
-  const f = walk(frames, fStart, fStep, [...pattern].filter((slot) => slot === 'F').length);
+  const v = walk(clips, vStart, vStep, [...pattern].filter((slot) => slot === 'V').length);
   const c = walk(configs, cStart, cStep, [...pattern].filter((slot) => slot === 'C').length);
-  return [...pattern].map((slot) => (slot === 'F' ? f.shift()! : c.shift()!));
+  return [...pattern].map((slot) => (slot === 'V' ? v.shift()! : c.shift()!));
 });
