@@ -11,8 +11,8 @@ export const site = {
   sim: 'https://github.com/stacx-lab/kinex-sim',
   plugins: 'https://github.com/stacx-lab/kinex-plugins',
   benchmark: 'https://huggingface.co/spaces/stacx-lab/kinex-benchmark',
-  // The technical report. Empty until it is published; the nav's Report link stays inert until then.
-  report: '',
+  // The technical report, served from public/report.pdf.
+  report: '/report.pdf',
   install: 'curl -fsSL https://raw.githubusercontent.com/stacx-lab/kinex/main/install.sh | bash',
 };
 
