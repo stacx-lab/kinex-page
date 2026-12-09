@@ -21,15 +21,23 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
         </select>
       </label>
     <div class="video-stage">
-      <div class="videos" id="gallery-track" tabindex="0" aria-label="Videos. Swipe vertically or use up and down arrow keys to browse.">
-        <div class="rotor" data-gallery-rotor>
-          {slots.map(({ clip, slot }) => (
-            <article class:list={['video-card', { 'is-active': slot === 0, 'is-copy': slot >= galleryVideos.length }]} style={`--face-angle: ${-slot * 360 / slotCount}deg`} data-gallery-slot={slot} data-clip={slot % galleryVideos.length} aria-roledescription="slide" aria-label={`${slot % galleryVideos.length + 1} of ${galleryVideos.length}: ${clip.title}`}>
-              <button type="button" class="preview-select" data-gallery-preview aria-label={`Show ${clip.title}`} aria-controls="gallery-track" tabindex="-1"></button>
-              <GalleryPlayer id={clip.id} title={clip.title} duration={clip.duration} highlights={clip.highlights} />
-            </article>
-          ))}
+      <div class="ring">
+        <button type="button" class="ring-nav ring-nav-prev" data-gallery-step="-1" aria-label="Previous video" aria-controls="gallery-track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+        </button>
+        <div class="videos" id="gallery-track" tabindex="0" aria-label="Videos. Swipe vertically or use up and down arrow keys to browse.">
+          <div class="rotor" data-gallery-rotor>
+            {slots.map(({ clip, slot }) => (
+              <article class:list={['video-card', { 'is-active': slot === 0, 'is-copy': slot >= galleryVideos.length }]} style={`--face-angle: ${-slot * 360 / slotCount}deg`} data-gallery-slot={slot} data-clip={slot % galleryVideos.length} aria-roledescription="slide" aria-label={`${slot % galleryVideos.length + 1} of ${galleryVideos.length}: ${clip.title}`}>
+                <button type="button" class="preview-select" data-gallery-preview aria-label={`Show ${clip.title}`} aria-controls="gallery-track" tabindex="-1"></button>
+                <GalleryPlayer id={clip.id} title={clip.title} duration={clip.duration} highlights={clip.highlights} />
+              </article>
+            ))}
+          </div>
         </div>
+        <button type="button" class="ring-nav ring-nav-next" data-gallery-step="1" aria-label="Next video" aria-controls="gallery-track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
       </div>
     </div>
     <div class="gallery-sidebar">
@@ -170,6 +178,9 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
       track.focus({ preventScroll: true });
       goTo(active + offset(i));
     }));
+    gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-step]').forEach(button => {
+      button.addEventListener('click', () => goTo(active + Number(button.dataset.galleryStep)));
+    });
     track.addEventListener('keydown', (event) => {
       if (event.target !== track) return;
       if (event.key === 'Home' || event.key === 'End') {
@@ -224,6 +235,31 @@ const slots = Array.from({ length: slotCount }, (_, slot) => ({ clip: galleryVid
   .rotor { display: grid; gap: 20px; }
   .video-card { position: relative; min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; }
   .is-copy, .preview-select { display: none; }
+  .ring { position: relative; min-width: 0; }
+  /* Frosted up/down buttons centered in the strips where the neighbor videos peek out. */
+  .ring-nav { display: none; }
+  .is-enhanced .ring-nav {
+    --size: min(40px, calc(var(--ring-peek) - 6px));
+    display: grid; place-items: center; position: absolute; left: 50%; z-index: 2;
+    width: var(--size); height: var(--size); padding: 0; border-radius: 50%;
+    border: 1px solid rgb(23 23 28 / 0.1); color: var(--ink-2); cursor: pointer;
+    background: rgb(255 255 255 / 0.62); backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
+    transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  }
+  .ring-nav-prev { top: calc(var(--ring-peek) / 2); translate: -50% -50%; }
+  .ring-nav-next { bottom: calc(var(--ring-peek) / 2); translate: -50% 50%; }
+  .ring-nav svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms ease; }
+  :global(:root[data-theme="dark"]) .is-enhanced .ring-nav {
+    border-color: rgb(255 255 255 / 0.12); background: rgb(30 30 36 / 0.58); box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  }
+  @media (hover: hover) {
+    .is-enhanced .ring-nav:hover { color: var(--accent-ink); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: rgb(255 255 255 / 0.86); }
+    :global(:root[data-theme="dark"]) .is-enhanced .ring-nav:hover { background: rgb(40 40 48 / 0.82); }
+    .ring-nav-prev:hover svg { transform: translateY(-1.5px); }
+    .ring-nav-next:hover svg { transform: translateY(1.5px); }
+  }
+  .is-enhanced .ring-nav:active { transform: scale(0.94); }
   .is-enhanced .videos { overflow: hidden; padding-block: var(--ring-peek); perspective: 1800px; touch-action: pan-x pinch-zoom; mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
   .is-enhanced .rotor { grid-template-columns: minmax(0, 1fr); gap: 0; transform-style: preserve-3d; transform: translateZ(calc(-1 * var(--radius))); }
   /* Combine rotations on each face so the player controls remain in the
