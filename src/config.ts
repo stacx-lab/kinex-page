@@ -11,8 +11,14 @@ export const site = {
   sim: 'https://github.com/stacx-lab/kinex-sim',
   plugins: 'https://github.com/stacx-lab/kinex-plugins',
   benchmark: 'https://huggingface.co/spaces/stacx-lab/kinex-benchmark',
-  // The technical report, served from public/report.pdf.
-  report: '/report.pdf',
+  // The technical report on arXiv, and its BibTeX in Google Scholar's format (shown at the foot of the homepage).
+  report: 'https://arxiv.org/abs/2612.12448',
+  citation: `@article{gao2026kinex,
+  title={Kinex: One Self-Improving Agent for Every Robot},
+  author={Gao, Chenxiao and Qiang, Rushi and Ma, Haitong and Zhao, Yizhou and Tang, Huijie and Zhang, Yuyang and Li, Lening and Li, Na and Dai, Bo},
+  journal={arXiv preprint arXiv:2612.12448},
+  year={2026}
+}`,
   install: 'curl -fsSL https://raw.githubusercontent.com/stacx-lab/kinex/main/install.sh | bash',
 };
 

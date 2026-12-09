@@ -12,6 +12,7 @@ import VideoGallery from '../components/VideoGallery.astro';
 import BenchmarkFrontier from '../components/BenchmarkFrontier.astro';
 import LibraryEvolution from '../components/LibraryEvolution.astro';
 import SectionHead from '../components/SectionHead.astro';
+import Citation from '../components/Citation.astro';
 import { versions, evolutionSetup } from '../data/robocasa-evolution';
 import { robodojo, successRate, runAt, frontier, type Effort } from '../data/kinex-benchmark';
 import { site } from '../config';
@@ -124,6 +125,13 @@ const paths = [
           ))}
         </div>
       </div>
+    </section>
+
+    <section class="wrap sec" id="citation" aria-labelledby="citation-heading">
+      <SectionHead title="Citation" id="citation-heading">
+        If you use Kinex in your research, please cite the <a href={site.report} rel="noopener">technical report</a>.
+      </SectionHead>
+      <Citation />
     </section>
   </main>
 </Base>
