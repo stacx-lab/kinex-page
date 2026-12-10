@@ -1,9 +1,9 @@
 // Single edit point for site-wide facts. Bump `version` on each release.
 export const site = {
   name: 'kinex',
-  version: '1.1.4',
-  // The Kinex commit the docs describe (main at the last docs update).
-  sourceRef: 'bff2cb868d0f90126b1c3e1e7b7b347b5c21fd63',
+  version: '1.2.0',
+  // The Kinex commit the docs describe (the v1.2.0 tag, main at the last docs update).
+  sourceRef: 'e20b1f94b5aa10c7c5350c910913529be4c5f208',
   tagline: 'A robotics harness for coding agents',
   description:
     'Kinex is an open-source robotics harness for coding agents. Robots, simulators and models become ROS 2 devices; the agent controls them by writing and running Python programs, guided by skills.',
