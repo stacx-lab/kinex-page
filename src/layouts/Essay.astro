@@ -4,9 +4,9 @@ import { formatDate, type BlogPost } from '../lib/content';
 import { url } from '../lib/url';
 
 interface Props { post: BlogPost }
-const { title, subtitle, summaryLead, summary, description, date, author, authorPhoto, authorNote, authorHref, tags, readingTime } = Astro.props.post.data;
+const { title, subtitle, summaryLead, summary, description, date, author, authorPhoto, authorNote, authorHref, tags, readingTime, ogImage, ogImageAlt } = Astro.props.post.data;
 ---
-<Base title={title} description={description} article bodyClass="blog-page">
+<Base title={title} description={description} ogImage={ogImage} ogImageAlt={ogImageAlt} article bodyClass="blog-page">
   <main id="main">
     <article data-pagefind-body>
       <header>

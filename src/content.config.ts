@@ -44,6 +44,8 @@ const blog = defineCollection({
     readingTime: z.string().optional(),
     heroImage: z.string().optional(),
     heroAlt: z.string().optional(),
+    ogImage: z.string().optional(),
+    ogImageAlt: z.string().optional(),
     format: z.enum(['post', 'essay']).default('post'),
   }),
 });

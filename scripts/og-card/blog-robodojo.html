@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<!-- Blog link-preview card (public/media/blog/gpt62-vs-gpt63/og-card.jpg), 1200×630 rendered at 2×.
+     Render with: node scripts/og-card/render.mjs blog-robodojo.html public/media/blog/gpt62-vs-gpt63/og-card.jpg -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Kinex Blog · RoboDojo GPT-6.2 vs. GPT-6.3 Astra</title>
+<style>
+  @font-face { font-family: 'Roboto Slab'; font-weight: 700; src: url('../../node_modules/@fontsource/roboto-slab/files/roboto-slab-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Lato'; font-weight: 400; src: url('../../node_modules/@fontsource/lato/files/lato-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Lato'; font-weight: 700; src: url('../../node_modules/@fontsource/lato/files/lato-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Commit Mono'; font-weight: 400; src: url('../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Commit Mono'; font-weight: 600; src: url('../../node_modules/@fontsource/commit-mono/files/commit-mono-latin-600-normal.woff2') format('woff2'); }
+
+  :root {
+    --bg: #f6f5f0;
+    --bg-2: #eeece4;
+    --card: #ffffff;
+    --ink: #17171c;
+    --ink-2: #4a4a55;
+    --ink-3: #868592;
+    --rule: #dfdcd3;
+    --rule-soft: #ece9e1;
+    --g62: #118462;
+    --g62-mid: #3a9c7e;
+    --g62-low: #6cb8a0;
+    --g63: #5b52d6;
+    --g63-mid: #7a73e0;
+    --g63-low: #9a94ea;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Lato', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    padding: 52px 60px;
+    display: grid;
+    grid-template-columns: 452px 1fr;
+    gap: 50px;
+    align-items: center;
+    background:
+      radial-gradient(ellipse 58% 72% at 88% 12%, rgb(91 82 214 / 0.08), transparent 70%),
+      radial-gradient(ellipse 48% 60% at 6% 96%, rgb(17 132 98 / 0.07), transparent 70%),
+      var(--bg);
+  }
+
+  /* Subtle warm architectural dot paper texture */
+  .dots {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image: radial-gradient(rgb(23 23 28 / 0.07) 1px, transparent 1.1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(125deg, #000 0%, transparent 72%);
+  }
+
+  /* ── Left: Clean editorial column ── */
+  .copy {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .logo {
+    display: block;
+    align-self: flex-start;
+    height: 38px;
+    width: auto;
+    margin-bottom: 34px;
+  }
+
+  h1 {
+    margin: 0;
+    font: 700 44px/1.12 'Roboto Slab', serif;
+    letter-spacing: -0.032em;
+    color: var(--ink);
+  }
+
+  .accent-bar {
+    width: 48px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--g63), var(--g62));
+    margin: 26px 0 22px;
+  }
+
+  .sub {
+    margin: 0;
+    font: 400 19.5px/1.52 'Lato', sans-serif;
+    color: var(--ink-2);
+  }
+
+  /* ── Right: Publication-grade benchmark figure ── */
+  .figure {
+    position: relative;
+    z-index: 2;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 28px 32px 24px;
+    box-shadow:
+      0 1px 2px rgb(23 23 28 / 0.04),
+      0 20px 44px -22px rgb(23 23 28 / 0.14);
+  }
+
+  .fig-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .fig-head h2 {
+    margin: 0;
+    font: 700 20px/1.2 'Roboto Slab', serif;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .fig-head span {
+    font: 400 12.5px/1 'Commit Mono', monospace;
+    color: var(--ink-3);
+  }
+
+  .axis {
+    display: grid;
+    grid-template-columns: 108px 1fr 78px;
+    margin-bottom: 8px;
+  }
+  .axis-marks {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+    font: 400 11.5px/1 'Commit Mono', monospace;
+    color: var(--ink-3);
+  }
+  .axis-marks span {
+    width: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .group {
+    padding: 12px 0 14px;
+  }
+  .group + .group {
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .model-name {
+    font: 700 16.5px/1 'Roboto Slab', serif;
+    letter-spacing: -0.015em;
+  }
+  .g62 .model-name { color: var(--g62); }
+  .g63 .model-name { color: var(--g63); }
+
+  .group-note {
+    font: 400 12px/1 'Commit Mono', monospace;
+    color: var(--ink-3);
+  }
+  .g62 .group-note b { color: var(--g62); font-weight: 600; }
+  .g63 .group-note b { color: var(--g63); font-weight: 600; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 108px 1fr 78px;
+    align-items: center;
+    height: 44px;
+  }
+  .effort {
+    font: 400 15.5px/1 'Lato', sans-serif;
+    color: var(--ink-2);
+  }
+  .row.peak .effort {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .track {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to right, var(--rule-soft) 1px, transparent 1px) 0 0 / 25% 100%;
+    box-shadow: inset -1px 0 var(--rule-soft);
+  }
+  .bar {
+    height: 22px;
+    border-radius: 0 4px 4px 0;
+  }
+  .g62 .r1 .bar { background: var(--g62-low); }
+  .g62 .r2 .bar { background: var(--g62-mid); }
+  .g62 .r3 .bar { background: var(--g62); }
+
+  .g63 .r1 .bar { background: var(--g63-low); }
+  .g63 .r2 .bar { background: var(--g63-mid); }
+  .g63 .r3 .bar { background: var(--g63); }
+
+  .val {
+    text-align: right;
+    font: 600 17.5px/1 'Commit Mono', monospace;
+    color: var(--ink);
+  }
+  .g62 .row.peak .val { color: var(--g62); }
+  .g63 .row.peak .val { color: var(--g63); }
+
+  .fig-foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: 400 12px/1 'Commit Mono', monospace;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .fig-foot b {
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  .bottom-rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--g62) 0%, var(--g63) 100%);
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="dots"></div>
+
+  <div class="copy">
+    <img class="logo" src="../../public/img/kinex-logo-text-day.svg" alt="Kinex" />
+    <h1>What Reasoning Effort and Model Generation Unlock in Robotics</h1>
+    <div class="accent-bar"></div>
+    <p class="sub">A behavioral analysis of GPT-6.2 and GPT-6.3 Astra across three reasoning settings on RoboDojo, using Kinex with its basic configuration.</p>
+  </div>
+
+  <div class="figure">
+    <div class="fig-head">
+      <h2>RoboDojo Success Rate</h2>
+      <span>84 episodes / setting</span>
+    </div>
+
+    <div class="axis">
+      <div class="axis-marks">
+        <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+      </div>
+    </div>
+
+    <div class="group g62">
+      <div class="group-head">
+        <span class="model-name">GPT-6.2 Astra</span>
+        <span class="group-note"><b>+29.8 pts</b> across effort</span>
+      </div>
+      <div class="row r1">
+        <span class="effort">Medium</span>
+        <div class="track"><div class="bar" style="width: 47.6%"></div></div>
+        <span class="val">47.6%</span>
+      </div>
+      <div class="row r2">
+        <span class="effort">High</span>
+        <div class="track"><div class="bar" style="width: 63.1%"></div></div>
+        <span class="val">63.1%</span>
+      </div>
+      <div class="row r3 peak">
+        <span class="effort">Extra-high</span>
+        <div class="track"><div class="bar" style="width: 77.4%"></div></div>
+        <span class="val">77.4%</span>
+      </div>
+    </div>
+
+    <div class="group g63">
+      <div class="group-head">
+        <span class="model-name">GPT-6.3 Astra</span>
+        <span class="group-note"><b>91.7%</b> at extra-high</span>
+      </div>
+      <div class="row r1">
+        <span class="effort">Medium</span>
+        <div class="track"><div class="bar" style="width: 86.9%"></div></div>
+        <span class="val">86.9%</span>
+      </div>
+      <div class="row r2">
+        <span class="effort">High</span>
+        <div class="track"><div class="bar" style="width: 88.1%"></div></div>
+        <span class="val">88.1%</span>
+      </div>
+      <div class="row r3 peak">
+        <span class="effort">Extra-high</span>
+        <div class="track"><div class="bar" style="width: 91.7%"></div></div>
+        <span class="val">91.7%</span>
+      </div>
+    </div>
+
+    <div class="fig-foot">
+      <span>Kinex · <b>basic configuration</b></span>
+      <span>42 bimanual tasks × 2 layouts</span>
+    </div>
+  </div>
+
+  <div class="bottom-rule"></div>
+</div>
+</body>
+</html>

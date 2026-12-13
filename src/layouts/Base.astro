@@ -8,13 +8,31 @@ import Analytics from '../components/Analytics.astro';
 import { site } from '../config';
 import { url } from '../lib/url';
 
-interface Props { title?: string; description?: string; bodyClass?: string; footer?: boolean; article?: boolean; noindex?: boolean }
-const { title, description = site.description, bodyClass = '', footer = true, article = false, noindex = false } = Astro.props;
+interface Props {
+  title?: string;
+  description?: string;
+  bodyClass?: string;
+  footer?: boolean;
+  article?: boolean;
+  noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+}
+const {
+  title,
+  description = site.description,
+  bodyClass = '',
+  footer = true,
+  article = false,
+  noindex = false,
+  ogImage: ogImageProp,
+  ogImageAlt: ogImageAltProp,
+} = Astro.props;
 const fullTitle = title ? `${title} · Kinex` : 'Kinex · One Agent for Any Robot';
 const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
-// The link-preview card, rendered from scripts/og-card (node scripts/og-card/render.mjs).
-const ogImage = new URL(url('/img/og-card.jpg'), Astro.site).href;
-const ogImageAlt = 'Kinex: One Agent for Any Robot. A robotics harness for coding agents, shown over simulated and real robots and their devices.';
+// The default link-preview card, rendered from scripts/og-card (node scripts/og-card/render.mjs).
+const ogImage = new URL(url(ogImageProp ?? '/img/og-card.jpg'), Astro.site).href;
+const ogImageAlt = ogImageAltProp ?? 'Kinex: One Agent for Any Robot. A robotics harness for coding agents, shown over simulated and real robots and their devices.';
 const website = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -45,6 +63,8 @@ const website = {
     <meta property="og:image:height" content="1260" />
     <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
     <meta name="theme-color" content="#f7f6f2" />

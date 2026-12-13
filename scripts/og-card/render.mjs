@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '../../public/img/og-card.jpg');
+const srcHtml = process.argv[2] ? join(here, process.argv[2]) : join(here, 'og-card.html');
+const out = process.argv[3] ? join(here, '../..', process.argv[3]) : join(here, '../../public/img/og-card.jpg');
 const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profile = mkdtempSync(join(tmpdir(), 'og-card-'));
 const port = 9400 + Math.floor(Math.random() * 500);
@@ -34,7 +35,7 @@ try {
 
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 630, deviceScaleFactor: 2, mobile: false });
-  await send('Page.navigate', { url: pathToFileURL(join(here, 'og-card.html')).href });
+  await send('Page.navigate', { url: pathToFileURL(srcHtml).href });
   await sleep(500);
   const ready = await send('Runtime.evaluate', {
     awaitPromise: true, returnByValue: true,
