@@ -1,0 +1,154 @@
+---
+// Turn-by-turn episode timelines from the three GPT-6.2 make-toast runs (seed0-layout0).
+// Codes: P = inspect & plan before first move, M = motion exec, I = mid-run inspect,
+// W = write/edit script, E = runtime error or emergency stop.
+const runs = [
+  {
+    effort: 'Medium',
+    outcome: 'Failed (50%)',
+    passed: false,
+    meta: '76 turns · 5 scripts · 10 errors/stops · $1.90',
+    seq: 'PPEPPPPPPEWMIIIMMMIMMMMEEEWMWMMMEMMMMMMWMMEMMMMMMMWMMMMEMMMEMMMEMMMMMWMMMIMI',
+  },
+  {
+    effort: 'High',
+    outcome: 'Failed (50%)',
+    passed: false,
+    meta: '62 turns · 1 script · 8 errors/stops · $1.57',
+    seq: 'PEPPPPPPMMEMMMMMEMEEMMMMMMMEMMMMMMMMMMIIWEWMMMWMMMMMMIMMMEMMII',
+  },
+  {
+    effort: 'Extra-high',
+    outcome: 'Passed (100%)',
+    passed: true,
+    meta: '35 turns · 1 script · 1 error · $0.77',
+    seq: 'PEPPPPPPPPMMMMMMMMMMMMMMWMIMMMMMMII',
+  },
+];
+const maxTurns = 76;
+const legend = [
+  { cls: 'p', label: 'Initial inspection' },
+  { cls: 'm', label: 'Execution / check' },
+  { cls: 'w', label: 'Write / patch script' },
+  { cls: 'e', label: 'Error or stop' },
+];
+const mapClass = (ch: string) => ch === 'P' ? 'p' : ch === 'W' ? 'w' : ch === 'E' ? 'e' : 'm';
+---
+<figure id="toast-timeline" class="tl">
+  <div class="head">
+    <strong>Turn-by-turn trace of the same three runs</strong>
+    <div class="legend" aria-label="Turn types">
+      {legend.map(({ cls, label }) => (
+        <span><i class={cls}></i>{label}</span>
+      ))}
+    </div>
+  </div>
+
+  <div class="rows">
+    {runs.map((r) => (
+      <div class:list={['row', { pass: r.passed }]}>
+        <div class="row-top">
+          <div class="who">
+            <b>{r.effort}</b>
+            <span class:list={['badge', { pass: r.passed }]}>{r.outcome}</span>
+          </div>
+          <span class="meta">{r.meta}</span>
+        </div>
+        <div class="bar" style={{ '--n': String(maxTurns) }} role="img" aria-label={`${r.effort}: ${r.meta}`}>
+          {Array.from(r.seq).map((ch) => <i class={mapClass(ch)}></i>)}
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <div class="axis" aria-hidden="true">
+    <span>Turn 1</span>
+    <span>25</span>
+    <span>50</span>
+    <span>76</span>
+  </div>
+
+  <figcaption>Each block is one agent turn on the exact <code>make-toast</code> layout shown in the replay below. Medium hits ten errors and stops while writing five separate scripts; extra-high inspects the scene cleanly at the start, writes one script on turn 10, and finishes with zero mid-run errors.</figcaption>
+</figure>
+
+<style>
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+  }
+  strong { font-size: 17px; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font: 11.5px var(--font-mono);
+    color: var(--ink-2);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+  .rows {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+  }
+  .row-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-bottom: 6px;
+  }
+  .who { display: inline-flex; align-items: center; gap: 8px; }
+  .who b { font-size: 14px; color: var(--ink); }
+  .badge {
+    font: 700 10.5px var(--font-mono);
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--bg-2);
+    color: var(--ink-2);
+    border: 1px solid var(--rule);
+  }
+  .badge.pass {
+    background: color-mix(in srgb, var(--devices) 16%, transparent);
+    color: var(--devices);
+    border-color: color-mix(in srgb, var(--devices) 40%, transparent);
+  }
+  .meta { font: 12px var(--font-mono); color: var(--ink-2); }
+
+  .bar {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 2px;
+    height: 15px;
+    align-items: stretch;
+  }
+  .bar i { border-radius: 2px; display: block; }
+
+  i.p { background: var(--accent); }
+  i.m { background: color-mix(in srgb, var(--devices) 72%, var(--bg)); }
+  i.w { background: color-mix(in srgb, var(--ink-2) 65%, var(--bg)); }
+  i.e { background: var(--warn); }
+
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 16px 0;
+    font: 11px var(--font-mono);
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 640px) {
+    .rows { padding: 12px; }
+    .bar { gap: 1px; height: 12px; }
+    .meta { font-size: 11px; }
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+const settings = [
+  ['6.2', 'Medium'], ['6.2', 'Extra-high'],
+  ['6.3', 'Medium'], ['6.3', 'Extra-high'],
+];
+const observations = [
+  { name: 'Used the spare wrist as a camera', counts: [1, 7, 8, 13] },
+  { name: 'Analyzed pixels in code', counts: [1, 4, 2, 13] },
+  { name: 'Enlarged a crop for inspection', counts: [0, 3, 2, 12] },
+  { name: 'Predicted the camera view before moving', counts: [0, 0, 0, 10] },
+  { name: 'Saved frames to compare across turns', counts: [0, 2, 1, 8] },
+  { name: 'Reconstructed geometry from several views', counts: [0, 0, 0, 6] },
+  { name: 'Corrected for an object shifting in the grip', counts: [0, 0, 0, 4] },
+];
+---
+<figure id="perception">
+  <table>
+    <caption>How often did each behavior appear?</caption>
+    <thead>
+      <tr>
+        <th scope="col">Behavior</th>
+        {settings.map(([model, effort]) => (
+          <th scope="col"><span>GPT-</span>{model}<small>{effort}</small></th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {observations.map(({name, counts}) => (
+        <tr>
+          <th scope="row">{name}</th>
+          {counts.map(count => (
+            <td>
+              <span>{count}</span>
+              <div aria-hidden="true">
+                {Array.from({ length: 16 }, (_, i) => <i class:list={{ on: i < count }} />)}
+              </div>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption>Each mark represents one of the 16 tasks we audited across all four settings. A task can show more than one behavior.</figcaption>
+</figure>
+
+<style>
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.35; }
+  caption { text-align: left; font: 700 17px var(--font-head); margin-bottom: 12px; }
+  tr { border-bottom: 1px solid var(--rule); }
+  th, td { padding: 10px 12px; text-align: center; }
+  th:first-child { width: 38%; padding-left: 0; text-align: left; }
+  th[scope="row"] { font-weight: 400; }
+  small { display: block; color: var(--ink-2); font-weight: 400; }
+  td { font: 14px var(--font-mono); }
+  div { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin-top: 6px; }
+  i { height: 10px; background: var(--rule); border-radius: 1px; }
+  i.on { background: var(--devices); }
+  td:nth-last-child(-n+2) i.on { background: var(--accent); }
+  @media (max-width: 630px) {
+    th, td { padding: 9px 3px; font-size: 12px; }
+    th:first-child { width: 32%; }
+    th span { display: none; }
+    div { grid-template-columns: repeat(8, 1fr); }
+    i { height: 5px; }
+    small { font-size: 11px; }
+  }
+</style>

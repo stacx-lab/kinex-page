@@ -1,0 +1,123 @@
+---
+const runs = [
+  { model: 'GPT-6.2', results: [[40, 80.80], [53, 83.03], [65, 92.84]] },
+  { model: 'GPT-6.3', results: [[73, 95.12], [74, 147.69], [77, 212.35]] },
+];
+const efforts = ['Medium', 'High', 'Extra-high'];
+const metrics = ['Success rate', 'Per-task API cost'];
+const scales = [100, 3];
+const format = (n: number, i: number) => i === 0 ? n.toFixed(1) + '%' : '$' + n.toFixed(2);
+---
+<figure id="results" data-results>
+  <div class="head">
+    <strong>RoboDojo with Kinex (basic configuration)</strong>
+    <div role="group" aria-label="Metric" hidden>
+      {metrics.map((label, i) => <button type="button" aria-pressed={i === 0}>{label}</button>)}
+    </div>
+  </div>
+  <div class="chart">
+    <div class="axis" aria-hidden="true">
+      {scales.map((max, i) => (
+        <div hidden={i !== 0}>
+          {[0, 1, 2, 3, 4].map(j => <span>{format(max * j / 4, i).replace(/\.00?\b/, '')}</span>)}
+        </div>
+      ))}
+    </div>
+    {runs.map(({model, results}) => (
+      <section aria-label={model}>
+        <b>{model}</b>
+        {results.map(([count, totalCost], index) => {
+          const perTask = totalCost / 84;
+          const values = [count / 84 * 100, perTask];
+          return (
+            <div class="row" data-widths={values.map((n, i) => n / scales[i] * 100).join(',')}>
+              <span>{efforts[index]}</span>
+              <div class="track"><i style={{width: values[0] + '%'}}></i></div>
+              <div class="value">{values.map((n, i) => <span hidden={i !== 0}>{format(n, i)}</span>)}</div>
+            </div>
+          );
+        })}
+      </section>
+    ))}
+  </div>
+  <details>
+    <summary>All six runs in numbers</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Model</th><th>Effort</th><th>Passed</th><th>Success</th><th>Per-task API cost</th></tr></thead>
+        <tbody>
+          {runs.map(({model, results}) => results.map(([n, totalCost], i) => (
+            <tr>
+              <th scope="row">{model}</th><td>{efforts[i]}</td><td>{n}/84</td><td>{format(n / 84 * 100, 0)}</td>
+              <td>{format(totalCost / 84, 1)}</td>
+            </tr>
+          )))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <figcaption>Each run covers 84 task attempts (42 bimanual tasks, two layouts each). Per-task API cost is the mean API cost per attempt across all 84 episodes.</figcaption>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll('[data-results]')) {
+    const group = fig.querySelector<HTMLElement>('[role=group]')!;
+    group.hidden = false;
+    const buttons = group.querySelectorAll('button');
+    buttons.forEach((button, index) => button.addEventListener('click', () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(button === b)));
+      fig.querySelectorAll<HTMLElement>('.axis > div').forEach((el, i) => el.hidden = i !== index);
+      fig.querySelectorAll<HTMLElement>('[data-widths]').forEach(row => {
+        row.querySelector('i')!.style.width = row.dataset.widths!.split(',')[index] + '%';
+        row.querySelectorAll<HTMLElement>('.value span').forEach((el, i) => el.hidden = i !== index);
+      });
+    }));
+  }
+</script>
+
+<style>
+  figure { --left: 176px; --right: 80px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px; }
+  .head div:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px; }
+  button {
+    font: 700 13px var(--font-body); padding: 7px 10px; border: 0; border-radius: 5px;
+    background: transparent; color: var(--ink-2); cursor: pointer;
+  }
+  button:hover { background: var(--bg-2); }
+  button[aria-pressed=true] { background: var(--accent-bg); color: var(--accent-ink); }
+  .chart { margin-block: 18px; font-size: 15px; }
+  .axis { margin: 0 var(--right) 0 var(--left); }
+  .axis div:not([hidden]) { display: flex; justify-content: space-between; }
+  .axis span { width: 0; display: flex; justify-content: center; font: 12px var(--font-mono); color: var(--ink-2); }
+  section { position: relative; --series: var(--devices); }
+  section + section { --series: var(--accent); border-top: 1px solid var(--rule); }
+  b { position: absolute; top: 7px; color: var(--series); }
+  .row { display: grid; grid-template-columns: var(--left) 1fr var(--right); align-items: center; }
+  .row > span { padding-left: 82px; }
+  .track {
+    display: flex; align-items: center; height: 40px;
+    background: linear-gradient(to right, var(--rule) 1px, transparent 1px) 0 0 / 25% 100%;
+    box-shadow: inset -1px 0 var(--rule);
+  }
+  i { height: 17px; background: var(--series); border-radius: 0 3px 3px 0; transition: width .45s ease; }
+  .value { text-align: right; font: 700 15px var(--font-mono); }
+  figure details { border: none; margin: 0; }
+  figure summary { font-size: 14px; padding: 0; }
+  .scroll { overflow: auto; }
+  table { width: 100%; margin: 12px 0; border-collapse: collapse; white-space: nowrap; font: 13px var(--font-mono); }
+  th, td { padding: 8px 5px; text-align: right; border-bottom: 1px solid var(--rule); }
+  th:first-child, :is(td, th):nth-child(2) { text-align: left; }
+  @media (max-width: 620px) {
+    figure { --left: 78px; --right: 64px; }
+    .chart { font-size: 13px; }
+    .head div:not([hidden]) { width: 100%; justify-content: space-between; }
+    button { font-size: 12px; padding: 7px 6px; }
+    .value { font-size: 12px; }
+    b { position: static; font-size: 14px; }
+    section + section { padding-top: 8px; }
+    .row > span { padding: 0; }
+    .axis span { font-size: 10px; }
+    .track { height: 32px; }
+    i { height: 13px; }
+  }
+</style>

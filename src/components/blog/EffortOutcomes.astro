@@ -1,0 +1,49 @@
+---
+// Join results.json by task, variant and layout within each model.
+// Columns are medium+extra-high, extra-high only, medium only, neither.
+const runs = [
+  { name: 'GPT-6.2', counts: [38, 27, 2, 17] },
+  { name: 'GPT-6.3', counts: [72, 5, 1, 6] },
+];
+const labels = ['Both passed', 'Extra-high only', 'Medium only', 'Neither passed'];
+---
+<figure id="outcomes">
+  <strong>Which episodes changed when we raised effort?</strong>
+  <div class="runs">
+    {runs.map(({name, counts}) => (
+      <div>
+        <div class="title">{name}<b>+{counts[1] - counts[2]} net passes</b></div>
+        <div class="dots" aria-hidden="true">
+          {counts.map((n, i) => Array.from({length:n}, () => <i class={'group-' + i}></i>))}
+        </div>
+        {counts.map((count, i) => <div class="key"><i class={'group-' + i}></i>{labels[i]}<span>{count}</span></div>)}
+      </div>
+    ))}
+  </div>
+  <figcaption>Each square represents one episode, paired across medium and extra-high within the same model. Squares are grouped by outcome.</figcaption>
+</figure>
+
+<style>
+  strong { font-size: 17px; }
+  .runs { display: grid; grid-template-columns: 1fr 1fr; gap: 7%; font-size: 15px; }
+  .title, .key { display: flex; align-items: center; gap: 8px; }
+  .title { font-weight: 700; margin-top: 16px; }
+  b { font: 700 13px var(--font-mono); color: var(--accent-ink); margin-left: auto; }
+  .dots { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin: 12px 0; }
+  i { display: block; border-radius: 2px; aspect-ratio: 1; }
+  .key i { width: 10px; }
+  .key span { margin-left: auto; font: 13px var(--font-mono); }
+  .group-0 { background: color-mix(in srgb, var(--ink-2) 60%, var(--bg)); }
+  .group-1 { background: var(--accent); }
+  .group-2 { background: var(--warn); }
+  .group-3 { border: 1px solid var(--rule-2); }
+  @media(max-width: 620px) {
+    .runs { gap: 5%; font-size: 12px; }
+    .title { align-items: start; flex-direction: column; gap: 2px; }
+    b { margin-left: 0; font-size: 11px; }
+    .dots { gap: 2px; grid-template-columns: repeat(12, 1fr); }
+    .key { gap: 4px; }
+    .key span { font-size: 12px; }
+    .key i { width: 7px; }
+  }
+</style>

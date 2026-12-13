@@ -1,0 +1,442 @@
+---
+title: "What Reasoning Effort and Model Generation Unlock in Robotics"
+summaryLead: "Under Kinex’s basic configuration, generational progress and higher reasoning effort each unlock a distinct layer of robotics behavior."
+summary: "On GPT-6.2, higher reasoning effort turns ad-hoc retries into coherent task scripts. Moving from GPT-6.2 to GPT-6.3 changes low-level motion control, as the newer model writes its own smooth controller even at medium effort. Raising effort further on GPT-6.3 unlocks pre-motion verification and active perception, with the robot moving arms and cameras to see better and check its own work."
+description: "A behavioral analysis of 504 RoboDojo episodes using Kinex with its basic configuration, comparing GPT-6.2 and GPT-6.3 Astra at medium, high, and extra-high reasoning effort."
+date: 2026-12-13
+author: "Chenxiao Gao"
+authorNote: "on behalf of the Kinex team"
+authorPhoto: "/img/contributors/chenxiao-gao.jpg"
+authorHref: "https://about.gaocx.io/"
+readingTime: "9 min read"
+tags: ["RoboDojo", "Analysis"]
+heroImage: "/media/blog/gpt62-vs-gpt63/img/mt-63m-handoff.jpg"
+heroAlt: "Two robot grippers meeting over the table to pass a slice of bread."
+format: essay
+---
+
+import HarnessContrastDiagram from '../../components/blog/HarnessContrastDiagram.astro';
+import WorkspaceLibDiagram from '../../components/blog/WorkspaceLibDiagram.astro';
+import ToastEffortTimeline from '../../components/blog/ToastEffortTimeline.astro';
+import Replay from '../../components/blog/Replay.astro';
+import AstraResults from '../../components/blog/AstraResults.astro';
+import HandoffMotion from '../../components/blog/HandoffMotion.astro';
+import EffortOutcomes from '../../components/blog/EffortOutcomes.astro';
+import PerceptionRates from '../../components/blog/PerceptionRates.astro';
+
+When a coding agent calls `move()` and a robot arm arrives smoothly at its target, how much of that behavior came from the model?
+
+Although the classical control interface for a robot arm is simple open-loop joint control, most robot-use agent (RUA) harnesses bundle extensive robotics logic into high-level tools. A single `move()` call typically converts a hand pose into joint angles, plans a collision-free trajectory, monitors arrival, and automatically appends a fixed set of camera frames back to the model. Because the harness absorbs both control and observation policy, two models can make very different decisions and still move and see in much the same way.
+
+To test which of these capabilities models can compose themselves, we evaluated every run in **Kinex with its basic configuration**. Kinex exposes robots to coding agents as Python-accessible ROS 2 devices; in its basic configuration, it removes high-level motion and grasping tools altogether. The agent has only basic device operations: open-loop joint targets for each arm, gripper width targets, and raw RGB streams from the head and wrist cameras. Trajectory generation, error checks, and observation choices must all be written by the model in Python.
+
+<HarnessContrastDiagram />
+
+We evaluated GPT-6.2 Astra and GPT-6.3 Astra at medium, high, and extra-high reasoning effort on the same 42 bimanual tasks in [RoboDojo](https://huggingface.co/spaces/stacx-lab/kinex-robodojo). Each task has two layouts, giving 84 episodes per setting. Full scores and interactive replays are available on the [RoboDojo benchmark results page](https://huggingface.co/spaces/stacx-lab/kinex-robodojo).
+
+<AstraResults />
+
+<div class="callout">
+  <p><em>First, extra reasoning unlocks major gains on GPT-6.2 at almost no extra per-task cost.</em> Raising effort turns fragile trial-and-error runs into structured task execution, lifting success by nearly 30 percentage points while keeping average cost nearly flat because cleaner plans avoid long recovery loops.</p>
+  <p><em>Second, the generational jump already beats maximum effort on the older model.</em> Even at medium effort, GPT-6.3 surpasses GPT-6.2’s extra-high run for essentially the same per-task cost, pointing to a deeper shift in how the newer model controls the robot.</p>
+</div>
+
+To understand what changed underneath these curves, we audited all 504 episode workspaces and read 100 complete agent transcripts across three transitions: scaling effort on GPT-6.2, stepping from GPT-6.2 to GPT-6.3, and scaling effort further on GPT-6.3.
+
+<p class="stage">01 <span>GPT-6.2</span> Medium → High → Extra-high</p>
+
+## From trial-and-error to structured planning
+
+On GPT-6.2, raising reasoning effort lifted success from **47.6% at medium to 63.1% at high and 77.4% at extra-high**. Inside the traces, the gain came primarily from two shifts: careful planning before moving, and cleaner, multi-waypoint motion scripts.
+
+### Inspecting the scene before moving
+
+At medium effort, GPT-6.2 explored sequentially (averaging 1.2 tool calls on turn 1 and 2.4 file reads per episode) and often started moving before it had a reliable geometric model of the robot or scene. Early mistakes, such as miscomputing a coordinate transform or straining against a joint limit, triggered long chains of throwaway recovery scripts.
+
+At extra-high effort, GPT-6.2 gathered information before acting: turn-1 parallel tool calls rose to 3.8, file reads jumped to 8.4, and URDF inspection climbed from 62% to 94% of audited runs. Better planning before moving also showed up in physical strategy. In `pour-balls-into-vase`, medium dropped the cup while straining to reach a distant vase, whereas extra-high first slid the vase laterally into comfortable reach. On the toast task below, extra-high planned an angled front-edge pick from the start and finished in 35 turns ($0.77), compared with 76 turns ($1.90) at medium.
+
+<ToastEffortTimeline />
+
+<Replay
+  title="GPT-6.2 · One task at three effort levels"
+  clips={[{ file: 'make-toast-62-effort', label: 'Overhead views of the medium, high and extra-high runs on the same toast task' }]}
+  panels={['Medium', 'High', 'Extra-high']}
+  focus={0}
+  caption="All three recordings start together and hold their last frame on completion. Extra-high finishes in about 29 seconds of simulated time, while the other two are still recovering from failed grasps and IK errors."
+/>
+
+At [medium](https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/kinex-benchmark/robodojo/basic/gpt-6.2-astra/medium/01-make-toast/seed0-layout0/detail/transcript.json), the agent wrote five separate scripts (`do.py`, `tri.py`, `pair.py`, `grip.py`, `homepress.py`) and hit seven runtime errors, including three consecutive IK failures on turns 24 to 26. At [high](https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/kinex-benchmark/robodojo/basic/gpt-6.2-astra/high/01-make-toast/seed0-layout0/detail/transcript.json), it stayed inside one script and finished in 62 turns. At [extra-high](https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/kinex-benchmark/robodojo/basic/gpt-6.2-astra/xhigh/01-make-toast/seed0-layout0/detail/transcript.json), avoiding those retries is why average per-task cost across GPT-6.2 barely moved ($0.96 to $1.11).
+
+### From hardcoded single poses to multi-waypoint scripts
+
+The structural gap appears on the first motion script each run wrote. At medium, 79% of audited runs hardcoded base offsets by hand and 80% published a single joint target per call. At extra-high, frame-tree lookups (`lookup_transform`) rose from **25% to 69%**, single-pose publishes fell to **29%** in favor of multi-waypoint lists, and reusable `.kinex/lib/` modules across all 84 workspaces climbed from **2 at medium to 11 at high and 32 at extra-high**.
+
+<figure class="code-compare">
+  <div class="code-card">
+    <div class="code-head">
+      <strong>GPT-6.2 · Medium</strong>
+      <span>do.py · turn 9</span>
+    </div>
+
+```python
+# Hardcoded base offset + fixed 90° pitch
+rot = R.from_euler('y', p.get('pitch', 90),
+                   degrees=True)
+v = np.array([
+    y + 0.45,
+    (-0.3 if s == 'left' else 0.3) - x,
+    z - 0.765,
+]) - rot.apply([0.15007, 0, -0.00144])
+
+q_goal = lib.kinematics.joint_model(s + '_arm').ik(
+    [*v, *rot.as_quat()], q
+)
+# Publishes one joint target per call
+await arm.topic('joint_target').publish({
+    'joint_names': j.name,
+    'points': [{'positions': q_goal.tolist(),
+                'time_from_start': d}],
+})
+```
+
+    <p class="code-note">Hand-coded offsets and one pose per call; new grasp angles or multi-step moves require new scripts.</p>
+  </div>
+  <div class="code-card accent">
+    <div class="code-head">
+      <strong>GPT-6.2 · Extra-high</strong>
+      <span>task.py · turn 10</span>
+    </div>
+
+```python
+# Live frame lookups instead of hand offsets
+base = await lib.frames.lookup_transform(
+    'world:base', s + '_arm:base')
+tool = await lib.frames.lookup_transform(
+    s + '_arm:flange', s + '_gripper:tcp')
+
+points, t = [], 0.0
+# Chains multiple poses with full (yaw, pitch)
+for x, y, z, *angles in a.get('p', []):
+    yaw, pitch = angles or [85, 30]
+    goal = T.from_components(
+        [x, y, z],
+        R.from_euler('ZY', [yaw, pitch],
+                     degrees=True),
+    )
+    q = model.ik(base.inv()*goal*tool.inv(), q)
+    t += a.get('dt', 0.65)
+    points.append({'positions': list(q),
+                   'time_from_start': t})
+await arm.topic('joint_target').publish({
+    'joint_names': model.names, 'points': points,
+})
+```
+
+    <p class="code-note">Frame-tree transforms, angled grasps, and multi-waypoint lists in one reusable script.</p>
+  </div>
+  <figcaption>Motion scripts written by GPT-6.2 on the same toast layout (formatted from the agent’s workspace files). Extra-high organizes a sequence of poses cleanly, yet still sends one sparse joint target per waypoint.</figcaption>
+</figure>
+
+<p class="pull">On GPT-6.2, higher effort turned ad-hoc retries into organized, frame-aware task scripts, yet it still rarely controlled what happened <em>between</em> waypoints.</p>
+
+Even at extra-high, 100% of audited GPT-6.2 runs still relied on the built-in numerical IK solver, 0% shaped joint velocities smoothly, and runtime exceptions remained flat at 2.1 per episode. Across tasks where GPT-6.2 extra-high still failed (`fill-pen-holder`, `organize-table`, `pack-objects-into-box`, `sweep-blocks`), its emergency-stop logs tell the same story: mid-motion collisions, tilted containers, and posture deviations between sparse targets.
+
+<p class="stage">02 <span>GPT-6.2 → GPT-6.3</span> Extra-high → Medium</p>
+
+## Writing a low-level motion controller from scratch
+
+Stepping from GPT-6.2 extra-high to GPT-6.3 medium lifted overall success from **77.4% to 86.9%** at essentially the same per-task API cost (**$1.11 vs. $1.13**), with the sharpest jump on **long-horizon tasks (56.2% to 81.2%)**.
+
+What makes this jump striking is what did *not* increase. Compared with GPT-6.2 extra-high, GPT-6.3 medium actually did less initial exploration (1.0 vs. 3.8 turn-1 tool calls) and wrote pixel-analysis code on fewer precision tasks (2 vs. 4 of 16). It won by replacing the entire low-level motion stack from scratch.
+
+### Replacing built-in IK with custom kinematics
+
+Across our matched traces, reliance on the built-in `lib.kinematics.joint_model` solver dropped from **100% on GPT-6.2 extra-high to 0% on GPT-6.3 medium**, and `lookup_transform` dropped from 69% to 0%, even though both modules remained identically available. Instead, **100% of GPT-6.3 medium runs wrote their own kinematics** directly from the arm’s URDF link lengths, with 62% deriving a closed-form analytic 6-DOF IK solver and 88% writing a custom forward-kinematics function.
+
+Owning the kinematics directly eliminated unpredictable solver branch flips and cut runtime Python and IK exceptions **10×**, from **2.1 per episode** on GPT-6.2 extra-high down to **0.2** on GPT-6.3 medium.
+
+### Dense smoothstep trajectories and speed guards
+
+A second toast layout, where bread starts on the left and the toaster sits on the right to force a midair handoff, makes the physical difference visible.
+
+<Replay
+  speed={0.5}
+  clips={[
+    { file: 'make-toast-62x-fail', label: 'GPT-6.2', effort: 'Extra-high' },
+    { file: 'make-toast-63m-pass', label: 'GPT-6.3', effort: 'Medium' },
+  ]}
+  caption="Same layout, two controllers (played at 0.5× speed; click the speed button for 0.25× slow motion). Watch the midair transfers: GPT-6.2 jerks both slices loose onto the table, while GPT-6.3 slows smoothly into each handoff and seats both slices."
+/>
+
+Side by side, the two scripts show why. GPT-6.2 extra-high calls `m.ik` per pose and publishes sparse joint jumps. GPT-6.3 medium derives closed-form IK from the link geometry (`0.264`, `0.245`, `0.056`), interpolates straight Cartesian paths (`line(s, p, q)`), samples 50 waypoints per second along a cubic smoothstep curve (`h * h * (3 - 2 * h)`), and enforces a joint-speed assertion before publishing.
+
+<figure class="code-compare">
+  <div class="code-card">
+    <div class="code-head">
+      <strong>GPT-6.2 · Extra-high</strong>
+      <span>control.py · turn 6</span>
+    </div>
+
+```python
+# Built-in numerical IK + emergency retry
+for x, y, z, yaw, tilt in c.get('path', []):
+    rot = R.from_euler('ZY', [yaw, tilt],
+                       degrees=True)
+    f = base.inv() * T.from_components(
+        [x, y, z], rot) * tcp.inv()
+    try:
+        nq = m.ik(f, q)
+    except ValueError:
+        # Multi-seed least_squares fallback
+        nq = best_of(least_squares(res, s)
+                     for s in seeds)
+
+    # One sparse waypoint per target pose
+    t += max(0.48, max(abs(nq - q)) / 0.95)
+    q = nq
+    path.append({'positions': list(q),
+                 'time_from_start': t})
+
+await arm.topic('joint_target').publish({
+    'joint_names': js.name, 'points': path,
+})
+```
+
+    <p class="code-note"><strong>Sparse joint jumps:</strong> 1 point per target pose with no Cartesian path or velocity shaping between them.</p>
+  </div>
+  <div class="code-card accent">
+    <div class="code-head">
+      <strong>GPT-6.3 · Medium</strong>
+      <span>bot.py · turn 9</span>
+    </div>
+
+```python
+# Closed-form 6-DOF IK from URDF link lengths
+def ik(s, x, y, z, a=0, flip=False):
+    w = np.array([x, y, z + .24677]) - base(s)
+    rho = np.linalg.norm(w[:2])
+    u = np.sqrt(rho**2 - .0005**2) - 0.02
+    v = w[2] - 0.1005
+    l = np.hypot(0.245, 0.056)
+    c = (u*u + v*v - .264**2 - l*l) / (.528 * l)
+    ...  # analytic j1..j6 from law of cosines
+
+# Straight Cartesian line between two poses
+def line(s, p, q, flip=False):
+    return lambda u: ik(s, *(p*(1-u) + q*u), flip)
+
+# 50 Hz cubic smoothstep + joint-speed guard
+for dur, target in steps:
+    n = int(dur * 50)
+    for i in range(1, n + 1):
+        h = i / n
+        val = f(h * h * (3 - 2 * h))
+        assert max(abs(val - prev)) * n / dur < 5
+        pts.append({'positions': val.tolist(),
+                    'time_from_start': t + dur*h})
+```
+
+    <p class="code-note"><strong>Custom controller:</strong> analytic IK, 50 Hz Cartesian lines, zero-velocity smoothstep easing, and a speed guard before publishing.</p>
+  </div>
+  <figcaption>The exact controllers behind the handoff replay above (formatted from each run’s script). Across matched traces, smooth zero-velocity profiles jumped from 0% to 88%, Cartesian interpolation from 12% to 50%, and pre-publish speed checks from 6% to 56%.</figcaption>
+</figure>
+
+Because the derivative of `3t² − 2t³` is zero at both ends, each hand accelerates gently out of a grasp and settles smoothly into the other gripper instead of shaking the slice loose.
+
+<HandoffMotion />
+
+### Fewer collisions without extra exploration
+
+Owning a fast Python `fk()` model also let GPT-6.3 medium begin dry-running intermediate trajectory poses offline before moving (rising from **12% to 50%** of audited traces). Combined with smooth velocity shaping and speed guards, mid-motion collision stops (`device_stop`) dropped in half (**1.4 to 0.7 per episode**), allowing GPT-6.3 medium to sweep multi-step tasks where GPT-6.2 extra-high repeatedly collided (`fill-pen-holder`, `organize-table`, `pack-objects-into-box`, `sweep-blocks`).
+
+<p class="pull">At medium effort, GPT-6.3 did not win with more planning or elaborate vision. It won by replacing built-in IK and sparse jumps with a self-written, speed-checked motion controller.</p>
+
+<p class="stage">03 <span>GPT-6.3</span> Medium → High → Extra-high</p>
+
+## Offline verification, programmatic vision, and active perception
+
+GPT-6.3 climbed from **86.9% at medium to 88.1% at high and 91.7% at extra-high**, reaching 93.8% on long-horizon tasks by high effort. Beneath the modest gain in headline score, raising effort transformed four distinct layers of behavior: how the agent organized its code and verified motions before executing, how it chose camera viewpoints, how it wrote computer vision pipelines, and how it verified completed work.
+
+### Reusable libraries and pre-motion verification
+
+At medium effort, GPT-6.3 often wrote a single standalone script (`bot.py` or `run.py`) and built a library under `.kinex/lib/` in only 38% of episodes (32 of 84). By high and extra-high effort, **100% of workspaces (84 of 84)** contained persistent modules under `.kinex/lib/`, and total Python code per episode more than tripled (7.0 KB to 23.5 KB). Instead of re-running rigid command-line scripts, the agent imported its own library in interactive inline Python calls (rising from 39% to 79% of executions).
+
+That modular structure made pre-motion verification routine. Before commanding the arms, GPT-6.3 extra-high derived closed-form analytic IK in 100% of audited traces, checked IK against FK for numerical agreement (**6% to 62%**), and swept planned trajectories offline to verify clearance (**50% to 94%**).
+
+<WorkspaceLibDiagram />
+
+### Active viewpoint planning
+
+Auditing camera behavior across the same 16 precision tasks reveals a sharp split between moving an arm to look and engineering the observation loop in code. While GPT-6.2 extra-high and GPT-6.3 medium already moved the spare wrist for a side view roughly half the time, GPT-6.3 extra-high turned viewpoint selection, pixel measurement, and multi-view verification into systematic routines.
+
+<PerceptionRates />
+
+GPT-6.2 at extra-high occasionally parked its free wrist beside a lock to watch an insertion, but without checking reachability first it stalled halfway on `plug-in-charger`. At extra-high, GPT-6.3 treated viewpoint selection as an offline geometric search (jumping from **0 to 10 of 16 tasks**), projecting 3D targets through candidate wrist poses in Python to pick a view that kept contact points visible while clearing the working arm.
+
+<figure class="code-single">
+  <div class="code-card accent">
+    <div class="code-head">
+      <strong>Offline sightline search</strong>
+      <span>plug-in-charger · turn 12</span>
+    </div>
+
+```python
+# Evaluate candidate right-wrist camera poses before moving the arm
+candidates = [
+    (328, -215, 123, 0.10, 1.15, 1.57),
+    (326, -220, 130, 0.10, 1.08, 1.70),
+    (344, -220, 119, 0.38, 0.99, 1.35),
+]
+for x, y, z, yaw, pitch, roll in candidates:
+    t = look(x, y, z, yaw, pitch) @ mat(rx(roll))
+    q = ik('right', t)
+    v = view('right', q)
+    # Predict where the socket corners land in image pixels
+    print((x, y, z), project(v, socket_pts))
+```
+
+    <p class="code-note">Projects 3D target coordinates into candidate wrist camera views offline to guarantee both visibility and arm clearance.</p>
+  </div>
+</figure>
+
+In the replay of that same charger episode below, you can see the result directly in the overhead view: the right arm swings away from above the power strip to the side vantage point chosen offline, clearing space for the left arm while its wrist camera watches the prongs seat into the center socket.
+
+<Replay
+  title="Repositioning the right wrist to watch the insertion"
+  trace="https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/robodojo/basic-minimal/gpt-6.3-astra/xhigh/33-plug-in-charger/standard-layout0/detail/transcript.json"
+  focus={0}
+  speed={0.5}
+  clips={[{ file: 'plug-charger-63x', label: 'GPT-6.3 Astra at extra-high effort repositions its right wrist to a side camera pose while the left arm plugs in the charger' }]}
+  caption="GPT-6.3 at extra-high on plug-in-charger. In the head camera (left), watch the right arm move from directly above the power strip to a side observation pose before the left arm brings the charger across; the right wrist camera (right) tracks the prongs into the center socket."
+/>
+
+A second task uses the same idea in reverse. When a Mahjong tile lay face down, moving the overhead camera closer could still show only its back, so the agent held the tile up to the opposite wrist instead.
+
+<Replay
+  title="Reading a hidden tile face"
+  trace="https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/robodojo/basic-minimal/gpt-6.3-astra/xhigh/25-make-kong/standard-layout1/detail/transcript.json"
+  clips={[{ file: 'make-kong-63x', label: 'The left hand presents a Mahjong tile to the right wrist camera' }]}
+  caption="At turn 32 the agent requested a 3× crop from the right wrist to locate the top edge of the character before turning the tile upright."
+/>
+
+### Programmatic computer vision
+
+Moving a camera only gets the pixels into frame; what changed just as dramatically at extra-high effort was **writing computer vision code to measure them**. Across our 16 audited precision tasks, programmatic pixel analysis jumped from **2 to 13 tasks**, magnified inspection crops from **2 to 12**, and saving frames to disk for cross-turn comparison from **1 to 8**.
+
+Rather than eyeballing raw camera images alone, GPT-6.3 extra-high routinely built visual measurement tools in OpenCV and NumPy. In `deposit-coin`, it enlarged two wrist images 8× and projected its 3D estimates of the coin rim and slot walls directly onto the pixels so it could read off millimeter alignment error before descending.
+
+<figure class="pair evidence">
+  <img loading="lazy" width="640" height="480" src="/media/blog/gpt62-vs-gpt63/img/coin-63x-spotter.jpg" alt="Right wrist view of the coin edge approaching the piggy bank." />
+  <img loading="lazy" width="640" height="560" src="/media/blog/gpt62-vs-gpt63/img/coin-63x-ar-oblique.png" alt="Wireframe estimates of the coin rim and slot projected onto an enlarged wrist image." />
+  <figcaption>The wrist view and an 8× crop with projected 3D wireframes in <code>deposit-coin</code>. Curves trace the coin rim; straight lines mark the estimated slot.</figcaption>
+</figure>
+
+<aside class="trace-note">
+  <a href="https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/robodojo/basic-minimal/gpt-6.3-astra/xhigh/08-deposit-coin/standard-layout0/detail/transcript.json">Deposit coin · Turns 24–29 ↗</a>
+  At turn 24 the agent compared the projected disk against the slot edges. At turn 29 its code commanded a lateral correction of 1.1 mm along one axis and 0.37 mm along the other, then lowered the coin.
+</aside>
+
+In `fold-clothes`, the agent rectified the tilted head camera onto a flat 1 mm per pixel tabletop plane with `cv2.remap`, overlaid a 50 mm calibration crosshair grid with `cv2.drawMarker` to map sleeve and hem coordinates directly in millimeters, and matched high-pass-filtered wood texture across views to calibrate table height.
+
+<figure>
+  <img loading="lazy" width="900" height="600" src="/media/blog/gpt62-vs-gpt63/img/fold-63x-rectgrid.jpg" alt="Overhead camera view rectified onto a flat tabletop plane with a 50 mm crosshair grid over a pink shirt." />
+  <figcaption>Metric tabletop rectification written by GPT-6.3 extra-high on turn 5 of <code>fold-clothes</code>. Each crosshair marks a 50 mm interval on a 1 mm per pixel rectified plane.</figcaption>
+</figure>
+
+<figure class="code-compare">
+  <div class="code-card accent">
+    <div class="code-head">
+      <strong>3D wireframe overlay</strong>
+      <span>deposit-coin · turn 14</span>
+    </div>
+
+```python
+# Enlarge wrist crop 8x and draw 3D estimates
+im = cv2.resize(im[y:b, x:r], None,
+                fx=8, fy=8, interpolation=0)
+
+def show(pts_3d, color):
+    uv = cam.project(cen + arr(pts_3d) @ D.T)
+    px = np.int32(np.round((uv - [x-.5, y-.5])*8))
+    cv2.polylines(im, [px], True, color, 1)
+
+# Green coin rim + cyan/yellow holder walls
+for h in [-1.1, 1.1]:
+    show(coin_ring(r=14, offset=h), (0, 255, 30))
+for h in [-2.5, 2.5]:
+    show(holder_wall(offset=h), (255, 220, 0))
+```
+
+    <p class="code-note">Projects 3D rims and slot walls onto 8× wrist crops to quantify sub-millimeter alignment error.</p>
+  </div>
+  <div class="code-card accent">
+    <div class="code-head">
+      <strong>Metric overhead rectification</strong>
+      <span>fold-clothes · turn 5</span>
+    </div>
+
+```python
+# Warp tilted head camera onto a 1 mm/px plane
+y, x = np.mgrid[0:600, 0:900]
+y = 0.15 - 0.001 * y
+x = 0.001 * x - 0.45
+d = y + 0.41; h = 1.308 - 0.775
+a = 0.5 * d + 0.866 * h
+u = 319.5 + 288.13 * x / a
+v = 239.5 + 288.13 * (0.5 * h - 0.866 * d) / a
+w = cv2.remap(im, u.astype('f'), v.astype('f'),
+              cv2.INTER_CUBIC)
+# Overlay 50 mm metric crosshairs
+for i in range(0, 900, 50):
+    for j in range(0, 600, 50):
+        cv2.drawMarker(w, (i, j), (120, 50, 50),
+                       cv2.MARKER_CROSS, 5, 1)
+```
+
+    <p class="code-note">Rectifies the oblique head camera onto metric tabletop coordinates so sleeve points read out in millimeters.</p>
+  </div>
+  <figcaption>Two computer vision routines written by GPT-6.3 at extra-high effort (formatted from the agent’s transcripts) that produced the annotated images above.</figcaption>
+</figure>
+
+### Moving cameras to verify the final state
+
+Active viewpoint selection also changed how episodes ended. After stacking ten pieces onto four pegs, an overhead view hid the lower layers beneath each top piece. GPT-6.3 moved a wrist camera up and to the side so it could count every layer before returning home.
+
+<Replay
+  title="Checking the stacks after the last placement"
+  trace="https://huggingface.co/datasets/stacx-lab/kinex-robodojo-traces/blob/6e96ecdfbdbe324233220c983350c2be255cf278/robodojo/basic-minimal/gpt-6.3-astra/xhigh/10-play-stacking-toy/standard-layout0/detail/transcript.json"
+  clips={[{ file: 'play-stacking-toy-63x', label: 'The wrist moves above and behind the pegs after placing the toy pieces' }]}
+  caption="Turns 73–76. The arm moves to an oblique vantage point clear of the pegs to inspect the visible layers."
+/>
+
+<figure>
+  <img loading="lazy" width="1458" height="432" src="/media/blog/gpt62-vs-gpt63/img/stack-63x-layer-crop.jpg" alt="A wrist-camera crop shows the layers of four stacks of toy pieces." />
+  <figcaption>The crop GPT-6.3 used to verify the final state: four purple, three blue, two yellow, and one orange piece.</figcaption>
+</figure>
+
+<p class="pull">At extra-high effort, GPT-6.3 stops treating cameras as passive logs. It plans viewpoints offline, writes OpenCV measurement pipelines on demand, and moves arms after execution to verify its own work.</p>
+
+## Where the extra cost goes on GPT-6.3
+
+Moving GPT-6.3 from medium to extra-high effort more than doubled the average per-task API cost, from **$1.13 to $2.53 per task** (an extra $1.40 per attempt). Looking inside the token usage and per-task outcomes explains both *why* every episode gets much more expensive and *where* that spend actually lands.
+
+First, **the bill is dominated by accumulated visual context, not reasoning tokens**. Because extra-high builds larger libraries (3.3× more code), runs longer episodes (59 turns on average, up from 46 at medium), and keeps more camera frames and magnified crops in conversation history (75 images, up from 49), every turn re-reads a much larger multimodal history. Across all 84 extra-high episodes, **cached input reads alone accounted for $1.22 per task (48% of the total bill)**, while reasoning tokens accounted for only **$0.17 per task (7%)**.
+
+Second, **most of the extra spend goes to tasks that medium already solved**. Pairing medium and extra-high episodes on identical task layouts shows that the net gain of four passes came from six outcome flips: five new passes (across toast, laptop storage, egg placement, clothes folding, and Mahjong) and one regression on object sorting when a chocolate bar bounced out of reach.
+
+<EffortOutcomes />
+
+Splitting the 42 tasks by whether medium already passed both layouts shows where the extra $1.40 per task went:
+
+- **On 35 tasks where medium passed both layouts**, extra-high raised average cost from **$1.04 to $2.36 per task** (accounting for **79% of all extra API spend**) while passing 69 of 70 episodes, down from 70.
+- **On the other seven tasks**, extra-high raised average cost from **$1.57 to $3.36 per task** (the remaining **21% of extra spend**) and improved from three to eight passes out of 14.
+
+Because extra-high applies full library construction, offline sweeps, and magnified CV checks uniformly to every episode, it pays that verification overhead even on straightforward tasks. Starting at medium and escalating effort only when a grasp slips or a terminal state is uncertain avoids most of the extra spend while keeping nearly all of the accuracy gain. Storing older images on disk for Python scripts instead of keeping them in conversation context directly targets the largest share of frontier API cost.
+
+## Conclusion
+
+Across 504 RoboDojo runs under Kinex’s basic configuration, reasoning effort and model generation unlocked three distinct layers of robotics capability. Raising effort on GPT-6.2 improved task planning and script structure. Stepping to GPT-6.3 transformed low-level execution, as the model abandoned built-in IK and sparse waypoints to write its own smooth, speed-checked controller even at medium effort. Raising effort further on GPT-6.3 added modular robotics libraries, offline verification, programmatic computer vision, and active viewpoint planning.
+
+The two headline curves tell only part of that story. GPT-6.2 gained nearly 30 percentage points while still sending sparse targets through built-in IK. GPT-6.3 gained under five, yet began engineering reusable codebases, simulating camera sightlines, rectifying images into metric grids, and verifying finished work from oblique views. Those are precisely the decisions a bundled `move()` tool hides.
+
+All 504 evaluation runs, scores, and interactive replays are available on the [RoboDojo benchmark results page](https://huggingface.co/spaces/stacx-lab/kinex-robodojo).

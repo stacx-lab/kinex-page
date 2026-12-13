@@ -1,0 +1,195 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getBlogPosts, blogHref, formatDate } from '../../lib/content';
+import { url } from '../../lib/url';
+
+const posts = await getBlogPosts();
+---
+<Base
+  title="Blog"
+  description="Research notes and benchmark analyses from the Kinex team."
+  bodyClass="blog-index"
+>
+  <main id="main" class="shell">
+    <header class="head">
+      <h1>Blog</h1>
+      <p class="intro">Research notes and benchmark analyses from the Kinex team.</p>
+    </header>
+
+    <section class="posts" aria-label="Blog posts">
+      {posts.map((post) => {
+        const href = blogHref(post);
+        const iso = post.data.date.toISOString().slice(0, 10);
+        return (
+          <article class="card">
+            <a class="card-link" href={href}>
+              <div class="card-copy">
+                <div class="meta">
+                  <span>{post.data.author}</span>
+                  <span class="sep" aria-hidden="true">·</span>
+                  <time datetime={iso}>{formatDate(post.data.date)}</time>
+                  {post.data.readingTime && (
+                    <>
+                      <span class="sep" aria-hidden="true">·</span>
+                      <span>{post.data.readingTime}</span>
+                    </>
+                  )}
+                </div>
+                <h2>{post.data.title}</h2>
+                <p class="desc">{post.data.subtitle ?? post.data.description}</p>
+                <div class="foot-row">
+                  {post.data.tags.length > 0 && (
+                    <ul class="tags" aria-label="Topics">
+                      {post.data.tags.map((t) => <li class="chip">{t}</li>)}
+                    </ul>
+                  )}
+                  <span class="read">Read post <span aria-hidden="true">→</span></span>
+                </div>
+              </div>
+              {post.data.heroImage && (
+                <div class="thumb" aria-hidden="true">
+                  <img src={url(post.data.heroImage)} alt={post.data.heroAlt ?? ''} loading="eager" decoding="async" />
+                </div>
+              )}
+            </a>
+          </article>
+        );
+      })}
+    </section>
+  </main>
+</Base>
+
+<style>
+  .shell {
+    width: min(848px, 100% - 2 * var(--site-pad));
+    margin: 0 auto;
+    padding: clamp(32px, 4vw, 52px) 0 80px;
+  }
+  .head {
+    margin-bottom: 28px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .head h1 {
+    font-size: clamp(30px, 3.6vw, 40px);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    margin: 0 0 8px;
+  }
+  .intro {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .posts { display: grid; gap: 18px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .card:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--rule-2));
+    box-shadow: var(--shadow);
+  }
+  .card-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 296px;
+    align-items: stretch;
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-copy {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: var(--tracking);
+    color: var(--ink-3);
+  }
+  .sep { color: var(--rule-2); }
+  .card h2 {
+    font-size: clamp(19px, 2vw, 22px);
+    line-height: 1.26;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--ink);
+    transition: color .15s;
+  }
+  .card:hover h2 { color: var(--accent-ink); }
+  .desc {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .foot-row {
+    margin-top: auto;
+    padding-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .read {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: var(--tracking);
+    font-weight: 600;
+    color: var(--accent-ink);
+    white-space: nowrap;
+  }
+  .card:hover .read { text-decoration: underline; text-underline-offset: 3px; }
+
+  .thumb {
+    position: relative;
+    min-height: 196px;
+    border-left: 1px solid var(--rule);
+    background: var(--bg-2);
+    overflow: hidden;
+  }
+  .thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .35s cubic-bezier(.2, .7, .2, 1);
+  }
+  .card:hover .thumb img { transform: scale(1.025); }
+
+  @media (max-width: 720px) {
+    .shell { width: calc(100% - 36px); }
+    .card-link { grid-template-columns: minmax(0, 1fr); }
+    .card-copy { padding: 16px 18px; }
+    .thumb {
+      order: -1;
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+      border-left: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+  }
+</style>

@@ -1,0 +1,159 @@
+---
+interface Props {
+  clips: { file: string; label: string; effort?: string }[];
+  caption: string;
+  panels?: [string, string, string];
+  focus?: 0 | 1 | 2;
+  trace?: string;
+  title?: string;
+  speed?: number;
+}
+
+const { clips, caption, panels, focus = 2, trace, title, speed: defaultSpeed } = Astro.props;
+const compare = clips.length === 2;
+const initialRate = defaultSpeed ?? (compare || panels ? 1 : 0.5);
+const cameras = panels ?? ['Head', 'Left wrist', 'Right wrist'];
+const base = '/media/blog/gpt62-vs-gpt63/vid/';
+---
+<figure data-replay class:list={{ compare }} style={{'--focus': (focus * 50) + '%'}}>
+  {title && <div class="title"><strong>{title}</strong>{trace && <a href={trace}>View trace ↗</a>}</div>}
+  <div class="frames">
+    {clips.map(({ file, label, effort }) => (
+      <div>
+        {compare && <div class="model"><strong>{label}</strong> · {effort}</div>}
+        <video muted playsinline preload="none" aria-label={label} controls
+          src={base + file + '.mp4'} poster={base + file + '.poster.jpg'} />
+      </div>
+    ))}
+  </div>
+  {!compare && (
+    <div class="cameras" role="group" aria-label={panels ? "Effort level" : "Camera views"}>
+      {cameras.map((name, i) => (
+        <span>{name}</span>
+        <button type="button" aria-pressed={i === focus ? 'true' : 'false'}>{name}</button>
+      ))}
+    </div>
+  )}
+  <div class="controls" hidden>
+    <button type="button" class="play">Play</button>
+    <input type="range" min="0" max="100" value="0" step="0.1" aria-label="Playback position" />
+    <button type="button" class="speed" aria-label="Change playback speed">{initialRate}×</button>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-replay]')) {
+    const videos = [...figure.querySelectorAll('video')];
+    const [lead] = videos;
+    const play = figure.querySelector<HTMLButtonElement>('.play')!;
+    const speed = figure.querySelector<HTMLButtonElement>('.speed')!;
+    const seek = figure.querySelector('input')!;
+    const cameras = figure.querySelectorAll<HTMLButtonElement>('.cameras button');
+    figure.querySelector<HTMLElement>('.controls')!.hidden = false;
+    videos.forEach(video => {
+      video.controls = false;
+      video.playbackRate = parseFloat(speed.textContent!);
+      video.addEventListener('click', () => play.click());
+    });
+
+    const pause = () => videos.forEach(video => video.pause());
+    const start = async () => {
+      const time = lead.ended ? 0 : lead.currentTime;
+      videos.forEach(video => { video.currentTime = time; });
+      try {
+        await Promise.all(videos.map(video => video.play()));
+      } catch {
+        pause();
+        play.textContent = 'Play';
+      }
+    };
+    // Let each demonstration run once as it comes into view. Manual choices take priority.
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    let automatic = !matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        pause();
+      } else if (entry.intersectionRatio >= .55 && automatic) {
+        automatic = false;
+        void start();
+      }
+    }, { threshold: [0, .55] });
+    observer.observe(figure);
+    play.addEventListener('click', () => {
+      automatic = false;
+      if (lead.paused) void start();
+      else pause();
+    });
+    lead.addEventListener('play', () => {
+      play.textContent = 'Pause';
+      play.classList.add('playing');
+    });
+    lead.addEventListener('pause', () => {
+      play.textContent = lead.ended ? 'Replay' : 'Play';
+      play.classList.remove('playing');
+    });
+    lead.addEventListener('timeupdate', () => {
+      if (lead.duration) seek.valueAsNumber = lead.currentTime / lead.duration * 100;
+    });
+    seek.addEventListener('input', () => {
+      automatic = false;
+      if (!lead.duration) {
+        videos.forEach(video => {
+          video.addEventListener('loadedmetadata', () => {
+            video.currentTime = video.duration * seek.valueAsNumber / 100;
+          }, { once: true });
+          video.preload = 'metadata';
+        });
+        return;
+      }
+      const time = lead.duration * seek.valueAsNumber / 100;
+      videos.forEach(video => { video.currentTime = time; });
+    });
+    const rates = [0.25, 0.5, 1];
+    speed.addEventListener('click', () => {
+      const idx = rates.indexOf(lead.playbackRate);
+      const rate = rates[(idx + 1) % rates.length];
+      videos.forEach(video => { video.playbackRate = rate; });
+      speed.textContent = rate + '×';
+    });
+    cameras.forEach((button, index) => button.addEventListener('click', () => {
+      cameras.forEach(b => b.setAttribute('aria-pressed', String(button === b)));
+      lead.style.objectPosition = (index * 50) + '% center';
+    }));
+  }
+</script>
+
+<style>
+  /* Each recording contains three side-by-side 4:3 camera views. */
+  .title { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 16px; }
+  .title a { flex: none; font: 12px var(--font-mono); }
+  .frames { display: grid; gap: 6px; }
+  .compare .frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  video { width: 100%; aspect-ratio: 4 / 1; display: block; border-radius: 6px; cursor: pointer; }
+  .compare video:not([controls]) { aspect-ratio: 4 / 3; object-fit: cover; object-position: left; }
+  .model { font-size: 14px; margin-bottom: 6px; }
+  button {
+    background: none; color: var(--ink-2); border: none; padding: 0;
+    font: 13px var(--font-mono); cursor: pointer; min-height: 40px;
+  }
+  button:hover { color: var(--accent-ink); }
+  .cameras { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .cameras span { text-align: center; font: 12px/32px var(--font-mono); color: var(--ink-2); }
+  .cameras button { display: none; font-size: 12px; }
+  .controls:not([hidden]) {
+    display: flex; gap: 12px; align-items: center; padding: 0 4px;
+  }
+  .play { min-width: 70px; text-align: left; color: var(--accent-ink); font-weight: bold; }
+  .play::before { content: '▶'; font-size: 11px; margin-right: 7px; }
+  .play.playing::before { content: 'Ⅱ'; }
+  .speed { min-width: 44px; }
+  input { min-width: 0; flex: 1; margin: 0; height: 32px; accent-color: var(--accent); cursor: pointer; }
+  @media (max-width: 660px) {
+    figure:not(.compare) video:not([controls]) { aspect-ratio: 4 / 3; object-fit: cover; object-position: var(--focus) center; }
+    .cameras span { display: none; }
+    .cameras button { display: block; min-height: 42px; border-bottom: 2px solid var(--rule); }
+    .cameras button[aria-pressed='true'] { color: var(--accent-ink); border-color: var(--accent); }
+    .model { font-size: 12px; }
+  }
+</style>

@@ -1,0 +1,243 @@
+---
+// Architectural diagram showing what GPT-6.3 extra-high builds under `.kinex/lib/`
+// using verbatim module layouts and function names from actual RoboDojo traces.
+const examples = [
+  {
+    task: '07-insert-tubes',
+    total: '6.7 KB · 3 modules',
+    files: [
+      {
+        name: 'bench.py',
+        size: '2.2 KB',
+        role: 'Robot & camera primitives',
+        fns: 'fk() · ray() · tri() · image() · joints() · grip()',
+      },
+      {
+        name: 'tubes.py',
+        size: '1.9 KB',
+        role: 'Vision & 3D geometry fitting',
+        fns: 'circles() · observations() · predict() · fit() · err()',
+      },
+      {
+        name: 'place.py',
+        size: '2.6 KB',
+        role: 'IK, smooth paths & diagnostics',
+        fns: 'ik() · pickup() · slot() · path() · diag() · send()',
+      },
+    ],
+  },
+  {
+    task: '33-plug-in-charger',
+    total: '4.7 KB · 2 modules',
+    files: [
+      {
+        name: 'plug.py',
+        size: '2.9 KB',
+        role: 'Kinematics & pinhole geometry',
+        fns: 'chain() · fk() · ik() · view() · project() · ray()',
+      },
+      {
+        name: 'plugmove.py',
+        size: '1.8 KB',
+        role: 'Trajectories, safety checks & I/O',
+        fns: 'look() · smooth() · line() · check() · send() · report()',
+      },
+    ],
+  },
+];
+---
+<figure id="workspace-lib" class="wl">
+  <strong>Inside <code>.kinex/lib/</code> on GPT-6.3 extra-high</strong>
+
+  <div class="stat-strip">
+    <div class="stat">
+      <span class="k">GPT-6.3 · Medium</span>
+      <span class="v"><b>38%</b> of workspaces (32/84) · median 0.5 KB</span>
+    </div>
+    <div class="stat accent">
+      <span class="k">GPT-6.3 · High &amp; Extra-high</span>
+      <span class="v"><b>100%</b> of workspaces (84/84) · median 3.8–4.7 KB</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    {examples.map((ex) => (
+      <section class="panel">
+        <div class="col-head">
+          <b>{ex.task}</b>
+          <span class="tag">{ex.total}</span>
+        </div>
+        <div class="dir">.kinex/lib/</div>
+        <ul class="tree">
+          {ex.files.map((f) => (
+            <li>
+              <div class="file-row">
+                <code>{f.name}</code>
+                <span class="size">{f.size}</span>
+              </div>
+              <p class="role">{f.role}</p>
+              <p class="fns">{f.fns}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <div class="flow">
+    <span class="flow-k">Later turns (79% inline Python)</span>
+    <code>from kinex.lib.plugmove import *</code>
+    <span class="flow-v">runs <code>check()</code>, <code>project()</code>, and <code>send()</code> interactively</span>
+  </div>
+
+  <figcaption>Real library layouts written autonomously by GPT-6.3 at extra-high effort. Instead of repeating boilerplate in standalone scripts, the agent separates kinematics, camera geometry, vision fitting, and safety-checked execution into reusable modules under <code>.kinex/lib/</code>.</figcaption>
+</figure>
+
+<style>
+  strong { display: block; font-size: 17px; margin-bottom: 12px; }
+  strong code { font-size: .92em; color: var(--accent-ink); }
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    padding: 9px 13px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat.accent {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+    background: color-mix(in srgb, var(--accent-bg) 45%, var(--panel));
+  }
+  .stat .k {
+    font: 700 11px var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--ink-3);
+  }
+  .stat.accent .k { color: var(--accent-ink); }
+  .stat .v { font-size: 13.5px; color: var(--ink-2); }
+  .stat .v b { color: var(--ink); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule));
+    border-top: 2px solid var(--accent);
+  }
+  .col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .col-head b { font: 700 13.5px var(--font-mono); color: var(--ink); }
+  .tag {
+    font: 11px var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    white-space: nowrap;
+  }
+  .dir {
+    font: 700 12px var(--font-mono);
+    color: var(--ink-2);
+    margin-bottom: 8px;
+  }
+  .tree {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 12px;
+    border-left: 1px dashed var(--rule-2);
+    display: grid;
+    gap: 10px;
+  }
+  .tree li {
+    margin: 0 !important;
+    padding: 8px 10px;
+    border-radius: 5px;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    position: relative;
+  }
+  .tree li::before {
+    content: '';
+    position: absolute;
+    left: -13px;
+    top: 15px;
+    width: 12px;
+    border-top: 1px dashed var(--rule-2);
+  }
+  .file-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .file-row code { font: 700 13px var(--font-mono); color: var(--accent-ink); }
+  .size { font: 11px var(--font-mono); color: var(--ink-3); }
+  .role {
+    margin: 3px 0 4px !important;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .fns {
+    margin: 0 !important;
+    font: 11.5px/1.45 var(--font-mono);
+    color: var(--ink-2);
+    word-break: break-word;
+  }
+
+  .flow {
+    margin-top: 10px;
+    padding: 9px 14px;
+    border-radius: 6px;
+    background: var(--bg-2);
+    border: 1px dashed var(--rule-2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .flow-k {
+    font: 700 11px var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--accent-ink);
+  }
+  .flow > code {
+    font: 12px var(--font-mono);
+    color: var(--ink);
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+  }
+  .flow-v code { font-size: .92em; color: var(--accent-ink); }
+
+  @media (max-width: 720px) {
+    .stat-strip, .grid { grid-template-columns: 1fr; }
+  }
+</style>

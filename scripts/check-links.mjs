@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARCHIVE, archivedSlugs, currentSlugs, removedSlugs, renamedSlugs, route } from './doc-trees.mjs';
+import { ARCHIVE, archivedSlugs, blogSlugs, currentSlugs, removedSlugs, renamedSlugs, route } from './doc-trees.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const origin = new URL(process.env.SITE_URL || 'https://kinex-agent.org').origin;
@@ -66,7 +66,14 @@ const page = (route) => {
   return readFileSync(file, 'utf8');
 };
 const listed = (route) => sitemap.includes(`<loc>${origin}${route}</loc>`);
-const current = new Set(['/', '/docs/', '/docs/all/', ...currentSlugs.map((s) => route('/docs/', s))]);
+const current = new Set([
+  '/',
+  '/docs/',
+  '/docs/all/',
+  '/blog/',
+  ...currentSlugs.map((s) => route('/docs/', s)),
+  ...blogSlugs.map((s) => route('/blog/', s)),
+]);
 for (const r of current) {
   const html = page(r);
   if (!html) continue;

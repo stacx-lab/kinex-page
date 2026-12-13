@@ -1,0 +1,208 @@
+---
+const samples = Array.from({ length: 51 }, (_, i) => i / 50);
+---
+<figure id="handoff-motion">
+  <strong>Sparse joint jump vs. 50 Hz smoothstep during a one-second transfer</strong>
+
+  <div class="tracks">
+    <div class="diagram sparse">
+      <div class="track-head">
+        <b>GPT-6.2 · Extra-high</b>
+        <span class="tag warn">1 sparse waypoint · abrupt start &amp; stop</span>
+      </div>
+      <div class="labels"><span>Start</span><span>Handoff</span></div>
+      <div class="path sparse-path">
+        <i style={{ left: '0%' }}></i>
+        <i style={{ left: '100%' }}></i>
+        <svg class="grip sparse-grip" viewBox="0 0 64 52" aria-hidden="true">
+          <path d="M25 0h14v11H25zM6 10h52v11H6z" fill="currentColor" />
+          <path d="M13 20v8l10 9v9M51 20v8l-10 9v9" stroke="currentColor" stroke-width="6" fill="none" />
+          <rect class="slice" x="26" y="32" width="12" height="20" rx="3" fill="var(--warn)" />
+        </svg>
+      </div>
+      <div class="speed">
+        <span>Commanded speed</span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 100 L0 34 L100 34 L100 100 Z" fill="color-mix(in srgb, var(--warn) 16%, transparent)" />
+          <path d="M0 100 L0 34 L100 34 L100 100" stroke="var(--warn)" stroke-width="2" vector-effect="non-scaling-stroke" fill="none" />
+        </svg>
+        <i class="point sparse-point"></i>
+      </div>
+      <div class="labels"><span>0 s</span><span>0.5 s</span><span>1 s</span></div>
+    </div>
+
+    <div class="diagram smooth">
+      <div class="track-head">
+        <b>GPT-6.3 · Medium</b>
+        <span class="tag accent">50 Hz smoothstep (3t² − 2t³) · zero arrival speed</span>
+      </div>
+      <div class="labels"><span>Start</span><span>Handoff</span></div>
+      <div class="path smooth-path">
+        {samples.map(t => <i style={{ left: (t * t * (3 - 2 * t) * 100) + '%' }}></i>)}
+        <svg class="grip smooth-grip" viewBox="0 0 64 52" aria-hidden="true">
+          <path d="M25 0h14v11H25zM6 10h52v11H6z" fill="currentColor" />
+          <path d="M13 20v8l10 9v9M51 20v8l-10 9v9" stroke="currentColor" stroke-width="6" fill="none" />
+          <rect x="26" y="32" width="12" height="20" rx="3" fill="var(--warn)" />
+        </svg>
+      </div>
+      <div class="speed">
+        <span>Commanded speed</span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 100 Q50 -100 100 100" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" fill="var(--accent-bg)" />
+        </svg>
+        <i class="point smooth-point"></i>
+      </div>
+      <div class="labels"><span>0 s</span><span>0.5 s</span><span>1 s</span></div>
+    </div>
+  </div>
+
+  <div class="controls" hidden>
+    <button type="button">Play</button>
+    <input aria-label="Motion sample" type="range" min="0" max="50" value="0" />
+    <output>0.00 s</output>
+  </div>
+  <figcaption>Synchronized comparison of a one-second transfer (slowed 4×). Left: GPT-6.2 sends only the final joint target, producing abrupt acceleration at departure and arrival that shakes the slice loose. Right: GPT-6.3 samples every 20 ms along <code>3t² − 2t³</code> so speed eases smoothly to zero as the grippers meet.</figcaption>
+</figure>
+
+<script>
+  const motion = document.getElementById('handoff-motion')!;
+  const slider = motion.querySelector('input')!;
+  const output = motion.querySelector('output')!;
+  const button = motion.querySelector('button')!;
+  motion.querySelector<HTMLElement>('.controls')!.hidden = false;
+  let frame = 0;
+
+  function show(index: number) {
+    const t = index / 50;
+    slider.valueAsNumber = index;
+    output.value = t.toFixed(2) + ' s';
+
+    // Smoothstep (GPT-6.3): zero velocity at t=0 and t=1
+    const smoothPos = t * t * (3 - 2 * t);
+    const smoothSpd = 4 * t * (1 - t); // peaks at 1.0 (100% height)
+
+    // Sparse waypoint (GPT-6.2): abrupt step velocity across segment, sharp kick at ends
+    const sparsePos = t;
+    const sparseSpd = t === 0 || t === 1 ? 0 : 0.66;
+    const tilt =
+      t > 0 && t < 0.22 ? -18 * Math.sin((t / 0.22) * Math.PI) :
+      t > 0.78 && t < 1 ? 22 * Math.sin(((t - 0.78) / 0.22) * Math.PI) : 0;
+
+    motion.style.setProperty('--time', (100 * t) + '%');
+    motion.style.setProperty('--smooth-x', (100 * smoothPos) + '%');
+    motion.style.setProperty('--smooth-v', (100 * smoothSpd) + '%');
+    motion.style.setProperty('--sparse-x', (100 * sparsePos) + '%');
+    motion.style.setProperty('--sparse-v', (100 * sparseSpd) + '%');
+    motion.style.setProperty('--slice-tilt', tilt.toFixed(1) + 'deg');
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    button.textContent = slider.valueAsNumber === 50 ? 'Replay' : 'Play';
+  }
+
+  function play() {
+    if (slider.valueAsNumber === 50) show(0);
+    const start = performance.now() - slider.valueAsNumber * 80;
+    button.textContent = 'Pause';
+    function tick(now: number) {
+      const index = Math.min(50, Math.max(0, Math.floor((now - start) / 80)));
+      show(index);
+      if (index === 50) stop();
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  show(0);
+  let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  button.onclick = () => { auto = false; frame ? stop() : play(); };
+  slider.oninput = () => { auto = false; stop(); show(slider.valueAsNumber); };
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) stop();
+    else if (auto && entry.intersectionRatio >= 0.55) { auto = false; play(); }
+  }, { threshold: [0, 0.55] }).observe(motion);
+</script>
+
+<style>
+  strong { display: block; font-size: 17px; margin-bottom: 12px; }
+  .tracks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .diagram {
+    padding: 12px 22px 14px;
+    border-radius: 6px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+  }
+  .diagram.smooth {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--rule));
+    border-top: 2px solid var(--accent);
+  }
+  .diagram.sparse {
+    border-top: 2px solid var(--warn);
+  }
+  .track-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .track-head b { font-size: 13.5px; color: var(--ink); }
+  .tag {
+    align-self: flex-start;
+    font: 11px var(--font-mono);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+  }
+  .tag.warn {
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
+    border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  }
+  .tag.accent {
+    color: var(--accent-ink);
+    background: var(--accent-bg);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .labels, .speed span, .controls { font: 11.5px var(--font-mono); color: var(--ink-2); }
+  .labels { display: flex; justify-content: space-between; }
+  .path, .speed { position: relative; }
+  .path { height: 2px; margin: 56px 0 22px; background: var(--rule); }
+  .sparse-path {
+    background: repeating-linear-gradient(to right, var(--rule-2) 0 6px, transparent 6px 12px);
+  }
+
+  i { position: absolute; border-radius: 50%; }
+  .smooth-path i { width: 4px; height: 4px; top: 50%; transform: translate(-50%, -50%); background: var(--accent); }
+  .sparse-path i { width: 7px; height: 7px; top: 50%; transform: translate(-50%, -50%); background: var(--warn); }
+
+  .grip { position: absolute; transform: translateX(-50%); width: 48px; bottom: 8px; color: var(--ink); }
+  .smooth-grip { left: var(--smooth-x, 0%); }
+  .sparse-grip { left: var(--sparse-x, 0%); }
+  .sparse-grip .slice {
+    transform-origin: 32px 32px;
+    transform: rotate(var(--slice-tilt, 0deg));
+  }
+
+  .speed { height: 68px; margin-bottom: 6px; border-bottom: 1px solid var(--rule-2); }
+  .speed svg { width: 100%; height: 100%; }
+  .speed span { position: absolute; top: -6px; font-size: 11px; color: var(--ink-3); }
+  .point { width: 10px; height: 10px; transform: translate(-50%, 50%); left: var(--time, 0%); }
+  .smooth-point { bottom: var(--smooth-v, 0%); background: var(--accent); }
+  .sparse-point { bottom: var(--sparse-v, 0%); background: var(--warn); }
+
+  .controls:not([hidden]) { display: flex; align-items: center; gap: 14px; }
+  button { color: var(--accent-ink); border: 0; padding: 8px 0; background: none; font: inherit; font-weight: bold; cursor: pointer; width: 52px; }
+  input { accent-color: var(--accent); flex: 1; min-width: 0; cursor: pointer; }
+
+  @media (max-width: 720px) {
+    .tracks { grid-template-columns: 1fr; }
+  }
+</style>

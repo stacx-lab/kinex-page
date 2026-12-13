@@ -27,4 +27,25 @@ const docsV1_0 = defineCollection({
   }),
 });
 
-export const collections = { docs, docsV1_0 };
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
+  schema: z.object({
+    title: z.string(),
+    subtitle: z.string().optional(),
+    summaryLead: z.string().optional(),
+    summary: z.string().optional(),
+    description: z.string(),
+    date: z.coerce.date(),
+    author: z.string().default('Kinex Team'),
+    authorNote: z.string().optional(),
+    authorPhoto: z.string().optional(),
+    authorHref: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    readingTime: z.string().optional(),
+    heroImage: z.string().optional(),
+    heroAlt: z.string().optional(),
+    format: z.enum(['post', 'essay']).default('post'),
+  }),
+});
+
+export const collections = { docs, docsV1_0, blog };

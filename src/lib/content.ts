@@ -4,6 +4,18 @@ import { url } from './url';
 
 export type DocCollection = 'docs' | 'docsV1_0';
 export type Doc = CollectionEntry<DocCollection>;
+export type BlogPost = CollectionEntry<'blog'>;
+
+/** Blog posts, newest first. */
+export async function getBlogPosts(): Promise<BlogPost[]> {
+  const posts = await getCollection('blog');
+  return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id));
+}
+
+export const blogHref = (p: BlogPost) => url(`/blog/${p.id}/`);
+
+export const formatDate = (date: Date) =>
+  date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 /** Where each documentation tree is served and how its sidebar is grouped. */
 export const trees: Record<DocCollection, { base: string; groups: readonly string[] }> = {
