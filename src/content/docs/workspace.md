@@ -28,6 +28,7 @@ robot-workspace/
     ├── setup/plan.json         # onboarding and calibration plan
     ├── calib/<run>/            # calibration samples and solver receipts
     ├── code-as-skill/          # a self-improvement campaign and its library versions
+    ├── code-as-policy/         # a one-task campaign and its program versions
     ├── recordings/             # recorded runs (.mp4 video and Zstd MCAP rosbag2)
     ├── flow/                   # HTML flow charts written by /visualize
     ├── agent/settings.json     # Pi packages installed for this project (kinex install -l)

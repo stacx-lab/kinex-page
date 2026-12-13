@@ -34,7 +34,7 @@ kinex run "/ping all"
 | Authentication errors | Re-run `/login` or verify the provider's API key environment variable. |
 | Local model doesn't respond | Start the local inference server before launching Kinex or loading its model device. |
 | Calls denied in scripted runs | Non-interactive `ask` mode denies unapproved tools; grant [permissions](/docs/workspace/#permissions) in `kinex.json` or pass `--auto`. |
-| `kinex code-as-skill run` refuses to start | Workers run in a sandbox: install Bubblewrap (`bwrap`) and allow unprivileged user namespaces, or give your user a Docker that can run Kinex. The command also needs `python3`, and every task in a campaign must use the same robot. See [Run Code-as-Skill](/docs/run-self-improvement/#before-you-start). |
+| `kinex code-as-skill run` or `kinex code-as-policy run` refuses to start | Workers run in a sandbox: install Bubblewrap (`bwrap`) and allow unprivileged user namespaces, or give your user a Docker that can run Kinex. The command also needs `python3`, and every task in a Code-as-Skill campaign must use the same robot. See [Run self-improvement](/docs/run-self-improvement/#before-you-start). |
 
 ## Devices
 

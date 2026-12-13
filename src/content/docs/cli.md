@@ -4,7 +4,7 @@ description: Every `kinex` shell command, option and environment variable.
 group: Reference
 order: 10
 label: Kinex CLI
-sources: ["src/cli.ts", "src/arguments.ts", "src/packages.ts", "src/settings.ts", "src/application.ts", "docs/commands.md", "docs/distribution.md", "install.sh", "src/upgrade.ts", "README.md"]
+sources: ["src/cli.ts", "src/arguments.ts", "src/packages.ts", "src/campaign/", "docs/code-as-policy.md", "src/settings.ts", "src/application.ts", "docs/commands.md", "docs/distribution.md", "install.sh", "src/upgrade.ts", "README.md"]
 ---
 
 Kinex's command line follows the Pi coding agent it is built on, with robotics options added and unsupported Pi flags rejected. For commands typed inside a session, see [Kinex slash commands](/docs/slash-commands/); for the benchmark simulator runner, see [Kinex-Sim CLI](/docs/kinex-sim/).
@@ -23,11 +23,15 @@ Kinex's command line follows the Pi coding agent it is built on, with robotics o
 | `kinex update --extensions` | Update installed packages, keeping version pins |
 | `kinex update <source>` | Update one package |
 | `kinex update --all` | Update Kinex, then all packages |
-| `kinex code-as-skill run <campaign.json>` | Run a [Code-as-Skill campaign](/docs/run-self-improvement/) until it ends; run it again to continue |
+| `kinex code-as-skill run <campaign.json>` | Run a [Code-as-Skill campaign](/docs/run-self-improvement/#code-as-skill) until it ends; run it again to continue |
 | `kinex code-as-skill status` | Tasks solved, episodes, cost and library versions of this workspace's campaign |
 | `kinex code-as-skill stop [--jobs]` | Stop the campaign's driver; with `--jobs`, its trials and distillation sessions too |
 | `kinex code-as-skill install <version> [--task <id>]` | Install a distilled version's `skills/` and `lib/` into `.kinex/` |
 | `kinex code-as-skill check <library>` | Check a library the way a campaign does before publishing it. Add `--tasks <campaign.json>` to check it against that campaign's tasks, and `--python <dir>` to load it in the workers' Python environment. |
+| `kinex code-as-policy run <campaign.json>` | Run a [Code-as-Policy campaign](/docs/run-self-improvement/#code-as-policy) for one task until it ends; run it again to continue |
+| `kinex code-as-policy status` | The campaign's programs in rank with their episodes, its trials and its cost |
+| `kinex code-as-policy stop [--jobs]` | Stop the campaign's driver; with `--jobs`, its trials and evaluations too |
+| `kinex code-as-policy install P<n>` | Install a program's `programs/`, `lib/`, `skills/` and `memos/` into `.kinex/` |
 
 ## Options
 
